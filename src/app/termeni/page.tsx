@@ -1,22 +1,115 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
-import { SiteFooter } from "@/components/site/footer";
-import { SiteHeader } from "@/components/site/header";
+import { LEGAL_CONTACT, LegalPage, type LegalSection } from "@/components/site/legal-page";
 import { t } from "@/lib/messages";
 
-export const metadata: Metadata = { title: t.legal.termsTitle };
+export const metadata: Metadata = {
+  title: t.legal.termsTitle,
+  description: "Regulile de folosire a platformei Open Brașov.",
+};
+
+/*
+ * Termenii descriu doar ce face platforma acum. Orice funcție nouă care schimbă
+ * ce poate face un om aici vine cu secțiunea ei, în același PR.
+ */
+const SECTIONS: LegalSection[] = [
+  {
+    title: "Despre Open Brașov",
+    body: (
+      <p>
+        Open Brașov este o platformă civică gratuită și independentă, care arată pe o hartă publică
+        probleme semnalate în Brașov. Nu este un serviciu public, nu este afiliată Primăriei Brașov
+        sau altei instituții și nu vorbește în numele lor. Nu garantăm că o instituție va răspunde
+        sau că o problemă va fi rezolvată.
+      </p>
+    ),
+  },
+  {
+    title: "Acceptarea termenilor",
+    body: (
+      <p>
+        Folosind site-ul, ești de acord cu acești termeni și cu{" "}
+        <Link href="/confidentialitate">Politica de confidențialitate</Link>. Dacă nu ești de acord,
+        te rugăm să nu folosești platforma.
+      </p>
+    ),
+  },
+  {
+    title: "Contul tău",
+    body: (
+      <p>
+        Te poți conecta cu un link primit pe email sau cu contul Google. Răspunzi de accesul la
+        adresa de email sau la contul Google folosit. Poți cere oricând ștergerea contului, la{" "}
+        <a href={`mailto:${LEGAL_CONTACT}`}>{LEGAL_CONTACT}</a>.
+      </p>
+    ),
+  },
+  {
+    title: "Folosirea corectă",
+    body: (
+      <>
+        <p>Când folosești platforma, te angajezi să nu:</p>
+        <ul>
+          <li>o folosești în scopuri ilegale sau ca să hărțuiești ori să defăimezi pe cineva;</li>
+          <li>încerci să obții acces neautorizat la conturi, date sau sisteme;</li>
+          <li>
+            îi perturbi funcționarea, inclusiv prin cereri automate în volum mare sau prin ocolirea
+            limitărilor tehnice.
+          </li>
+        </ul>
+        <p>
+          Putem limita, suspenda sau închide accesul unui cont care încalcă aceste reguli și putem
+          elimina conținutul care încalcă legea sau acești termeni.
+        </p>
+      </>
+    ),
+  },
+  {
+    title: "Informațiile de pe hartă",
+    body: (
+      <p>
+        Informațiile de pe hartă au caracter informativ. Adresele sunt deduse automat din poziția pe
+        hartă și pot fi aproximative, iar starea unei sesizări poate să nu fie la zi. Nu folosi
+        platforma pentru urgențe: în caz de pericol, sună la 112.
+      </p>
+    ),
+  },
+  {
+    title: "Codul, numele și datele hărții",
+    body: (
+      <p>
+        Codul sursă al platformei este public, sub licența{" "}
+        <a href="https://github.com/opencity-ro/openbrasov/blob/main/LICENSE">AGPL-3.0</a>. Numele
+        și sigla Open Brașov nu pot fi folosite într-un mod care să sugereze o legătură cu noi fără
+        acordul nostru. Datele hărții provin din{" "}
+        <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, © contribuitorii
+        OpenStreetMap, sub licența ODbL.
+      </p>
+    ),
+  },
+  {
+    title: "Disponibilitate și răspundere",
+    body: (
+      <p>
+        Oferim platforma „așa cum este”, fără garanția că va funcționa neîntrerupt sau fără erori.
+        În limitele permise de lege, nu răspundem pentru pierderi rezultate din folosirea ei sau din
+        imposibilitatea de a o folosi, ori pentru acțiunile sau inacțiunile instituțiilor.
+      </p>
+    ),
+  },
+  {
+    title: "Modificări și legea aplicabilă",
+    body: (
+      <p>
+        Putem actualiza acești termeni; versiunea în vigoare este cea de pe această pagină, cu data
+        de mai sus. Termenii sunt guvernați de legea română. Pentru orice întrebare, ne scrii la{" "}
+        <a href={`mailto:${LEGAL_CONTACT}`}>{LEGAL_CONTACT}</a>.
+      </p>
+    ),
+  },
+];
 
 export default function TermsPage() {
-  return (
-    <>
-      <SiteHeader />
-      <main id="continut" className="mx-auto w-full max-w-3xl flex-1 px-4 py-16 sm:px-6">
-        <h1 className="font-display text-3xl font-bold tracking-[-0.015em]">
-          {t.legal.termsTitle}
-        </h1>
-        <p className="text-muted-foreground mt-4">{t.legal.draft}</p>
-      </main>
-      <SiteFooter />
-    </>
-  );
+  return <LegalPage title={t.legal.termsTitle} updated="2026-11-30" sections={SECTIONS} />;
 }

@@ -7,6 +7,7 @@ import { Suspense, use, useMemo, useState } from "react";
 
 import { CityMap, projectToCity, type CityMarker } from "@/components/landing/city-map";
 import { CITY_PINS, CITY_VIEW_HEIGHT, CITY_VIEW_WIDTH } from "@/components/landing/city-map-data";
+import { MapAttribution } from "@/components/map/controls/map-attribution";
 import { reportIconUrl } from "@/components/map/report-icons";
 import { useReportAddress } from "@/components/map/use-report-address";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -123,7 +124,7 @@ function HeroMapView({ reports, pending = false }: { reports: PublicReport[]; pe
   };
 
   return (
-    <div className="relative h-[26rem] lg:absolute lg:inset-0 lg:h-auto">
+    <div className="relative h-[30rem] lg:absolute lg:inset-0 lg:h-auto">
       <CityMap
         markers={markers}
         selectedId={selected?.report.id ?? null}
@@ -134,6 +135,9 @@ function HeroMapView({ reports, pending = false }: { reports: PublicReport[]; pe
 
       {/* O granulație fină peste toată scena, ca suprafața să nu pară plată. */}
       <div aria-hidden="true" className="backdrop-grain pointer-events-none absolute inset-0" />
+
+      {/* Desenul vine din datele OpenStreetMap, deci sursa stă pe ecran, ca pe harta mare. */}
+      <MapAttribution className="absolute bottom-1.5 left-3 z-10 max-lg:top-1.5 max-lg:bottom-auto" />
 
       {/* Voalul de sub text. Doar pe ecran lat: pe telefon textul stă deasupra hărții. */}
       <div

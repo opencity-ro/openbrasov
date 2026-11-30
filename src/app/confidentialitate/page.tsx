@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 
-import { SiteFooter } from "@/components/site/footer";
-import { SiteHeader } from "@/components/site/header";
+import { LEGAL_CONTACT, LegalPage, type LegalSection } from "@/components/site/legal-page";
 import { t } from "@/lib/messages";
 
 export const metadata: Metadata = {
@@ -9,16 +8,14 @@ export const metadata: Metadata = {
   description: "Ce date personale folosește Open Brașov, de ce și ce drepturi ai.",
 };
 
-const CONTACT = "openbrasov@gmail.com";
-
-const SECTIONS: { title: string; body: React.ReactNode }[] = [
+const SECTIONS: LegalSection[] = [
   {
     title: "Cine suntem",
     body: (
       <p>
         Open Brașov este un proiect civic independent, neafiliat Primăriei Brașov sau altei
         instituții publice. Pentru orice întrebare despre datele tale ne scrii la{" "}
-        <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.
+        <a href={`mailto:${LEGAL_CONTACT}`}>{LEGAL_CONTACT}</a>.
       </p>
     ),
   },
@@ -70,8 +67,9 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
       <p>
         Datele sunt stocate la furnizorii care găzduiesc serviciul (baza de date, autentificarea și
         site-ul), care le prelucrează doar în numele nostru. Unii pot prelucra date și în afara
-        Spațiului Economic European, cu garanțiile prevăzute de GDPR. Nu transmitem datele altor
-        terți, cu excepția cazurilor cerute de lege.
+        Spațiului Economic European, cu garanțiile prevăzute de GDPR. Harta se încarcă de la un
+        furnizor de hărți, care, ca orice site, vede adresa IP a dispozitivului tău. Nu transmitem
+        datele altor terți, cu excepția cazurilor cerute de lege.
       </p>
     ),
   },
@@ -99,8 +97,8 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
       <p>
         Ai dreptul să afli ce date avem despre tine, să le corectezi, să le ștergi, să le primești
         într-un format portabil și să te opui prelucrării lor. Pentru oricare dintre ele, scrie-ne
-        la <a href={`mailto:${CONTACT}`}>{CONTACT}</a>. Poți depune și o plângere la Autoritatea
-        Națională de Supraveghere a Prelucrării Datelor cu Caracter Personal (
+        la <a href={`mailto:${LEGAL_CONTACT}`}>{LEGAL_CONTACT}</a>. Poți depune și o plângere la
+        Autoritatea Națională de Supraveghere a Prelucrării Datelor cu Caracter Personal (
         <a href="https://www.dataprotection.ro">dataprotection.ro</a>).
       </p>
     ),
@@ -111,35 +109,6 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
   },
 ];
 
-const UPDATED = new Intl.DateTimeFormat("ro-RO", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  timeZone: "Europe/Bucharest",
-}).format(new Date("2026-11-30T12:00:00Z"));
-
 export default function PrivacyPage() {
-  return (
-    <>
-      <SiteHeader />
-      <main id="continut" className="mx-auto w-full max-w-3xl flex-1 px-4 py-16 sm:px-6">
-        <h1 className="font-display text-3xl font-bold tracking-[-0.02em] text-balance sm:text-4xl">
-          {t.legal.privacyTitle}
-        </h1>
-        <p className="text-muted-foreground mt-3 text-sm">Ultima actualizare: {UPDATED}</p>
-
-        <div className="mt-10 space-y-9">
-          {SECTIONS.map((section) => (
-            <section key={section.title}>
-              <h2 className="text-xl font-semibold">{section.title}</h2>
-              <div className="text-muted-foreground [&_a]:text-foreground [&_a:hover]:text-primary [&_strong]:text-foreground mt-3 space-y-3 leading-relaxed text-pretty [&_a]:underline [&_a]:underline-offset-4 [&_li]:pl-1 [&_strong]:font-semibold [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-5">
-                {section.body}
-              </div>
-            </section>
-          ))}
-        </div>
-      </main>
-      <SiteFooter />
-    </>
-  );
+  return <LegalPage title={t.legal.privacyTitle} updated="2026-11-30" sections={SECTIONS} />;
 }
