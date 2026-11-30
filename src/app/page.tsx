@@ -1,4 +1,4 @@
-import { CategoryIndex, Journey, Masthead, OpenCode } from "@/components/landing/sections";
+import { CategoryIndex, Journey, Masthead } from "@/components/landing/sections";
 import { SiteFooter } from "@/components/site/footer";
 import { SiteHeader } from "@/components/site/header";
 import { listPublicReports } from "@/lib/reports/queries";
@@ -14,7 +14,6 @@ export default function HomePage() {
         <Masthead reports={reports} />
         <Journey />
         <CategoryIndex />
-        <OpenCode />
       </main>
       <SiteFooter />
     </>

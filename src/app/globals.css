@@ -427,8 +427,52 @@
     }
   }
 
-  .city-pin-pulse {
-    animation: city-pulse 2.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  /* O singură undă, apoi liniște: elementul e scos și pus la loc pentru următoarea. */
+  .city-pin-ping {
+    animation: city-pulse 2s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  /* Bifa unei sesizări rezolvate se retrage o clipă și se așază la loc. */
+  .city-pin-check {
+    animation: city-check 2.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .city-pin-was {
+    animation: city-was 2.8s ease both;
+  }
+
+  @keyframes city-check {
+    0% {
+      opacity: 1;
+      scale: 1;
+    }
+    14%,
+    50% {
+      opacity: 0;
+      scale: 0.5;
+    }
+    74% {
+      opacity: 1;
+      scale: 1.14;
+    }
+    100% {
+      opacity: 1;
+      scale: 1;
+    }
+  }
+
+  @keyframes city-was {
+    0%,
+    100% {
+      opacity: 0;
+    }
+    14%,
+    50% {
+      opacity: 1;
+    }
+    70% {
+      opacity: 0;
+    }
   }
 
   @keyframes city-pulse {
@@ -512,5 +556,36 @@
   }
   .maplibregl-popup-anchor-bottom .maplibregl-popup-tip {
     border-top-color: var(--popover);
+  }
+}
+
+@layer components {
+  /*
+   * Fundalurile secțiunilor de pe prima pagină. Trei straturi din CSS curat:
+   * o textură care vine din lumea hărții (rețea de puncte sau curbe de nivel),
+   * stinsă spre margini printr-o mască, și o granulație fină peste tot.
+   */
+  .backdrop-grid {
+    background-image: radial-gradient(
+      circle at 1px 1px,
+      color-mix(in oklch, var(--foreground), transparent 84%) 1px,
+      transparent 0
+    );
+    background-size: 22px 22px;
+    mask-image: radial-gradient(ellipse 75% 85% at 88% 0%, #000 8%, transparent 76%);
+  }
+
+  .backdrop-contour {
+    background-image: repeating-radial-gradient(
+      circle at 108% 122%,
+      transparent 0 46px,
+      color-mix(in oklch, var(--foreground), transparent 90%) 46px 47px
+    );
+    mask-image: radial-gradient(ellipse 80% 95% at 100% 100%, #000 12%, transparent 78%);
+  }
+
+  .backdrop-grain {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    opacity: 0.07;
   }
 }

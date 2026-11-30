@@ -4,7 +4,7 @@ import { Search } from "lucide-react";
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { RESOLVED_BADGE, reportIconUrl } from "@/components/map/report-icons";
 import {
@@ -59,8 +59,14 @@ const TILT = 40;
 /** Rotirea orașului în plan. */
 const SPIN = -8;
 
-/** Cât se înclină planul după cursor. Atât cât să pară viu, nu cât să fugă. */
-const SWAY = 3;
+/** Cât se înclină planul după cursor: abia simțit, ca harta să nu fugă de sub mouse. */
+const SWAY = 1.1;
+
+/** La cât timp se întâmplă ceva pe hartă, în milisecunde: un minim plus un hazard. */
+const AMBIENT_GAP = { min: 2600, spread: 2800 };
+
+/** Un semn atins de viața hărții: o undă, sau o bifă care se așază din nou. */
+type Ambient = { id: string; kind: "ping" | "resolve"; nonce: number };
 
 /** Cât de mare se desenează pinul în pagină, față de cutia lui de pe hartă. */
 const PIN_SCALE = 0.96;
@@ -79,8 +85,6 @@ export type CityMarker = {
   category: ReportCategory;
   /** Starea sesizării. `null` înseamnă semn de decor, fără sesizare în spate. */
   status: ReportStatus | null;
-  /** Sesizare nouă: poartă pulsul, ca pe hartă. */
-  recent?: boolean;
 };
 
 /**
@@ -132,7 +136,8 @@ export function CityMap({
 
   const pointerX = useMotionValue(0);
   const pointerY = useMotionValue(0);
-  const spring = { stiffness: 90, damping: 22, mass: 0.6 };
+  // Arc moale și greu: planul ajunge din urmă cursorul fără nicio smucitură.
+  const spring = { stiffness: 36, damping: 26, mass: 1.1 };
   const swayZ = useSpring(useTransform(pointerX, [-1, 1], [-SWAY, SWAY]), spring);
   const swayX = useSpring(useTransform(pointerY, [-1, 1], [SWAY, -SWAY]), spring);
   const rotateZ = useTransform(swayZ, (value) => `${SPIN + (reduce ? 0 : value)}deg`);
@@ -147,6 +152,40 @@ export function CityMap({
     },
     [pointerX, pointerY, reduce],
   );
+
+  /*
+   * Viața hărții. Din când în când, un semn la întâmplare lasă o undă, iar o
+   * sesizare rezolvată își așază din nou bifa. Rar și mărunt: se vede cu coada
+   * ochiului, nu cere atenție. Stă pe loc cât fila e ascunsă și lipsește cu
+   * totul pentru cine a cerut mișcare redusă.
+   */
+  const pool = useRef<CityMarker[]>([]);
+  useEffect(() => {
+    pool.current = markers.filter(
+      (marker) => marker.status && marker.left >= clearColumn && !(isDimmed?.(marker) ?? false),
+    );
+  });
+
+  const [ambient, setAmbient] = useState<Ambient | null>(null);
+  useEffect(() => {
+    if (reduce) return;
+
+    let nonce = 0;
+    let timer = 0;
+    const tick = () => {
+      timer = window.setTimeout(tick, AMBIENT_GAP.min + Math.random() * AMBIENT_GAP.spread);
+      if (document.hidden || pool.current.length === 0) return;
+
+      nonce += 1;
+      const resolved = pool.current.filter((marker) => marker.status === "resolved");
+      const resolve = nonce % 3 === 0 && resolved.length > 0;
+      const from = resolve ? resolved : pool.current;
+      const marker = from[Math.floor(Math.random() * from.length)];
+      setAmbient({ id: marker.id, kind: resolve ? "resolve" : "ping", nonce });
+    };
+    timer = window.setTimeout(tick, 1800);
+    return () => window.clearTimeout(timer);
+  }, [reduce]);
 
   return (
     <div
@@ -246,7 +285,10 @@ export function CityMap({
               selected={marker.id === selectedId}
               dimmed={isDimmed?.(marker) ?? false}
               hiddenOnWide={marker.left < clearColumn}
-              pulse={Boolean(marker.recent) && !reduce}
+              ping={ambient?.id === marker.id && ambient.kind === "ping" ? ambient.nonce : 0}
+              resolving={
+                ambient?.id === marker.id && ambient.kind === "resolve" ? ambient.nonce : 0
+              }
               onSelect={onSelect}
             />
           ))}
@@ -262,7 +304,8 @@ function Pin({
   selected,
   dimmed,
   hiddenOnWide,
-  pulse,
+  ping,
+  resolving,
   onSelect,
 }: {
   marker: CityMarker;
@@ -270,7 +313,10 @@ function Pin({
   selected: boolean;
   dimmed: boolean;
   hiddenOnWide: boolean;
-  pulse: boolean;
+  /** Numărul undei de acum; zero înseamnă nicio undă. Schimbarea lui o repornește. */
+  ping: number;
+  /** La fel, pentru bifa care se așază din nou pe o sesizare rezolvată. */
+  resolving: number;
   onSelect?: (id: string) => void;
 }) {
   const { category, status } = marker;
@@ -286,6 +332,13 @@ function Pin({
     "--pin-height": selected ? "34px" : undefined,
     zIndex: selected ? 40 : 10 + Math.round(marker.top / 3),
   } as React.CSSProperties;
+
+  const iconStyle = {
+    left: `${(PIN_HEAD_CENTRE.x / PIN_WIDTH) * 100}%`,
+    top: `${(PIN_HEAD_CENTRE.y / PIN_HEIGHT) * 100}%`,
+    width: PIN_ICON_SIZE * PIN_SCALE,
+    height: PIN_ICON_SIZE * PIN_SCALE,
+  };
 
   const className = cn(
     "city-pin group absolute block [transform-style:preserve-3d] focus-visible:outline-none",
@@ -345,10 +398,11 @@ function Pin({
           transformOrigin: `50% ${(PIN_TIP_Y / PIN_HEIGHT) * 100}%`,
         }}
       >
-        {pulse && !dimmed && (
+        {ping > 0 && !dimmed && (
           <span
+            key={ping}
             aria-hidden="true"
-            className="city-pin-pulse absolute rounded-full"
+            className="city-pin-ping absolute rounded-full"
             style={{
               backgroundColor: color,
               width: PIN_DISC_RADIUS * 2 * PIN_SCALE,
@@ -387,18 +441,29 @@ function Pin({
               fill={color}
             />
           </svg>
+          {/* Cât se așază bifa, dedesubt se vede o clipă problema care a fost acolo. */}
+          {resolved && resolving > 0 && (
+            <Image
+              key={`was-${resolving}`}
+              src={reportIconUrl(category)}
+              alt=""
+              width={Math.round(PIN_ICON_SIZE)}
+              height={Math.round(PIN_ICON_SIZE)}
+              className="city-pin-was absolute -translate-x-1/2 -translate-y-1/2"
+              style={iconStyle}
+            />
+          )}
           <Image
+            key={resolved ? resolving : 0}
             src={reportIconUrl(resolved ? RESOLVED_BADGE : category)}
             alt=""
             width={Math.round(PIN_ICON_SIZE)}
             height={Math.round(PIN_ICON_SIZE)}
-            className="absolute -translate-x-1/2 -translate-y-1/2"
-            style={{
-              left: `${(PIN_HEAD_CENTRE.x / PIN_WIDTH) * 100}%`,
-              top: `${(PIN_HEAD_CENTRE.y / PIN_HEIGHT) * 100}%`,
-              width: PIN_ICON_SIZE * PIN_SCALE,
-              height: PIN_ICON_SIZE * PIN_SCALE,
-            }}
+            className={cn(
+              "absolute -translate-x-1/2 -translate-y-1/2",
+              resolved && resolving > 0 && "city-pin-check",
+            )}
+            style={iconStyle}
           />
 
           {/* Insigna de stare, sus-dreapta, ca pe hartă: lupa și semnul exclamării. */}

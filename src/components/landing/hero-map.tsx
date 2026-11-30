@@ -39,9 +39,6 @@ import { cn } from "@/lib/utils";
 /** Stânga desenului rămâne fără semne pe ecran lat: acolo stă textul paginii. */
 const TEXT_COLUMN = 54;
 
-/** Câte dintre cele mai noi sesizări poartă pulsul. */
-const RECENT_COUNT = 3;
-
 const DATE = new Intl.DateTimeFormat("ro-RO", {
   day: "numeric",
   month: "long",
@@ -93,13 +90,12 @@ function HeroMapView({ reports, pending = false }: { reports: PublicReport[]; pe
   const markers = useMemo<CityMarker[]>(() => {
     if (pending) return [];
     if (live) {
-      return placed.map((item, index) => ({
+      return placed.map((item) => ({
         id: item.report.id,
         left: item.left,
         top: item.top,
         category: item.report.category,
         status: item.report.status,
-        recent: index < RECENT_COUNT,
       }));
     }
     return CITY_PINS.map(([x, y], index) => ({
@@ -127,7 +123,7 @@ function HeroMapView({ reports, pending = false }: { reports: PublicReport[]; pe
   };
 
   return (
-    <div className="relative h-[34rem] lg:absolute lg:inset-0 lg:h-auto">
+    <div className="relative h-[26rem] lg:absolute lg:inset-0 lg:h-auto">
       <CityMap
         markers={markers}
         selectedId={selected?.report.id ?? null}
@@ -135,6 +131,9 @@ function HeroMapView({ reports, pending = false }: { reports: PublicReport[]; pe
         isDimmed={status ? (marker) => marker.status !== status : undefined}
         clearColumn={TEXT_COLUMN}
       />
+
+      {/* O granulație fină peste toată scena, ca suprafața să nu pară plată. */}
+      <div aria-hidden="true" className="backdrop-grain pointer-events-none absolute inset-0" />
 
       {/* Voalul de sub text. Doar pe ecran lat: pe telefon textul stă deasupra hărții. */}
       <div

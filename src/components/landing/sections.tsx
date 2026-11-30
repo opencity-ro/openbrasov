@@ -2,7 +2,6 @@ import { ArrowRight, Check, Search } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
-import { GithubIcon } from "@/components/icons/github";
 import { HeroMap } from "@/components/landing/hero-map";
 import { Reveal } from "@/components/landing/reveal";
 import { reportIconUrl } from "@/components/map/report-icons";
@@ -93,7 +92,7 @@ export function Masthead({ reports }: { reports: Promise<PublicReport[]> }) {
        * urcă în spatele lui, pe toată secțiunea; pe telefon rămâne dedesubt, ca
        * bloc de sine stătător.
        */}
-      <div className="pointer-events-none relative z-10 mx-auto flex max-w-6xl flex-col justify-center px-4 py-14 sm:px-6 lg:min-h-[clamp(36rem,calc(100dvh-4rem),50rem)] lg:py-20">
+      <div className="pointer-events-none relative z-10 mx-auto flex max-w-6xl flex-col justify-center px-4 pt-10 pb-12 sm:px-6 lg:min-h-[33rem] lg:justify-start lg:pt-14 lg:pb-32">
         <Reveal trigger="load" className="pointer-events-auto max-w-xl">
           <h1 className="font-display text-[2.75rem] leading-[1.02] font-extrabold tracking-[-0.025em] text-balance sm:text-6xl lg:text-[4.5rem]">
             {t.home.title}
@@ -170,25 +169,55 @@ function StatePin({ status }: { status: ReportStatus }) {
   );
 }
 
+/**
+ * Fundalul unei secțiuni: o textură legată de hartă, o pată de lumină în culoarea
+ * mărcii și granulație fină. Totul din CSS, fără imagini.
+ */
+function Backdrop({ variant }: { variant: "grid" | "contour" }) {
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+      {variant === "grid" ? (
+        <>
+          <div className="backdrop-grid absolute inset-0" />
+          <div className="absolute -top-64 -right-40 size-[46rem] bg-[radial-gradient(closest-side,color-mix(in_oklch,var(--primary),transparent_82%),transparent)]" />
+        </>
+      ) : (
+        <>
+          <div className="backdrop-contour absolute inset-0" />
+          <div className="absolute -bottom-72 -left-48 size-[48rem] bg-[radial-gradient(closest-side,color-mix(in_oklch,var(--accent),transparent_88%),transparent)]" />
+        </>
+      )}
+      <div className="backdrop-grain absolute inset-0" />
+    </div>
+  );
+}
+
 export function Journey() {
   return (
-    <section className="border-border bg-card border-y">
-      <div className="mx-auto grid max-w-6xl gap-14 px-4 py-20 sm:px-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-20 lg:py-28">
+    <section className="border-border bg-card relative isolate overflow-hidden border-y">
+      <Backdrop variant="grid" />
+      <div className="mx-auto grid max-w-6xl gap-14 px-4 py-20 sm:px-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-20 lg:py-20">
         <div>
           <Reveal>
             <h2 className={H2}>{t.home.stepsTitle}</h2>
           </Reveal>
-          {/* Numerele rămân: aici ordinea chiar e conținutul. */}
-          <ol className="mt-10 space-y-8">
+          {/* Numerele rămân: aici ordinea chiar e conținutul. Linia le leagă într-un drum. */}
+          <ol className="mt-10">
             {t.home.steps.map((step, index) => (
               <Reveal key={step.title} delay={index * 0.06}>
-                <li className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-4">
-                  <span className="font-display text-primary text-2xl leading-none font-bold tabular-nums">
+                <li className="relative grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-5 pb-9">
+                  {index < t.home.steps.length - 1 && (
+                    <span
+                      aria-hidden="true"
+                      className="bg-border absolute top-12 bottom-1 left-[1.375rem] w-px -translate-x-1/2"
+                    />
+                  )}
+                  <span className="font-display border-primary/35 bg-primary/10 text-primary flex size-11 items-center justify-center rounded-full border text-lg font-bold tabular-nums">
                     {index + 1}
                   </span>
-                  <div>
+                  <div className="pt-1.5">
                     <h3 className="text-xl leading-tight font-semibold">{step.title}</h3>
-                    <p className="text-muted-foreground mt-2 max-w-md leading-relaxed text-pretty">
+                    <p className="text-muted-foreground mt-1.5 max-w-md leading-relaxed text-pretty">
                       {step.body}
                     </p>
                   </div>
@@ -203,21 +232,23 @@ export function Journey() {
          * cu aceeași cale și aceleași insigne, deci cine le-a văzut aici le
          * recunoaște pe hartă.
          */}
-        <Reveal delay={0.1} className="lg:pt-2">
-          <h3 className="text-lg font-semibold">{t.home.statesTitle}</h3>
-          <ul className="divide-border border-border mt-5 divide-y border-y">
-            {REPORT_STATUSES.map((status) => (
-              <li key={status} className="flex items-center gap-4 py-4">
-                <StatePin status={status} />
-                <div>
-                  <p className="font-semibold">{statusLabel(status)}</p>
-                  <p className="text-muted-foreground mt-0.5 text-sm leading-snug">
-                    {t.home.states[status]}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ul>
+        <Reveal delay={0.1}>
+          <div className="border-border bg-background/70 rounded-2xl border p-6 shadow-sm backdrop-blur-sm sm:p-7">
+            <h3 className="text-lg font-semibold">{t.home.statesTitle}</h3>
+            <ul className="divide-border mt-2 divide-y">
+              {REPORT_STATUSES.map((status) => (
+                <li key={status} className="flex items-center gap-4 py-4 last:pb-0">
+                  <StatePin status={status} />
+                  <div>
+                    <p className="font-semibold">{statusLabel(status)}</p>
+                    <p className="text-muted-foreground mt-0.5 text-sm leading-snug">
+                      {t.home.states[status]}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
         </Reveal>
       </div>
     </section>
@@ -226,76 +257,54 @@ export function Journey() {
 
 export function CategoryIndex() {
   return (
-    <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-28">
-      <Reveal>
-        <h2 className={H2}>{t.home.indexTitle}</h2>
-        <p className="text-muted-foreground mt-4 max-w-xl text-lg leading-relaxed">
-          {t.home.indexBody}
-        </p>
-      </Reveal>
-
-      <div className="mt-12 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-        {DOMAINS.map((domain, index) => (
-          <Reveal key={domain.key} delay={(index % 3) * 0.05}>
-            <section>
-              <h3 className="border-border flex items-baseline justify-between border-b pb-2.5 font-semibold">
-                {t.home.categoryGroups[domain.key]}
-                <span className="text-muted-foreground text-sm font-normal tabular-nums">
-                  {domain.items.length}
-                </span>
-              </h3>
-              <ul className="mt-2">
-                {domain.items.map((category) => (
-                  <li key={category}>
-                    <Link
-                      href={`/harta?categorie=${category}`}
-                      className="group hover:bg-muted focus-visible:ring-ring/50 -mx-2 flex items-center gap-3 rounded-lg px-2 py-1.5 transition-colors focus-visible:ring-3 focus-visible:outline-none"
-                    >
-                      <span
-                        className="flex size-7 shrink-0 items-center justify-center rounded-md transition-transform duration-200 group-hover:scale-110"
-                        style={{
-                          backgroundColor: `color-mix(in oklch, ${categoryColor[category]}, transparent 84%)`,
-                        }}
-                      >
-                        <Image src={reportIconUrl(category)} alt="" width={18} height={18} />
-                      </span>
-                      <span className="text-[0.9375rem]">{categoryLabel(category)}</span>
-                      <ArrowRight
-                        aria-hidden="true"
-                        className="text-muted-foreground ml-auto size-4 -translate-x-1 opacity-0 transition duration-200 group-hover:translate-x-0 group-hover:opacity-100"
-                      />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          </Reveal>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-export function OpenCode() {
-  return (
-    <section className="border-border bg-card border-t">
-      <div className="mx-auto flex max-w-6xl flex-col gap-7 px-4 py-16 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:gap-16 lg:py-20">
+    <section className="relative isolate overflow-hidden">
+      <Backdrop variant="contour" />
+      <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-28">
         <Reveal>
-          <h2 className="font-display text-2xl font-bold tracking-[-0.025em] sm:text-[2rem]">
-            {t.home.openSourceTitle}
-          </h2>
-          <p className="text-muted-foreground mt-3 max-w-xl leading-relaxed">
-            {t.home.openSourceBody}
+          <h2 className={H2}>{t.home.indexTitle}</h2>
+          <p className="text-muted-foreground mt-4 max-w-xl text-lg leading-relaxed">
+            {t.home.indexBody}
           </p>
         </Reveal>
-        <Reveal delay={0.06}>
-          <Button asChild size="xl" variant="outline">
-            <a href="https://github.com/opencity-ro/openbrasov" target="_blank" rel="noreferrer">
-              <GithubIcon />
-              {t.home.openSourceCta}
-            </a>
-          </Button>
-        </Reveal>
+
+        <div className="mt-12 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+          {DOMAINS.map((domain, index) => (
+            <Reveal key={domain.key} delay={(index % 3) * 0.05}>
+              <section>
+                <h3 className="border-border flex items-baseline justify-between border-b pb-2.5 font-semibold">
+                  {t.home.categoryGroups[domain.key]}
+                  <span className="text-muted-foreground text-sm font-normal tabular-nums">
+                    {domain.items.length}
+                  </span>
+                </h3>
+                <ul className="mt-2">
+                  {domain.items.map((category) => (
+                    <li key={category}>
+                      <Link
+                        href={`/harta?categorie=${category}`}
+                        className="group hover:bg-muted focus-visible:ring-ring/50 -mx-2 flex items-center gap-3 rounded-lg px-2 py-1.5 transition-colors focus-visible:ring-3 focus-visible:outline-none"
+                      >
+                        <span
+                          className="flex size-7 shrink-0 items-center justify-center rounded-md transition-transform duration-200 group-hover:scale-110"
+                          style={{
+                            backgroundColor: `color-mix(in oklch, ${categoryColor[category]}, transparent 84%)`,
+                          }}
+                        >
+                          <Image src={reportIconUrl(category)} alt="" width={18} height={18} />
+                        </span>
+                        <span className="text-[0.9375rem]">{categoryLabel(category)}</span>
+                        <ArrowRight
+                          aria-hidden="true"
+                          className="text-muted-foreground ml-auto size-4 -translate-x-1 opacity-0 transition duration-200 group-hover:translate-x-0 group-hover:opacity-100"
+                        />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            </Reveal>
+          ))}
+        </div>
       </div>
     </section>
   );

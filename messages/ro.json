@@ -28,19 +28,19 @@
     "figuresTotal": "Sesizări pe hartă",
     "figuresResolved": "Rezolvate",
     "figuresLatest": "Cea mai nouă",
-    "stepsTitle": "Cum ajunge sesizarea la instituție",
+    "stepsTitle": "Cum funcționează",
     "steps": [
       {
         "title": "Fotografiezi problema",
-        "body": "Groapa din fața blocului, becul ars de pe alee, tomberonul răsturnat. Locul se preia din fotografie sau îl marchezi pe hartă."
+        "body": "Locul se ia din poză sau îl alegi pe hartă."
       },
       {
-        "title": "Sesizarea se redactează automat",
-        "body": "Textul e formulat ca petiție, potrivit OG 27/2002, și adresat instituției care răspunde de problemă. Îl verifici și îl modifici înainte de trimitere."
+        "title": "Sesizarea se scrie singură",
+        "body": "O citești și o corectezi înainte să plece."
       },
       {
-        "title": "O trimiți de pe adresa ta de email",
-        "body": "Instituția are termen legal de 30 de zile pentru răspuns. Între timp, sesizarea apare pe hartă și își schimbă starea până la rezolvare."
+        "title": "O trimiți din emailul tău",
+        "body": "Apoi o urmărești pe hartă până se rezolvă."
       }
     ],
     "statesTitle": "Cum arată pe hartă",
@@ -59,10 +59,7 @@
       "order": "Ordine publică și construcții",
       "animals": "Animale",
       "utilities": "Utilități și altele"
-    },
-    "openSourceTitle": "Codul e public",
-    "openSourceBody": "Oricine poate citi cum se scrie o sesizare, ce date păstrăm și ce pleacă mai departe. Licența e AGPL-3.0.",
-    "openSourceCta": "Vezi codul pe GitHub"
+    }
   },
   "map": {
     "title": "Harta sesizărilor",
