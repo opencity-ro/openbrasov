@@ -13,9 +13,9 @@
   },
   "packageManager": "pnpm@11.25.0",
   "scripts": {
-    "dev": "next dev -p 3002",
+    "dev": "next dev -p 4300",
     "build": "next build",
-    "start": "next start -p 3002",
+    "start": "next start -p 4300",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "format": "prettier --write .",

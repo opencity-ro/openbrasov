@@ -8,7 +8,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { chromium } from "@playwright/test";
 
-const URL = process.argv[2] ?? "http://localhost:3002/";
+const URL = process.argv[2] ?? "http://localhost:4300/";
 const OUT =
   "C:/Users/rafa/AppData/Local/Temp/claude/C--My-Folders-IT-opencity-ro/11a658bb-e680-4ebe-bfb2-abe226d789ac/scratchpad/shots";
 
