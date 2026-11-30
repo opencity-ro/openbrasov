@@ -10,31 +10,56 @@
     "signIn": "Autentificare",
     "signOut": "Deconectare",
     "profile": "Profilul meu",
-    "theme": "Schimbă tema"
+    "theme": "Schimbă tema",
+    "themeSystem": "Ca sistemul",
+    "themeLight": "Luminoasă",
+    "themeDark": "Întunecată",
+    "skip": "Sari la conținut"
   },
   "home": {
-    "eyebrow": "Platforma civică din Brașov",
-    "title": "Fotografiezi. AI-ul scrie. Instituția primește.",
-    "subtitle": "O groapă, un stâlp căzut, gunoi lăsat pe stradă. Faci o poză, noi generăm sesizarea oficială cu temei legal și o trimiți instituției responsabile din emailul tău. Durează două minute.",
-    "ctaMap": "Vezi harta",
+    "title": "Harta sesizărilor din Brașov",
+    "subtitle": "Gropi, becuri arse, mașini urcate pe trotuar, câte un urs prin Răcădău. Ce s-a raportat în oraș rămâne aici, la vedere, până se rezolvă.",
+    "ctaMap": "Deschide harta",
     "ctaReport": "Sesizează o problemă",
-    "ctaReportSoon": "În curând",
+    "ctaReportSoon": "în curând",
+    "sheetOpen": "Vezi pe hartă",
+    "sheetPrevious": "Sesizarea dinainte",
+    "sheetNext": "Sesizarea următoare",
+    "figuresTotal": "Sesizări pe hartă",
+    "figuresResolved": "Rezolvate",
+    "figuresLatest": "Cea mai nouă",
+    "stepsTitle": "Cum funcționează",
     "steps": [
       {
-        "title": "Fotografiezi problema",
-        "body": "Orice problemă din spațiul public al Brașovului, direct de pe telefon."
+        "title": "Faci o poză",
+        "body": "O groapă, un bec ars, gunoi lăsat pe stradă: orice nu merge în oraș."
       },
       {
         "title": "AI-ul scrie sesizarea",
-        "body": "Text oficial, temei legal, instituția responsabilă. Tu verifici și aprobi."
+        "body": "Text oficial, cu temei legal și instituția potrivită, în câteva secunde."
       },
       {
-        "title": "Instituția primește",
-        "body": "Sesizarea pleacă din emailul tău către Primărie, Poliția Locală sau operatorul responsabil."
+        "title": "Ajunge direct la instituție",
+        "body": "Primăria, Poliția Locală, Compania Apa, RATBV și celelalte instituții din Brașov."
       }
     ],
-    "openSourceTitle": "Deschis de la primul commit",
-    "openSourceBody": "Codul este public sub licență AGPL-3.0. Poți verifica cum funcționează, raporta probleme sau contribui."
+    "statesTitle": "Cum arată pe hartă",
+    "states": {
+      "open": "A plecat spre instituție.",
+      "in_progress": "Instituția a preluat-o.",
+      "resolved": "Problema s-a închis.",
+      "escalated": "A mers la nivelul următor."
+    },
+    "indexTitle": "Ce poți raporta",
+    "indexBody": "34 de categorii, de la gropi la clădiri istorice lăsate în paragină. Apasă pe oricare ca să-i vezi sesizările.",
+    "categoryGroups": {
+      "road": "Drum și trotuar",
+      "parking": "Parcare și vehicule",
+      "clean": "Curățenie, mediu și spații verzi",
+      "order": "Ordine publică și construcții",
+      "animals": "Animale",
+      "utilities": "Utilități și altele"
+    }
   },
   "map": {
     "title": "Harta sesizărilor",
@@ -73,7 +98,6 @@
   },
   "footer": {
     "independent": "Proiect independent, neafiliat Primăriei Brașov sau altei instituții publice.",
-    "license": "Licență AGPL-3.0",
     "terms": "Termeni",
     "privacy": "Confidențialitate"
   },
