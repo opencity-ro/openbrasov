@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.1](https://github.com/opencity-ro/openbrasov/compare/v0.11.0...v0.11.1) (2026-11-30)
+
+
+### Performanță
+
+* serve pages from the CDN and run functions in Frankfurt ([#55](https://github.com/opencity-ro/openbrasov/issues/55)) ([7282859](https://github.com/opencity-ro/openbrasov/commit/7282859a92e0acd2dcaf64dfe71352bf6b13cd71))
+
 ## [0.11.0](https://github.com/opencity-ro/openbrasov/compare/v0.10.0...v0.11.0) (2026-11-30)
 
 
