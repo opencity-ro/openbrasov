@@ -126,6 +126,25 @@
     "anonymous": "Anonim",
     "account": "Cont"
   },
+  "profilePage": {
+    "title": "Profilul meu",
+    "joined": "membru din {date}",
+    "nameTitle": "Numele afișat",
+    "nameBody": "Așa semnezi pe Open Brașov. Pe hartă nu apare întreg, ci mascat, ca să nu poată fi recunoscut.",
+    "nameLabel": "Nume",
+    "previewLabel": "Pe hartă apari ca",
+    "save": "Salvează",
+    "saving": "Se salvează…",
+    "saved": "Numele a fost salvat.",
+    "nameTooShort": "Numele trebuie să aibă cel puțin 2 caractere.",
+    "nameTooLong": "Numele poate avea cel mult 60 de caractere.",
+    "saveFailed": "Nu am putut salva numele. Încearcă din nou.",
+    "signedOut": "Sesiunea a expirat. Conectează-te din nou.",
+    "reportsTitle": "Sesizările mele",
+    "reportsBody": "Aici vei vedea sesizările trimise de tine și starea fiecăreia.",
+    "reportsEmpty": "Nu ai trimis încă nicio sesizare.",
+    "reportsCta": "Vezi harta"
+  },
   "categories": {
     "pothole": "Groapă în carosabil",
     "sidewalk": "Alei și trotuare",

@@ -52,6 +52,7 @@ const SECTIONS: LegalSection[] = [
         <p>Când folosești platforma, te angajezi să nu:</p>
         <ul>
           <li>o folosești în scopuri ilegale sau ca să hărțuiești ori să defăimezi pe cineva;</li>
+          <li>alegi un nume afișat jignitor sau care se dă drept altcineva;</li>
           <li>încerci să obții acces neautorizat la conturi, date sau sisteme;</li>
           <li>
             îi perturbi funcționarea, inclusiv prin cereri automate în volum mare sau prin ocolirea
