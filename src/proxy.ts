@@ -26,7 +26,15 @@ export async function proxy(request: NextRequest) {
   );
 
   // Reîmprospătează cookie-ul de sesiune expirat, dacă există. Pentru vizitatori anonimi nu face nimic.
-  await supabase.auth.getClaims();
+  const { data } = await supabase.auth.getClaims();
+
+  // Pagina de autentificare e statică, deci redirecționarea celui deja conectat
+  // se face aici. Cookie-urile reîmprospătate pleacă și cu redirecționarea.
+  if (data?.claims && request.nextUrl.pathname === "/autentificare") {
+    const redirect = NextResponse.redirect(new URL("/harta", request.url));
+    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+    return redirect;
+  }
 
   return response;
 }

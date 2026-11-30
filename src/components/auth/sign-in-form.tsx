@@ -1,6 +1,7 @@
 "use client";
 
 import { Loader2, Mail, MailCheck } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 
@@ -12,6 +13,12 @@ import { sendMagicLink, signInWithGoogle, type AuthState } from "@/lib/auth/acti
 import { t } from "@/lib/messages";
 
 const initialState: AuthState = { status: "idle" };
+
+/** Erorile cu care ne întoarce fluxul de autentificare, după codul din adresă. */
+const ERRORS: Record<string, string> = {
+  link: t.auth.errorLink,
+  google: t.auth.errorGoogle,
+};
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -28,7 +35,9 @@ function SubmitButton() {
   );
 }
 
-export function SignInForm({ initialError }: { initialError?: string }) {
+export function SignInForm() {
+  const code = useSearchParams().get("eroare");
+  const initialError = code ? ERRORS[code] : undefined;
   const [state, formAction] = useActionState(sendMagicLink, initialState);
 
   if (state.status === "sent") {
