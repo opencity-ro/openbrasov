@@ -14,7 +14,7 @@ const SECTIONS: LegalSection[] = [
     body: (
       <p>
         Open Brașov este un proiect civic independent, neafiliat Primăriei Brașov sau altei
-        instituții publice. Pentru orice întrebare despre datele tale ne scrii la{" "}
+        instituții publice. Pentru orice întrebare despre datele tale ne poți contacta la{" "}
         <a href={`mailto:${LEGAL_CONTACT}`}>{LEGAL_CONTACT}</a>.
       </p>
     ),
@@ -99,10 +99,10 @@ const SECTIONS: LegalSection[] = [
     body: (
       <p>
         Ai dreptul să afli ce date avem despre tine, să le corectezi, să le ștergi, să le primești
-        într-un format portabil și să te opui prelucrării lor. Pentru oricare dintre ele, scrie-ne
-        la <a href={`mailto:${LEGAL_CONTACT}`}>{LEGAL_CONTACT}</a>. Poți depune și o plângere la
-        Autoritatea Națională de Supraveghere a Prelucrării Datelor cu Caracter Personal (
-        <a href="https://www.dataprotection.ro">dataprotection.ro</a>).
+        într-un format portabil și să te opui prelucrării lor. Pentru oricare dintre ele,
+        contactează-ne la <a href={`mailto:${LEGAL_CONTACT}`}>{LEGAL_CONTACT}</a>. Poți depune și o
+        plângere la Autoritatea Națională de Supraveghere a Prelucrării Datelor cu Caracter Personal
+        (<a href="https://www.dataprotection.ro">dataprotection.ro</a>).
       </p>
     ),
   },

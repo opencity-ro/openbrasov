@@ -104,8 +104,8 @@ const SECTIONS: LegalSection[] = [
     body: (
       <p>
         Putem actualiza acești termeni; versiunea în vigoare este cea de pe această pagină, cu data
-        de mai sus. Termenii sunt guvernați de legea română. Pentru orice întrebare, ne scrii la{" "}
-        <a href={`mailto:${LEGAL_CONTACT}`}>{LEGAL_CONTACT}</a>.
+        de mai sus. Termenii sunt guvernați de legea română. Pentru orice întrebare, ne poți
+        contacta la <a href={`mailto:${LEGAL_CONTACT}`}>{LEGAL_CONTACT}</a>.
       </p>
     ),
   },
