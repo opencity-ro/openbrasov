@@ -5,6 +5,7 @@ import { LogIn, LogOut, User as UserIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { PROFILE_UPDATED_EVENT } from "@/components/profile/display-name-form";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -56,10 +57,48 @@ export function UserMenu() {
     const supabase = createClient();
     // Primul eveniment vine imediat, cu sesiunea din cookie; următoarele, la
     // conectare, deconectare sau reîmprospătarea tokenului.
+    let latest: string | null = null;
+
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => setAccount(toAccount(session?.user)));
-    return () => subscription.unsubscribe();
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      const user = session?.user;
+      setAccount(toAccount(user));
+      latest = user?.id ?? null;
+      if (!user) return;
+
+      // Numele ales în profil bate numele din contul Google. Îl citim după ce
+      // știm cine e omul; până atunci rămâne cel din cont.
+      void supabase
+        .from("profiles")
+        .select("display_name, avatar_url")
+        .eq("id", user.id)
+        .single()
+        .then(({ data }) => {
+          if (!data || latest !== user.id) return;
+          setAccount((current) =>
+            current.status === "user"
+              ? {
+                  ...current,
+                  name: data.display_name ?? current.name,
+                  avatar: data.avatar_url ?? current.avatar,
+                }
+              : current,
+          );
+        });
+    });
+
+    // Profilul anunță numele nou după salvare, ca meniul să nu aștepte reîncărcarea.
+    const onRenamed = (event: Event) => {
+      const name = (event as CustomEvent<{ name: string }>).detail.name;
+      setAccount((current) => (current.status === "user" ? { ...current, name } : current));
+    };
+    window.addEventListener(PROFILE_UPDATED_EVENT, onRenamed);
+
+    return () => {
+      subscription.unsubscribe();
+      window.removeEventListener(PROFILE_UPDATED_EVENT, onRenamed);
+    };
   }, []);
 
   if (account.status === "loading") {

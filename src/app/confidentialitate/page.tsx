@@ -31,6 +31,9 @@ const SECTIONS: LegalSection[] = [
           conectezi cu Google.
         </li>
         <li>
+          <strong>Numele afișat</strong>, pe care îl poți schimba oricând din profil.
+        </li>
+        <li>
           <strong>Date tehnice strict necesare</strong> funcționării, cum ar fi cookie-ul care te
           ține conectat.
         </li>
