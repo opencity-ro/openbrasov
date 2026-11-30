@@ -3,12 +3,13 @@
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { Suspense, use, useMemo, useState } from "react";
 
 import { CityMap, projectToCity, type CityMarker } from "@/components/landing/city-map";
 import { CITY_PINS, CITY_VIEW_HEIGHT, CITY_VIEW_WIDTH } from "@/components/landing/city-map-data";
 import { reportIconUrl } from "@/components/map/report-icons";
 import { useReportAddress } from "@/components/map/use-report-address";
+import { Skeleton } from "@/components/ui/skeleton";
 import { t } from "@/lib/messages";
 import {
   categoryLabel,
@@ -18,7 +19,8 @@ import {
   statusLabel,
   type ReportStatus,
 } from "@/lib/reports/categories";
-import type { PublicReport } from "@/lib/reports/queries";
+import type { PublicReport } from "@/lib/reports/public";
+import { useLiveReports } from "@/lib/reports/use-live-reports";
 import { cn } from "@/lib/utils";
 
 /**
@@ -48,7 +50,24 @@ const DATE = new Intl.DateTimeFormat("ro-RO", {
 
 type Placed = { report: PublicReport; left: number; top: number };
 
-export function HeroMap({ reports }: { reports: PublicReport[] }) {
+/**
+ * Harta nu așteaptă baza. Orașul se desenează imediat, fără semne, cu locul
+ * filtrelor și al fișei ținut de schelete; sesizările vin în urmă, din aceeași
+ * pagină, și de acolo se țin singure la zi.
+ */
+export function HeroMap({ reports }: { reports: Promise<PublicReport[]> }) {
+  return (
+    <Suspense fallback={<HeroMapView reports={[]} pending />}>
+      <LiveHeroMap source={reports} />
+    </Suspense>
+  );
+}
+
+function LiveHeroMap({ source }: { source: Promise<PublicReport[]> }) {
+  return <HeroMapView reports={useLiveReports(use(source))} />;
+}
+
+function HeroMapView({ reports, pending = false }: { reports: PublicReport[]; pending?: boolean }) {
   const placed = useMemo<Placed[]>(
     () =>
       reports.flatMap((report) => {
@@ -72,6 +91,7 @@ export function HeroMap({ reports }: { reports: PublicReport[] }) {
   const selected = shown[selectedIndex] ?? shown[0] ?? null;
 
   const markers = useMemo<CityMarker[]>(() => {
+    if (pending) return [];
     if (live) {
       return placed.map((item, index) => ({
         id: item.report.id,
@@ -89,7 +109,7 @@ export function HeroMap({ reports }: { reports: PublicReport[] }) {
       category: REPORT_CATEGORIES[index % REPORT_CATEGORIES.length],
       status: null,
     }));
-  }, [live, placed]);
+  }, [live, pending, placed]);
 
   const counts = useMemo(() => {
     const tally = new Map<ReportStatus, number>();
@@ -121,6 +141,17 @@ export function HeroMap({ reports }: { reports: PublicReport[] }) {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 hidden bg-[linear-gradient(100deg,var(--background)_0%,var(--background)_30%,color-mix(in_oklch,var(--background),transparent_45%)_48%,transparent_70%)] lg:block"
       />
+
+      {pending && (
+        <div aria-hidden="true">
+          <div className="absolute top-4 right-4 hidden gap-1.5 sm:flex">
+            <Skeleton className="h-9 w-20 rounded-lg" />
+            <Skeleton className="h-9 w-28 rounded-lg" />
+            <Skeleton className="h-9 w-24 rounded-lg" />
+          </div>
+          <Skeleton className="absolute right-4 bottom-4 left-4 h-[10.5rem] rounded-2xl sm:left-auto sm:w-[22rem]" />
+        </div>
+      )}
 
       {live && (
         <>

@@ -18,7 +18,7 @@ import {
   type ReportCategory,
   type ReportStatus,
 } from "@/lib/reports/categories";
-import type { PublicReport } from "@/lib/reports/queries";
+import type { PublicReport } from "@/lib/reports/public";
 
 /**
  * Secțiunile paginii de pornire.
@@ -85,7 +85,7 @@ const DOMAINS: { key: keyof typeof t.home.categoryGroups; items: ReportCategory[
 
 const H2 = "font-display text-3xl leading-[1.05] font-bold tracking-[-0.03em] sm:text-[2.75rem]";
 
-export function Masthead({ reports }: { reports: PublicReport[] }) {
+export function Masthead({ reports }: { reports: Promise<PublicReport[]> }) {
   return (
     <section className="relative isolate overflow-hidden">
       {/*

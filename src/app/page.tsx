@@ -3,8 +3,9 @@ import { SiteFooter } from "@/components/site/footer";
 import { SiteHeader } from "@/components/site/header";
 import { listPublicReports } from "@/lib/reports/queries";
 
-export default async function HomePage() {
-  const reports = await listPublicReports();
+export default function HomePage() {
+  // Fără `await`: pagina pleacă imediat, sesizările vin în urma ei.
+  const reports = listPublicReports();
 
   return (
     <>
