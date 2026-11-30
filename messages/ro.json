@@ -11,6 +11,9 @@
     "signOut": "Deconectare",
     "profile": "Profilul meu",
     "theme": "Schimbă tema",
+    "themeSystem": "Ca sistemul",
+    "themeLight": "Luminoasă",
+    "themeDark": "Întunecată",
     "skip": "Sari la conținut"
   },
   "home": {
