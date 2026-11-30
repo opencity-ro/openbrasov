@@ -37,3 +37,6 @@ docs/
 
 # TypeScript incremental build cache
 *.tsbuildinfo
+
+# design hook cache, rebuilt on every run
+.impeccable/hook.cache.json

@@ -4,9 +4,7 @@
     {
       "name": "openbrasov",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": [
-        "dev"
-      ],
+      "runtimeArgs": ["dev"],
       "port": 4300
     }
   ]
