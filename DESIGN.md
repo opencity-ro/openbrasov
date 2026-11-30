@@ -39,11 +39,10 @@ colors-dark:
 
 typography:
   sans: Montserrat
-  display: Bodoni Moda
-  mono: JetBrains Mono
+  display: Bricolage Grotesque
   scale: [12, 14, 16, 18, 20, 24, 30, 36, 48, 60, 72]
   display-tracking: "-0.025em"
-  display-weight: 500
+  display-weight: 700
   body-line-height: 1.6
 
 rounded:
@@ -96,18 +95,10 @@ Niciuna nu devine culoare de fundal de secțiune, de buton principal sau de navi
 
 Două familii, cu meserii care nu se suprapun.
 
-- **Montserrat** duce tot ce e interfață: butoane, etichete, titluri de card, text curent. O singură voce, de la buton la paragraf.
-- **Bodoni Moda** apare numai pe titluri. E o didonă: tranziții verticale, contrast mare între plin și subțire, serife drepte. La corp mare are autoritatea unui afiș tipărit, iar lângă geometria lui Montserrat face un contrast pe care două sanserife nu-l pot face. Are mărime optică, deci la titlu alege singură tăietura subțire. Pe interfață nu intră: la corp mic contrastul ei se subțiază până dispare.
-- Pe display, greutatea **500**, tracking `-0.02em` și interliniaj **1.08**. O didonă la corp mare are nevoie de aer: sub 1.05, coada literelor cu codiță atinge randul de dedesubt. Serifele nu se ingroasa la 700, fiindca la corp mare desenul se umfla si pierde eleganta pentru care au fost alese.
-- Accentul dintr-un titlu se face cu **cursivul aceleiași familii**, niciodată amestecând două familii într-un rând.
-- **JetBrains Mono** e vocea tehnică: etichete, coduri, cifre, legende de planșă. Apare doar unde conținutul chiar e dată, niciodată ca să dea un aer „tehnologic" unui text obișnuit. Se scrie mic, cu majuscule și tracking larg.
+- **Montserrat** duce tot ce e interfață: butoane, etichete, titluri de card, text curent.
+- **Bricolage Grotesque** apare numai pe titluri de pagină și de secțiune, la 700, cu tracking `-0.03em` și interliniaj 1.02-1.05. Are talia mai largă și tăietura mai apăsată, deci titlul se desparte de pagină fără să urce în corp.
+- Fără etichete scrise numai cu majuscule și fără literă monospațiată pe post de decor. Cifrele care stau în coloană folosesc `tabular-nums`.
 - Textul curent rămâne la tracking normal și 1.6 înălțime de rând.
-
-## Planșa
-
-Zonele importante nu se închid în carduri, se marchează ca pe o fișă tehnică: patru colțare, o etichetă monospațiată sus-stânga, o legendă jos-dreapta. Cadrul nu are fundal și nu are umbră, deci conținutul curge mai departe pe sub el în loc să fie înrămat.
-
-Verdele mărcii apare o singură dată pe pagină ca **marker peste un cuvânt** din titlu. E singura lui apariție decorativă admisă, fiindcă acolo chiar face o treabă: spune unde se uită ochiul întâi.
 
 ## Formele și adâncimea
 
@@ -120,11 +111,11 @@ Verdele mărcii apare o singură dată pe pagină ca **marker peste un cuvânt**
 
 Pagina de pornire nu încarcă harta adevărată. Geometria Brașovului se extrage o dată din dalele vectoriale pe care le servim oricum, cu `pnpm map:city`, și ajunge în `src/components/landing/city-map-data.ts` ca un set de contururi. Pagina desenează un SVG: fără bibliotecă de hărți, fără dale, fără nicio cerere de rețea.
 
-Planul stă culcat sub un unghi, iar semnele se ridică perpendicular pe el și își poartă umbra pe pământ. Asta e ce spune ochiului că obiectele stau _deasupra_ orașului, nu lipite peste poza lui. Planul se înclină ușor după cursor, cu arc, cât să pară viu.
+Planul stă culcat sub un unghi, iar semnele se ridică perpendicular pe el și își poartă umbra pe asfalt. Planul se înclină ușor după cursor.
 
-Semnele sunt elemente adevărate, nu desen: se pot ținti cu mouse-ul, cu degetul și cu tastatura, poartă iconița și culoarea categoriei lor din aplicație, iar fiecare duce la categoria lui pe hartă. Cad pe vârfuri de stradă adevărate din aceeași geometrie, nu împrăștiate pe pânză.
+Semnele sunt sesizările din baza de date, proiectate pe desen cu aceeași proiecție ca dalele (`projectToCity`), deci fiecare cade pe strada ei. Au forma, culoarea, icoana și insigna de stare de pe harta mare. Rândul de stări de deasupra filtrează semnele, iar fișa din colț arată sesizarea aleasă, cu adresa dedusă din punct. Cât timp nu există nicio sesizare în cadru, harta poartă semne de decor, câte unul pe categorie, fără stări și fără fișă.
 
-Culorile hărții stau în tokeni separați (`--map-canvas`, `--map-green`, `--map-water`, `--map-street`, `--map-road`, `--map-major`, `--map-pin-ring`), fiindcă o hartă nu folosește aceeași scară de suprafețe ca interfața.
+Culorile hărții stau în tokeni separați (`--map-*`), fiindcă o hartă nu folosește aceeași scară de suprafețe ca interfața.
 
 ## Mișcarea
 

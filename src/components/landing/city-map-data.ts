@@ -9,6 +9,12 @@ export const CITY_VIEW_BOX = "0 0 1500 900";
 export const CITY_VIEW_WIDTH = 1500;
 export const CITY_VIEW_HEIGHT = 900;
 
+/**
+ * Blocul de dale din care e desenată harta. Cu el, un punct real (o sesizare) se
+ * proiectează exact pe desen.
+ */
+export const CITY_TILES = { zoom: 14, x: 9355, y: 5850, cols: 5, rows: 3 } as const;
+
 /** Pozițiile semnelor, fiecare pe o stradă adevărată din cadru. */
 export const CITY_PINS: readonly (readonly [number, number])[] = [
   [556, 449.8],

@@ -256,6 +256,12 @@ export const CITY_VIEW_BOX = "0 0 ${WIDTH} ${HEIGHT}";
 export const CITY_VIEW_WIDTH = ${WIDTH};
 export const CITY_VIEW_HEIGHT = ${HEIGHT};
 
+/**
+ * Blocul de dale din care e desenată harta. Cu el, un punct real (o sesizare) se
+ * proiectează exact pe desen.
+ */
+export const CITY_TILES = { zoom: ${ZOOM}, x: ${TILES_X[0]}, y: ${TILES_Y[0]}, cols: ${TILES_X.length}, rows: ${TILES_Y.length} } as const;
+
 /** Pozițiile semnelor, fiecare pe o stradă adevărată din cadru. */
 export const CITY_PINS: readonly (readonly [number, number])[] = [
 ${pins.map(([x, y]) => `  [${x}, ${y}],`).join("\n")}

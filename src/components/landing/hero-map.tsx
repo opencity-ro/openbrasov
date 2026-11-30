@@ -1,84 +1,295 @@
 "use client";
 
-import { useState } from "react";
+import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import { useMemo, useState } from "react";
 
-import { CityMap } from "@/components/landing/city-map";
-import { categoryColor, categoryLabel, type ReportCategory } from "@/lib/reports/categories";
+import { CityMap, projectToCity, type CityMarker } from "@/components/landing/city-map";
+import { CITY_PINS, CITY_VIEW_HEIGHT, CITY_VIEW_WIDTH } from "@/components/landing/city-map-data";
+import { reportIconUrl } from "@/components/map/report-icons";
+import { useReportAddress } from "@/components/map/use-report-address";
+import { t } from "@/lib/messages";
+import {
+  categoryLabel,
+  REPORT_CATEGORIES,
+  REPORT_STATUSES,
+  statusColor,
+  statusLabel,
+  type ReportStatus,
+} from "@/lib/reports/categories";
+import type { PublicReport } from "@/lib/reports/queries";
 import { cn } from "@/lib/utils";
 
 /**
- * Harta eroului plus cheia ei de citire.
+ * Harta din capul paginii: o bucată din produs, nu o ilustrație a lui.
  *
- * Cheia nu e o legendă moartă: treci peste un rând și semnele categoriei alea se
- * ridică pe hartă, iar restul se retrag. E felul cel mai scurt de a arăta că
- * punctele colorate de pe hartă chiar înseamnă ceva, fără să scrii o frază
- * despre asta.
+ * Semnele sunt sesizările adevărate, proiectate pe locul lor. Rândul de stări
+ * filtrează harta, iar fișa din colț e chiar fișa unei sesizări: categoria,
+ * starea, textul omului, adresa dedusă din punct. Cine se joacă zece secunde cu
+ * ea a înțeles produsul fără să citească nimic.
  *
- * Rândurile sunt butoane, deci merg și cu tastatura, nu doar cu mouse-ul.
+ * Cât timp nu există nicio sesizare în cadru, harta rămâne cu semne de decor,
+ * câte unul pe categorie, fiecare ducând la categoria lui. Fără stări și fără
+ * fișă: n-avem ce arăta acolo și nu inventăm.
  */
 
-const KEY_CATEGORIES: ReportCategory[] = ["pothole", "green_space", "illegal_dumping"];
+/** Stânga desenului rămâne fără semne pe ecran lat: acolo stă textul paginii. */
+const TEXT_COLUMN = 54;
 
-export function HeroMap() {
-  const [highlight, setHighlight] = useState<ReportCategory | null>(null);
+/** Câte dintre cele mai noi sesizări poartă pulsul. */
+const RECENT_COUNT = 3;
+
+const DATE = new Intl.DateTimeFormat("ro-RO", {
+  day: "numeric",
+  month: "long",
+  timeZone: "Europe/Bucharest",
+});
+
+type Placed = { report: PublicReport; left: number; top: number };
+
+export function HeroMap({ reports }: { reports: PublicReport[] }) {
+  const placed = useMemo<Placed[]>(
+    () =>
+      reports.flatMap((report) => {
+        const point = projectToCity(report.latitude, report.longitude);
+        return point ? [{ report, ...point }] : [];
+      }),
+    [reports],
+  );
+  const live = placed.length > 0;
+
+  const [status, setStatus] = useState<ReportStatus | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(
+    () => (placed.find((item) => item.left >= TEXT_COLUMN) ?? placed[0])?.report.id ?? null,
+  );
+
+  const shown = useMemo(
+    () => (status ? placed.filter((item) => item.report.status === status) : placed),
+    [placed, status],
+  );
+  const selectedIndex = shown.findIndex((item) => item.report.id === selectedId);
+  const selected = shown[selectedIndex] ?? shown[0] ?? null;
+
+  const markers = useMemo<CityMarker[]>(() => {
+    if (live) {
+      return placed.map((item, index) => ({
+        id: item.report.id,
+        left: item.left,
+        top: item.top,
+        category: item.report.category,
+        status: item.report.status,
+        recent: index < RECENT_COUNT,
+      }));
+    }
+    return CITY_PINS.map(([x, y], index) => ({
+      id: `decor-${index}`,
+      left: (x / CITY_VIEW_WIDTH) * 100,
+      top: (y / CITY_VIEW_HEIGHT) * 100,
+      category: REPORT_CATEGORIES[index % REPORT_CATEGORIES.length],
+      status: null,
+    }));
+  }, [live, placed]);
+
+  const counts = useMemo(() => {
+    const tally = new Map<ReportStatus, number>();
+    for (const item of placed) {
+      tally.set(item.report.status, (tally.get(item.report.status) ?? 0) + 1);
+    }
+    return tally;
+  }, [placed]);
+
+  const step = (offset: number) => {
+    if (shown.length === 0) return;
+    const from = selectedIndex < 0 ? 0 : selectedIndex;
+    const next = (from + offset + shown.length) % shown.length;
+    setSelectedId(shown[next].report.id);
+  };
 
   return (
-    <>
-      <div className="absolute inset-0">
-        <CityMap clearTextColumn highlight={highlight} />
-      </div>
-
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(104deg,var(--background)_0%,var(--background)_24%,color-mix(in_oklch,var(--background),transparent_42%)_44%,transparent_74%)]"
-      />
-      <div
-        aria-hidden="true"
-        className="from-background pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t to-transparent"
+    <div className="relative h-[34rem] lg:absolute lg:inset-0 lg:h-auto">
+      <CityMap
+        markers={markers}
+        selectedId={selected?.report.id ?? null}
+        onSelect={live ? setSelectedId : undefined}
+        isDimmed={status ? (marker) => marker.status !== status : undefined}
+        clearColumn={TEXT_COLUMN}
       />
 
-      <ul className="absolute right-6 bottom-8 hidden space-y-1 lg:block">
-        {KEY_CATEGORIES.map((category) => {
-          const on = highlight === category;
-          return (
-            <li key={category}>
-              <button
-                type="button"
-                onPointerEnter={() => setHighlight(category)}
-                onPointerLeave={() => setHighlight(null)}
-                onFocus={() => setHighlight(category)}
-                onBlur={() => setHighlight(null)}
-                aria-pressed={on}
-                className="focus-visible:ring-ring/50 flex w-full items-center justify-end gap-3 rounded px-1 py-1.5 focus-visible:ring-2 focus-visible:outline-none"
-              >
-                <span
-                  className={cn(
-                    "font-mono text-[0.625rem] tracking-[0.14em] uppercase transition-colors duration-200",
-                    on ? "text-foreground" : "text-muted-foreground",
-                  )}
-                >
-                  {categoryLabel(category)}
-                </span>
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "bg-border block h-px transition-all duration-200",
-                    on ? "w-12" : "w-8",
-                  )}
-                />
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "block size-2.5 rounded-full ring-2 transition-transform duration-200",
-                    on ? "scale-125 ring-white" : "ring-white/70",
-                  )}
-                  style={{ backgroundColor: categoryColor[category] }}
-                />
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </>
+      {/* Voalul de sub text. Doar pe ecran lat: pe telefon textul stă deasupra hărții. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 hidden bg-[linear-gradient(100deg,var(--background)_0%,var(--background)_30%,color-mix(in_oklch,var(--background),transparent_45%)_48%,transparent_70%)] lg:block"
+      />
+
+      {live && (
+        <>
+          {/* Stările: și legendă, și filtru. Cifrele sunt ale sesizărilor de pe hartă. */}
+          <div
+            role="group"
+            aria-label={t.map.status}
+            className="absolute top-4 right-4 left-4 flex flex-wrap justify-end gap-1.5 sm:left-auto"
+          >
+            <StatusChip
+              label={t.map.all}
+              count={placed.length}
+              active={status === null}
+              onClick={() => setStatus(null)}
+            />
+            {REPORT_STATUSES.filter((value) => counts.has(value)).map((value) => (
+              <StatusChip
+                key={value}
+                label={statusLabel(value)}
+                count={counts.get(value) ?? 0}
+                color={statusColor[value]}
+                active={status === value}
+                onClick={() => setStatus(status === value ? null : value)}
+              />
+            ))}
+          </div>
+
+          {selected && (
+            <ReportSheet
+              key={selected.report.id}
+              report={selected.report}
+              position={selectedIndex < 0 ? 1 : selectedIndex + 1}
+              total={shown.length}
+              onStep={step}
+            />
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+function StatusChip({
+  label,
+  count,
+  color,
+  active,
+  onClick,
+}: {
+  label: string;
+  count: number;
+  color?: string;
+  active: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={cn(
+        "focus-visible:ring-ring/50 flex h-9 items-center gap-2 rounded-lg border px-3 text-sm font-semibold shadow-sm backdrop-blur transition-colors duration-200 focus-visible:ring-3 focus-visible:outline-none",
+        active
+          ? "border-foreground bg-foreground text-background"
+          : "border-border bg-card/90 hover:border-foreground/30",
+      )}
+    >
+      {color && (
+        <span
+          aria-hidden="true"
+          className="block size-2 rounded-full"
+          style={{ backgroundColor: color }}
+        />
+      )}
+      {label}
+      <span className={cn("tabular-nums", active ? "opacity-70" : "text-muted-foreground")}>
+        {count}
+      </span>
+    </button>
+  );
+}
+
+/** Fișa sesizării alese: aceleași lucruri pe care le arată și harta mare. */
+function ReportSheet({
+  report,
+  position,
+  total,
+  onStep,
+}: {
+  report: PublicReport;
+  position: number;
+  total: number;
+  onStep: (offset: number) => void;
+}) {
+  const address = useReportAddress(report.latitude, report.longitude);
+
+  return (
+    <article
+      aria-live="polite"
+      className="border-border bg-card/95 animate-in fade-in slide-in-from-bottom-2 absolute right-4 bottom-4 left-4 rounded-2xl border p-4 shadow-2xl backdrop-blur duration-300 motion-reduce:animate-none sm:left-auto sm:w-[22rem]"
+    >
+      <header className="flex items-start gap-3">
+        <Image
+          src={reportIconUrl(report.category)}
+          alt=""
+          width={32}
+          height={32}
+          className="size-8 shrink-0"
+        />
+        <div className="min-w-0 flex-1">
+          <h2 className="leading-tight font-semibold">{categoryLabel(report.category)}</h2>
+          <p className="text-muted-foreground mt-1 flex items-center gap-1.5 text-xs">
+            <span
+              aria-hidden="true"
+              className="block size-2 rounded-full"
+              style={{ backgroundColor: statusColor[report.status] }}
+            />
+            {statusLabel(report.status)}
+            <span aria-hidden="true">·</span>
+            {DATE.format(new Date(report.createdAt))}
+          </p>
+        </div>
+      </header>
+
+      <p className="mt-3 line-clamp-2 text-sm leading-relaxed">{report.description}</p>
+
+      {/* Rândul adresei își ține înălțimea cât se încarcă, ca fișa să nu tresară. */}
+      <p className="text-muted-foreground mt-2 flex h-5 items-center text-sm">
+        {address.status === "loading" ? (
+          <span className="bg-muted block h-3 w-3/5 animate-pulse rounded motion-reduce:animate-none" />
+        ) : address.status === "ready" ? (
+          <span className="truncate">{address.label}</span>
+        ) : (
+          t.map.addressUnavailable
+        )}
+      </p>
+
+      <footer className="border-border mt-4 flex items-center gap-1 border-t pt-3">
+        <button
+          type="button"
+          aria-label={t.home.sheetPrevious}
+          onClick={() => onStep(-1)}
+          className="hover:bg-muted focus-visible:ring-ring/50 flex size-8 items-center justify-center rounded-lg transition-colors focus-visible:ring-3 focus-visible:outline-none"
+        >
+          <ChevronLeft aria-hidden="true" className="size-4" />
+        </button>
+        <span className="text-muted-foreground min-w-[3.25rem] text-center text-xs tabular-nums">
+          {position} / {total}
+        </span>
+        <button
+          type="button"
+          aria-label={t.home.sheetNext}
+          onClick={() => onStep(1)}
+          className="hover:bg-muted focus-visible:ring-ring/50 flex size-8 items-center justify-center rounded-lg transition-colors focus-visible:ring-3 focus-visible:outline-none"
+        >
+          <ChevronRight aria-hidden="true" className="size-4" />
+        </button>
+
+        <Link
+          href={`/harta?categorie=${report.category}`}
+          className="group text-primary focus-visible:ring-ring/50 ml-auto inline-flex items-center gap-1.5 rounded-md px-1 text-sm font-semibold focus-visible:ring-3 focus-visible:outline-none"
+        >
+          {t.home.sheetOpen}
+          <ArrowRight
+            aria-hidden="true"
+            className="size-4 transition-transform duration-200 group-hover:translate-x-0.5"
+          />
+        </Link>
+      </footer>
+    </article>
   );
 }

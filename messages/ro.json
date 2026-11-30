@@ -14,45 +14,38 @@
     "skip": "Sari la conținut"
   },
   "home": {
-    "title": "Fotografiezi. AI-ul scrie. Instituția primește.",
-    "subtitle": "Faci poza, noi scriem sesizarea oficială cu temei legal, tu o trimiți din emailul tău. Durează două minute.",
-    "ctaMap": "Vezi harta",
+    "title": "Harta sesizărilor din Brașov",
+    "subtitle": "Gropi, becuri arse, mașini urcate pe trotuar, câte un urs prin Răcădău. Ce s-a raportat în oraș rămâne aici, la vedere, până se rezolvă.",
+    "ctaMap": "Deschide harta",
     "ctaReport": "Sesizează o problemă",
     "ctaReportSoon": "în curând",
+    "sheetOpen": "Vezi pe hartă",
+    "sheetPrevious": "Sesizarea dinainte",
+    "sheetNext": "Sesizarea următoare",
+    "stepsTitle": "Cum ajunge sesizarea unde trebuie",
     "steps": [
       {
-        "title": "Fotografiezi problema",
-        "body": "Orice problemă din spațiul public al Brașovului, direct de pe telefon. Locul îl ia din poză sau de pe hartă.",
-        "short": "O groapă, un stâlp căzut, gunoi lăsat pe stradă."
+        "title": "Faci o poză",
+        "body": "Groapa din fața blocului, becul ars de pe alee, tomberonul răsturnat. Locul se ia din poză sau îl pui tu pe hartă."
       },
       {
-        "title": "AI-ul scrie sesizarea",
-        "body": "Text oficial, temei legal, instituția responsabilă. Tu citești, corectezi și aprobi înainte să plece ceva.",
-        "short": "Text oficial, temei legal, instituția responsabilă."
+        "title": "Primești textul gata scris",
+        "body": "Cu temeiul legal și cu instituția care răspunde de problemă. Îl citești și schimbi ce vrei."
       },
       {
-        "title": "Instituția primește",
-        "body": "Sesizarea pleacă din emailul tău către Primărie, Poliția Locală sau operatorul responsabil. Rămâne pe hartă până se rezolvă.",
-        "short": "Pleacă din emailul tău și rămâne pe hartă până se rezolvă."
+        "title": "O trimiți din emailul tău",
+        "body": "Pleacă pe numele tău, nu pe al nostru. Pe hartă rămâne până când se rezolvă."
       }
     ],
-    "facts": [
-      {
-        "value": "34",
-        "label": "categorii de sesizări"
-      },
-      {
-        "value": "Brașov",
-        "label": "zona metropolitană"
-      },
-      {
-        "value": "AGPL-3.0",
-        "label": "cod sursă public"
-      }
-    ],
+    "statesTitle": "Cum arată pe hartă",
+    "states": {
+      "open": "A plecat spre instituție.",
+      "in_progress": "Instituția a preluat-o.",
+      "resolved": "Problema s-a închis.",
+      "escalated": "A mers la nivelul următor."
+    },
     "indexTitle": "Ce poți raporta",
-    "indexNote": "34 de categorii · 6 domenii",
-    "indexBody": "Treizeci și patru de categorii, grupate pe domenii. Fiecare duce la sesizările ei de pe hartă.",
+    "indexBody": "34 de categorii, de la gropi la clădiri istorice lăsate în paragină. Apasă pe oricare ca să-i vezi sesizările.",
     "categoryGroups": {
       "road": "Drum și trotuar",
       "parking": "Parcare și vehicule",
@@ -60,7 +53,10 @@
       "order": "Ordine publică și construcții",
       "animals": "Animale",
       "utilities": "Utilități și altele"
-    }
+    },
+    "openSourceTitle": "Codul e public",
+    "openSourceBody": "Oricine poate citi cum se scrie o sesizare, ce date păstrăm și ce pleacă mai departe. Licența e AGPL-3.0.",
+    "openSourceCta": "Vezi codul pe GitHub"
   },
   "map": {
     "title": "Harta sesizărilor",

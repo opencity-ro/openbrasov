@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Bodoni_Moda, JetBrains_Mono, Montserrat } from "next/font/google";
+import { Bricolage_Grotesque, Montserrat } from "next/font/google";
 
 import { ThemeProvider } from "@/components/site/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
@@ -15,33 +15,13 @@ const montserrat = Montserrat({
 });
 
 /**
- * Vocea de afiș, numai pe titluri.
- *
- * E o didonă: tranziții verticale, contrast mare între plin și subțire, serife
- * drepte. La corp mare desenul ei are autoritatea unui afiș tipărit, iar lângă
- * geometria lui Montserrat face un contrast pe care două sanserife nu-l pot face.
- *
- * Are mărime optică, deci la titlu alege singură tăietura subțire, cea pentru
- * care a fost desenată. Pe interfață nu intră: la corp mic, contrastul ei mare
- * se subțiază până dispare.
+ * Vocea de afiș, numai pe titluri. Are talia mai largă și tăietura mai apăsată
+ * decât litera de text, deci un titlu scris cu ea se desparte de restul paginii
+ * fără să urce în corp. Pe interfață nu intră: acolo ar începe să strige.
  */
-const bodoni = Bodoni_Moda({
+const bricolage = Bricolage_Grotesque({
   subsets: ["latin", "latin-ext"],
-  style: ["normal", "italic"],
-  variable: "--font-bodoni",
-  display: "swap",
-});
-
-/**
- * Vocea tehnică: etichete, coduri, cifre, legende de planșă.
- *
- * Nu e un costum de „tehnologic" pus peste text obișnuit. Monospațiatul apare
- * exact acolo unde conținutul chiar e dată — o categorie, un număr, o licență —
- * și nicăieri altundeva. Cifrele ei au lățime egală, deci coloanele nu mai joacă.
- */
-const mono = JetBrains_Mono({
-  subsets: ["latin", "latin-ext"],
-  variable: "--font-jetbrains",
+  variable: "--font-bricolage",
   display: "swap",
 });
 
@@ -53,7 +33,7 @@ export const metadata: Metadata = {
     template: "%s · Open Brașov",
   },
   description:
-    "Platformă civică open source pentru Brașov: fotografiezi o problemă, AI-ul scrie sesizarea, instituția o primește.",
+    "Harta publică a sesizărilor din Brașov: vezi ce s-a raportat în oraș, pe categorii și pe stări, și trimite sesizarea ta instituției care răspunde de ea.",
 };
 
 export const viewport: Viewport = {
@@ -69,7 +49,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="ro"
-      className={`${montserrat.variable} ${bodoni.variable} ${mono.variable} antialiased`}
+      className={`${montserrat.variable} ${bricolage.variable} antialiased`}
       suppressHydrationWarning
     >
       <body className="bg-background text-foreground flex min-h-dvh flex-col">

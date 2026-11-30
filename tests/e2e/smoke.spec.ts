@@ -2,8 +2,8 @@ import { expect, test } from "@playwright/test";
 
 test("landing page renders hero and navigation", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Fotografiezi");
-  await expect(page.getByRole("link", { name: "Vezi harta" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Harta sesizărilor");
+  await expect(page.getByRole("link", { name: "Deschide harta" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Sesizează o problemă/ })).toBeDisabled();
 });
 
