@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0](https://github.com/opencity-ro/openbrasov/compare/v0.11.1...v0.12.0) (2026-11-30)
+
+
+### Funcționalități
+
+* **profile:** add the profile page with an editable display name ([#57](https://github.com/opencity-ro/openbrasov/issues/57)) ([27f0e98](https://github.com/opencity-ro/openbrasov/commit/27f0e98484ec3a585a71d8832cae2269f9e0c42b))
+
 ## [0.11.1](https://github.com/opencity-ro/openbrasov/compare/v0.11.0...v0.11.1) (2026-11-30)
 
 
