@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/opencity-ro/openbrasov/compare/v0.8.0...v0.9.0) (2026-11-30)
+
+
+### Funcționalități
+
+* **legal:** publish the privacy policy ([#49](https://github.com/opencity-ro/openbrasov/issues/49)) ([eee9d61](https://github.com/opencity-ro/openbrasov/commit/eee9d61ef5a23457563958e630293286b483646f))
+
 ## [0.8.0](https://github.com/opencity-ro/openbrasov/compare/v0.7.0...v0.8.0) (2026-11-30)
 
 
