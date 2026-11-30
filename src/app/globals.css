@@ -7,9 +7,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-bricolage), var(--font-montserrat), ui-sans-serif, sans-serif;
+  --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-outfit), ui-sans-serif, sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -381,6 +381,12 @@
       rotateZ(calc(-1 * var(--plane-z, 0deg))) translateZ(var(--pin-height, 16px))
       translateY(var(--pin-lift, 0px));
     transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  /* Aceeași așezare ca semnul în repaus, fără ridicare: nu se mișcă niciodată. */
+  .city-pin-hit {
+    transform: translate(-50%, -100%) rotateX(calc(-1 * var(--pin-tilt)))
+      rotateZ(calc(-1 * var(--plane-z, 0deg))) translateZ(16px) translateY(6px);
   }
 
   .city-pin:hover,

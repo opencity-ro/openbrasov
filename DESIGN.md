@@ -1,6 +1,6 @@
 ---
 name: open-brasov-design
-description: "Limbajul vizual al platformei: cerneală neutră ca ancoră, verde ca singura culoare de voltaj, portocaliu doar pentru acțiune, albastru și galben numai pe date. Montserrat pe interfață, Newsreader pe titluri. Suprafețe separate prin linii de un punct, nu prin umbre. Inspirat de limbajul Linear, adaptat: ținem și tema deschisă, fiindcă oamenii deschid aplicația afară, în soare."
+description: "Limbajul vizual al platformei: cerneală neutră ca ancoră, verde ca singura culoare de voltaj, portocaliu doar pentru acțiune, albastru și galben numai pe date. Outfit pe tot site-ul, de la titlu la buton. Suprafețe separate prin linii de un punct, nu prin umbre. Avem și temă deschisă, fiindcă oamenii deschid aplicația afară, în soare."
 
 brand:
   ink: "#14171a"
@@ -38,8 +38,8 @@ colors-dark:
   destructive: "#ef4444"
 
 typography:
-  sans: Montserrat
-  display: Bricolage Grotesque
+  sans: Outfit
+  display: Outfit
   scale: [12, 14, 16, 18, 20, 24, 30, 36, 48, 60, 72]
   display-tracking: "-0.025em"
   display-weight: 700
@@ -58,14 +58,12 @@ spacing:
 
 # Limbajul vizual
 
-## De unde vine
+## Principiile
 
-Ancora e sistemul **Linear**: pânză aproape neagră, o singură culoare de voltaj, ierarhie făcută din trepte de suprafață și linii de un punct, interfața produsului ca erou al paginii. Am luat structura, nu înfățișarea.
+Pânză aproape neagră, o singură culoare de voltaj, ierarhie făcută din trepte de suprafață și linii de un punct, interfața produsului ca erou al paginii.
 
-Ce am schimbat față de el, cu motiv:
-
-- **Ținem tema deschisă.** Linear interzice modul deschis pe pagina de prezentare. Noi suntem un serviciu public pe care cineva îl deschide în stradă, cu soarele în ecran. Ambele teme sunt de rang egal și se proiectează împreună.
-- **Avem două culori cromatice, nu una.** Verdele e marca, portocaliul e acțiunea. Restul culorilor din aplicație sunt date, nu identitate.
+- **Ambele teme sunt de rang egal.** Suntem un serviciu public pe care cineva îl deschide în stradă, cu soarele în ecran, deci tema deschisă se proiectează odată cu cea închisă.
+- **Două culori cromatice, nu una.** Verdele e marca, portocaliul e acțiunea. Restul culorilor din aplicație sunt date, nu identitate.
 
 ## Culorile
 
@@ -95,8 +93,8 @@ Niciuna nu devine culoare de fundal de secțiune, de buton principal sau de navi
 
 Două familii, cu meserii care nu se suprapun.
 
-- **Montserrat** duce tot ce e interfață: butoane, etichete, titluri de card, text curent.
-- **Bricolage Grotesque** apare numai pe titluri de pagină și de secțiune, la 700, cu tracking `-0.03em` și interliniaj 1.02-1.05. Are talia mai largă și tăietura mai apăsată, deci titlul se desparte de pagină fără să urce în corp.
+- **Outfit**, o singură familie variabilă, pentru tot: butoane, etichete, text curent și titluri. Ierarhia o fac greutatea și mărimea.
+- Titlurile de pagină stau la 800, cele de secțiune la 700, cu tracking `-0.02em`…`-0.025em` și interliniaj 1.02-1.08. Textul curent rămâne la 400, cu tracking normal.
 - Fără etichete scrise numai cu majuscule și fără literă monospațiată pe post de decor. Cifrele care stau în coloană folosesc `tabular-nums`.
 - Textul curent rămâne la tracking normal și 1.6 înălțime de rând.
 
