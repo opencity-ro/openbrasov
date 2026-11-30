@@ -296,6 +296,17 @@ function Pin({
   const body = (
     <>
       {/*
+       * Zona care prinde mouse-ul. Stă pe loc și acoperă și locul în care urcă
+       * semnul: dacă ar urca odată cu el, vârful ar fugi de sub cursor, semnul ar
+       * coborî la loc sub el și s-ar ridica iar, la nesfârșit.
+       */}
+      <span
+        aria-hidden="true"
+        className="city-pin-hit absolute top-0 left-0 block"
+        style={{ width: PIN_WIDTH * PIN_SCALE + 12, height: PIN_HEIGHT * PIN_SCALE + 30 }}
+      />
+
+      {/*
        * Umbra, în trei straturi culcate pe asfalt: un halou de contact (doar pe
        * tema închisă, unde negrul nu se vede), o baltă lată și moale, și un miez
        * strâns sub vârf. Decalate spre dreapta-jos, fiindcă lumina vine din
@@ -304,7 +315,7 @@ function Pin({
       <span
         aria-hidden="true"
         className={cn(
-          "city-pin-shadow absolute top-0 left-0 block h-[22px] w-[54px] rounded-[50%] blur-[9px] transition-opacity duration-200",
+          "city-pin-shadow pointer-events-none absolute top-0 left-0 block h-[22px] w-[54px] rounded-[50%] blur-[9px] transition-opacity duration-200",
           dimmed && "opacity-0",
         )}
         style={{ background: "var(--map-pin-glow)", transform: "translate(-50%, -50%)" }}
@@ -312,7 +323,7 @@ function Pin({
       <span
         aria-hidden="true"
         className={cn(
-          "city-pin-shadow absolute top-0 left-0 block h-[13px] w-[38px] rounded-[50%] blur-[6px] transition-opacity duration-200",
+          "city-pin-shadow pointer-events-none absolute top-0 left-0 block h-[13px] w-[38px] rounded-[50%] blur-[6px] transition-opacity duration-200",
           dimmed && "opacity-0",
         )}
         style={{ background: "var(--map-pin-shadow)", transform: "translate(-44%, -46%)" }}
@@ -320,14 +331,14 @@ function Pin({
       <span
         aria-hidden="true"
         className={cn(
-          "city-pin-shadow absolute top-0 left-0 block h-[6px] w-[15px] rounded-[50%] blur-[2px] transition-opacity duration-200",
+          "city-pin-shadow pointer-events-none absolute top-0 left-0 block h-[6px] w-[15px] rounded-[50%] blur-[2px] transition-opacity duration-200",
           dimmed && "opacity-0",
         )}
         style={{ background: "var(--map-pin-shadow-core)", transform: "translate(-46%, -48%)" }}
       />
 
       <span
-        className="city-pin-body relative block"
+        className="city-pin-body pointer-events-none relative block"
         style={{
           width: PIN_WIDTH * PIN_SCALE,
           height: PIN_HEIGHT * PIN_SCALE,
@@ -359,7 +370,7 @@ function Pin({
          */}
         <span
           className={cn(
-            "city-pin-head relative block size-full origin-bottom drop-shadow-[0_10px_16px_rgb(0_0_0/0.45)] group-hover:scale-110",
+            "city-pin-head relative block size-full origin-bottom group-hover:scale-110",
             dimmed && "opacity-25 saturate-0",
           )}
         >
