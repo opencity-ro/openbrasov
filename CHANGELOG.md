@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.1](https://github.com/opencity-ro/openbrasov/compare/v0.12.0...v0.12.1) (2026-11-30)
+
+
+### Corecturi
+
+* **ui:** soften the input focus ring so it reads as one outline ([#59](https://github.com/opencity-ro/openbrasov/issues/59)) ([edbc262](https://github.com/opencity-ro/openbrasov/commit/edbc26208810712ba4e0b6bdfad1612a46b44da4))
+
 ## [0.12.0](https://github.com/opencity-ro/openbrasov/compare/v0.11.1...v0.12.0) (2026-11-30)
 
 
