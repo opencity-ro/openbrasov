@@ -1,13 +1,11 @@
 import { MapPin } from "lucide-react";
 import Link from "next/link";
-import { Suspense } from "react";
 
 import { Wordmark } from "@/components/brand/logo";
 import { GithubIcon } from "@/components/icons/github";
 import { ThemeToggle } from "@/components/site/theme-toggle";
 import { UserMenu } from "@/components/site/user-menu";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { t } from "@/lib/messages";
 
 export function SiteHeader() {
@@ -41,13 +39,7 @@ export function SiteHeader() {
             </a>
           </Button>
           <ThemeToggle />
-          {/*
-           * Contul e singura parte din antet care întreabă serverul de autentificare.
-           * Stă după o graniță proprie, ca antetul și pagina să nu-l aștepte.
-           */}
-          <Suspense fallback={<Skeleton className="h-11 w-14 rounded-xl sm:w-36" />}>
-            <UserMenu />
-          </Suspense>
+          <UserMenu />
         </nav>
       </div>
     </header>

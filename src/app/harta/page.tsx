@@ -12,6 +12,13 @@ export const metadata: Metadata = {
   description: t.map.emptyBody,
 };
 
+/**
+ * Pagina e generată o dată și servită din cache, deci se deschide instant. Se
+ * regenerează în fundal cel mult o dată pe minut; între timp, harta din browser
+ * primește oricum schimbările pe loc, prin abonarea la sesizări.
+ */
+export const revalidate = 60;
+
 export default function MapPage() {
   // Fără `await`: pagina pleacă spre browser imediat, iar sesizările vin în urma
   // ei, pe aceeași conexiune, când răspunde baza.

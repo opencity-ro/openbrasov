@@ -7,7 +7,7 @@ import {
   type PublicReport,
   type PublicReportRow,
 } from "@/lib/reports/public";
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/public";
 
 export type { PublicReport };
 
@@ -33,7 +33,7 @@ const READ_TIMEOUT_MS = 3000;
  * the list on its own, so a failed read here costs nothing but the first paint.
  */
 export async function listPublicReports(): Promise<PublicReport[]> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { data, error } = await supabase
     .from(PUBLIC_REPORTS_VIEW)
     .select(PUBLIC_REPORT_COLUMNS)
