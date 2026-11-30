@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/opencity-ro/openbrasov/compare/v0.9.0...v0.10.0) (2026-11-30)
+
+
+### Funcționalități
+
+* **home:** rebuild the landing page ([#39](https://github.com/opencity-ro/openbrasov/issues/39)) ([91310f8](https://github.com/opencity-ro/openbrasov/commit/91310f8ecf8d8f59e48fe083849479d46afb000d))
+
 ## [0.9.0](https://github.com/opencity-ro/openbrasov/compare/v0.8.0...v0.9.0) (2026-11-30)
 
 
