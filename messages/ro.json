@@ -31,16 +31,16 @@
     "stepsTitle": "Cum funcționează",
     "steps": [
       {
-        "title": "Fotografiezi problema",
-        "body": "Locul se ia din poză sau îl alegi pe hartă."
+        "title": "Faci o poză",
+        "body": "O groapă, un bec ars, gunoi lăsat pe stradă: orice nu merge în oraș."
       },
       {
-        "title": "Sesizarea se scrie singură",
-        "body": "O citești și o corectezi înainte să plece."
+        "title": "AI-ul scrie sesizarea",
+        "body": "Text oficial, cu temei legal și instituția potrivită, în câteva secunde."
       },
       {
-        "title": "O trimiți din emailul tău",
-        "body": "Apoi o urmărești pe hartă până se rezolvă."
+        "title": "Ajunge direct la instituție",
+        "body": "Primăria, Poliția Locală, Compania Apa, RATBV și celelalte instituții din Brașov."
       }
     ],
     "statesTitle": "Cum arată pe hartă",
