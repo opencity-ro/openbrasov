@@ -22,19 +22,22 @@
     "sheetOpen": "Vezi pe hartă",
     "sheetPrevious": "Sesizarea dinainte",
     "sheetNext": "Sesizarea următoare",
-    "stepsTitle": "Cum ajunge sesizarea unde trebuie",
+    "figuresTotal": "Sesizări pe hartă",
+    "figuresResolved": "Rezolvate",
+    "figuresLatest": "Cea mai nouă",
+    "stepsTitle": "Cum ajunge sesizarea la instituție",
     "steps": [
       {
-        "title": "Faci o poză",
-        "body": "Groapa din fața blocului, becul ars de pe alee, tomberonul răsturnat. Locul se ia din poză sau îl pui tu pe hartă."
+        "title": "Fotografiezi problema",
+        "body": "Groapa din fața blocului, becul ars de pe alee, tomberonul răsturnat. Locul se preia din fotografie sau îl marchezi pe hartă."
       },
       {
-        "title": "Primești textul gata scris",
-        "body": "Cu temeiul legal și cu instituția care răspunde de problemă. Îl citești și schimbi ce vrei."
+        "title": "Sesizarea se redactează automat",
+        "body": "Textul e formulat ca petiție, potrivit OG 27/2002, și adresat instituției care răspunde de problemă. Îl verifici și îl modifici înainte de trimitere."
       },
       {
-        "title": "O trimiți din emailul tău",
-        "body": "Pleacă pe numele tău, nu pe al nostru. Pe hartă rămâne până când se rezolvă."
+        "title": "O trimiți de pe adresa ta de email",
+        "body": "Instituția are termen legal de 30 de zile pentru răspuns. Între timp, sesizarea apare pe hartă și își schimbă starea până la rezolvare."
       }
     ],
     "statesTitle": "Cum arată pe hartă",
@@ -95,7 +98,6 @@
   },
   "footer": {
     "independent": "Proiect independent, neafiliat Primăriei Brașov sau altei instituții publice.",
-    "license": "Licență AGPL-3.0",
     "terms": "Termeni",
     "privacy": "Confidențialitate"
   },

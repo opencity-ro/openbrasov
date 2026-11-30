@@ -83,7 +83,7 @@ const DOMAINS: { key: keyof typeof t.home.categoryGroups; items: ReportCategory[
   { key: "utilities", items: ["street_lighting", "water_or_heating", "other"] },
 ];
 
-const H2 = "font-display text-3xl leading-[1.05] font-bold tracking-[-0.03em] sm:text-[2.75rem]";
+const H2 = "font-display text-3xl leading-[1.08] font-bold tracking-[-0.02em] sm:text-[2.75rem]";
 
 export function Masthead({ reports }: { reports: Promise<PublicReport[]> }) {
   return (
@@ -95,7 +95,7 @@ export function Masthead({ reports }: { reports: Promise<PublicReport[]> }) {
        */}
       <div className="pointer-events-none relative z-10 mx-auto flex max-w-6xl flex-col justify-center px-4 py-14 sm:px-6 lg:min-h-[clamp(36rem,calc(100dvh-4rem),50rem)] lg:py-20">
         <Reveal trigger="load" className="pointer-events-auto max-w-xl">
-          <h1 className="font-display text-[2.75rem] leading-[1.02] font-bold tracking-[-0.035em] text-balance sm:text-6xl lg:text-[4.5rem]">
+          <h1 className="font-display text-[2.75rem] leading-[1.02] font-extrabold tracking-[-0.025em] text-balance sm:text-6xl lg:text-[4.5rem]">
             {t.home.title}
           </h1>
 
@@ -188,7 +188,7 @@ export function Journey() {
                   </span>
                   <div>
                     <h3 className="text-xl leading-tight font-semibold">{step.title}</h3>
-                    <p className="text-muted-foreground mt-2 max-w-md leading-relaxed">
+                    <p className="text-muted-foreground mt-2 max-w-md leading-relaxed text-pretty">
                       {step.body}
                     </p>
                   </div>

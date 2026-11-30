@@ -139,7 +139,7 @@ function HeroMapView({ reports, pending = false }: { reports: PublicReport[]; pe
       {/* Voalul de sub text. Doar pe ecran lat: pe telefon textul stă deasupra hărții. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 hidden bg-[linear-gradient(100deg,var(--background)_0%,var(--background)_30%,color-mix(in_oklch,var(--background),transparent_45%)_48%,transparent_70%)] lg:block"
+        className="pointer-events-none absolute inset-0 hidden bg-[linear-gradient(100deg,color-mix(in_oklch,var(--background),transparent_10%)_0%,color-mix(in_oklch,var(--background),transparent_22%)_36%,transparent_64%)] lg:block"
       />
 
       {pending && (
@@ -150,7 +150,24 @@ function HeroMapView({ reports, pending = false }: { reports: PublicReport[]; pe
             <Skeleton className="h-9 w-24 rounded-lg" />
           </div>
           <Skeleton className="absolute right-4 bottom-4 left-4 h-[10.5rem] rounded-2xl sm:left-auto sm:w-[22rem]" />
+          <div className={cn(FIGURES_ROW, "gap-10")}>
+            <Skeleton className="h-14 w-28" />
+            <Skeleton className="h-14 w-28" />
+            <Skeleton className="h-14 w-56" />
+          </div>
         </div>
+      )}
+
+      {live && (
+        <HeroFigures
+          total={placed.length}
+          resolved={counts.get("resolved") ?? 0}
+          latest={placed[0]?.report ?? null}
+          onOpen={(id) => {
+            setStatus(null);
+            setSelectedId(id);
+          }}
+        />
       )}
 
       {live && (
@@ -181,7 +198,6 @@ function HeroMapView({ reports, pending = false }: { reports: PublicReport[]; pe
 
           {selected && (
             <ReportSheet
-              key={selected.report.id}
               report={selected.report}
               position={selectedIndex < 0 ? 1 : selectedIndex + 1}
               total={shown.length}
@@ -190,6 +206,72 @@ function HeroMapView({ reports, pending = false }: { reports: PublicReport[]; pe
           )}
         </>
       )}
+    </div>
+  );
+}
+
+/** Rândul de cifre: în colțul de jos al coloanei de text, aliniat cu ea. */
+const FIGURES_ROW =
+  "absolute inset-x-0 bottom-0 mx-auto hidden max-w-6xl items-end px-4 pb-10 sm:px-6 lg:flex";
+
+/**
+ * Cifrele hărții, sub textul paginii: câte sesizări sunt, câte s-au rezolvat și
+ * care e cea mai nouă. Se schimbă odată cu harta, deci spun starea de acum.
+ */
+function HeroFigures({
+  total,
+  resolved,
+  latest,
+  onOpen,
+}: {
+  total: number;
+  resolved: number;
+  latest: PublicReport | null;
+  onOpen: (id: string) => void;
+}) {
+  return (
+    <dl className={cn(FIGURES_ROW, "pointer-events-none gap-10")}>
+      <Figure value={total} label={t.home.figuresTotal} />
+      <Figure value={resolved} label={t.home.figuresResolved} />
+      {latest && (
+        <div className="border-border pointer-events-auto border-l pl-10">
+          <dt className="text-muted-foreground text-sm">{t.home.figuresLatest}</dt>
+          <dd className="mt-1.5">
+            <button
+              type="button"
+              onClick={() => onOpen(latest.id)}
+              className="group focus-visible:ring-ring/50 flex items-center gap-2.5 rounded-lg text-left focus-visible:ring-3 focus-visible:outline-none"
+            >
+              <Image
+                src={reportIconUrl(latest.category)}
+                alt=""
+                width={28}
+                height={28}
+                className="size-7 shrink-0"
+              />
+              <span className="leading-tight">
+                <span className="block font-semibold group-hover:underline group-hover:underline-offset-4">
+                  {categoryLabel(latest.category)}
+                </span>
+                <span className="text-muted-foreground text-sm">
+                  {DATE.format(new Date(latest.createdAt))}
+                </span>
+              </span>
+            </button>
+          </dd>
+        </div>
+      )}
+    </dl>
+  );
+}
+
+function Figure({ value, label }: { value: number; label: string }) {
+  return (
+    <div>
+      <dt className="text-muted-foreground text-sm">{label}</dt>
+      <dd className="font-display mt-1 text-4xl leading-none font-bold tracking-[-0.02em] tabular-nums">
+        {value}
+      </dd>
     </div>
   );
 }
