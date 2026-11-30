@@ -3,6 +3,9 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
+import { CODE_TTL_MINUTES, consumeCode, issueCode, magicTokenHash } from "@/lib/auth/login-code";
+import { loginEmail } from "@/lib/email/login-email";
+import { sendEmail } from "@/lib/email/send";
 import { checkCode } from "@/lib/forms/code";
 import { checkEmail } from "@/lib/forms/email";
 import { codeError, emailError } from "@/lib/forms/messages";
@@ -42,27 +45,43 @@ async function authOrigin(): Promise<string> {
   return requested && allowed.has(requested) ? requested : new URL(SITE_URL).origin;
 }
 
-/** Trimite emailul cu codul și linkul. Aceeași acțiune servește și „Trimite alt cod". */
+/** Adresa IP a cererii, pentru limite. Vercel o pune prima în `x-forwarded-for`. */
+async function requestIp(): Promise<string | null> {
+  const headerList = await headers();
+  const forwarded = headerList.get("x-forwarded-for")?.split(",")[0]?.trim();
+  return forwarded || headerList.get("x-real-ip") || null;
+}
+
+/** Trimite emailul cu codul și linkul. Aceeași acțiune servește și „Solicită un cod nou". */
 export async function sendMagicLink(_previous: AuthState, formData: FormData): Promise<AuthState> {
   const raw = String(formData.get("email") ?? "");
   const checked = checkEmail(raw);
   if (!checked.ok) {
     return { status: "error", field: "email", message: emailError(raw) ?? undefined, email: raw };
   }
+  const email = checked.value;
 
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithOtp({
-    email: checked.value,
-    options: { emailRedirectTo: `${await authOrigin()}/auth/callback` },
-  });
+  try {
+    const issued = await issueCode(email, await requestIp());
+    if (!issued.ok) {
+      const message = issued.reason === "tooSoon" ? t.auth.tooSoon : t.auth.rateLimited;
+      return { status: "error", field: "email", message, email };
+    }
 
-  if (error) {
-    // Limitarea e singura eroare pe care omul o poate rezolva singur, așteptând.
-    const message = error.status === 429 ? t.auth.rateLimited : t.auth.sendFailed;
-    return { status: "error", field: "email", message, email: checked.value };
+    const origin = await authOrigin();
+    const tokenHash = await magicTokenHash(email, `${origin}/auth/callback`);
+    const link = `${origin}/auth/confirm?token_hash=${encodeURIComponent(tokenHash)}&type=email`;
+
+    await sendEmail({
+      to: email,
+      ...loginEmail({ code: issued.code, link, minutes: CODE_TTL_MINUTES }),
+    });
+  } catch (error) {
+    console.error("Emailul de conectare nu a putut fi trimis:", error);
+    return { status: "error", field: "email", message: t.auth.sendFailed, email };
   }
 
-  return { status: "sent", email: checked.value, sentAt: Date.now() };
+  return { status: "sent", email, sentAt: Date.now() };
 }
 
 /** Conectarea cu codul din email, în locul linkului. */
@@ -86,16 +105,27 @@ export async function verifyEmailCode(
     };
   }
 
-  const supabase = await createClient();
-  const { error } = await supabase.auth.verifyOtp({
+  const fail = (message: string): AuthState => ({
+    status: "sent",
+    field: "code",
+    message,
     email: email.value,
-    token: code.value,
-    type: "email",
+    sentAt,
   });
 
-  if (error) {
-    const message = error.status === 429 ? t.auth.rateLimited : t.forms.code.wrong;
-    return { status: "sent", field: "code", message, email: email.value, sentAt };
+  try {
+    const result = await consumeCode(email.value, code.value);
+    if (!result.ok)
+      return fail(result.reason === "locked" ? t.forms.code.locked : t.forms.code.wrong);
+
+    // Codul e bun: Supabase deschide sesiunea cu un token de unică folosință.
+    const tokenHash = await magicTokenHash(email.value, `${await authOrigin()}/auth/callback`);
+    const supabase = await createClient();
+    const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "email" });
+    if (error) return fail(t.forms.code.wrong);
+  } catch (error) {
+    console.error("Conectarea cu codul a eșuat:", error);
+    return fail(t.auth.sendFailed);
   }
 
   redirect("/harta");

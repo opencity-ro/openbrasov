@@ -115,7 +115,7 @@
     "google": "Continuă cu Google",
     "or": "sau",
     "sentTitle": "Verifică-ți emailul",
-    "sentBody": "Am trimis la {email} un cod de 6 cifre și un link de conectare. Fiecare poate fi folosit o singură dată.",
+    "sentBody": "Am trimis la {email} un cod de 6 caractere și un link de conectare. Codul e valabil 10 minute.",
     "sentHint": "Nu găsești emailul? Verifică și dosarele Spam sau Promoții.",
     "errorLink": "Linkul a expirat sau a fost deja folosit. Solicită unul nou.",
     "errorGoogle": "Conectarea cu Google nu a reușit. Încearcă din nou.",
@@ -127,7 +127,8 @@
     "resendIn": "Poți solicita un cod nou în {seconds} s",
     "changeEmail": "Schimbă adresa de email",
     "rateLimited": "Ai făcut prea multe încercări. Așteaptă un minut și încearcă din nou.",
-    "sendFailed": "Emailul nu a putut fi trimis. Încearcă din nou în câteva momente."
+    "sendFailed": "Emailul nu a putut fi trimis. Încearcă din nou în câteva momente.",
+    "tooSoon": "Ți-am trimis deja un cod. Poți solicita altul după un minut."
   },
   "profile": {
     "anonymous": "Anonim",
@@ -206,10 +207,11 @@
     },
     "code": {
       "empty": "Completează codul primit pe email.",
-      "notDigits": "Codul poate conține doar cifre.",
-      "tooShort": "Codul trebuie să aibă 6 cifre.",
-      "tooLong": "Codul trebuie să aibă 6 cifre.",
-      "wrong": "Codul este greșit sau a expirat. Verifică cifrele sau solicită un cod nou."
+      "invalidChars": "Codul conține doar cifre și litere.",
+      "tooShort": "Codul are 6 caractere.",
+      "tooLong": "Codul are 6 caractere.",
+      "wrong": "Codul este greșit sau a expirat. Verifică-l sau solicită un cod nou.",
+      "locked": "Codul a fost introdus greșit de prea multe ori. Solicită un cod nou."
     },
     "name": {
       "empty": "Completează numele.",

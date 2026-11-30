@@ -2,12 +2,18 @@
 
 import { ArrowLeft, Loader2, LogIn, Mail } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { useActionState, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 
 import { GoogleIcon } from "@/components/icons/google";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  InputOTP,
+  InputOTPGroup,
+  InputOTPSeparator,
+  InputOTPSlot,
+} from "@/components/ui/input-otp";
 import { Label } from "@/components/ui/label";
 import {
   sendMagicLink,
@@ -15,11 +21,12 @@ import {
   verifyEmailCode,
   type AuthState,
 } from "@/lib/auth/actions";
-import { CODE_LENGTH, normalizeCode } from "@/lib/forms/code";
+import { CODE_INPUT_MODE, CODE_LENGTH, CODE_PATTERN, normalizeCode } from "@/lib/forms/code";
 import { suggestEmail } from "@/lib/forms/email";
 import { codeError, emailError } from "@/lib/forms/messages";
 import { useField } from "@/lib/forms/use-field";
 import { t } from "@/lib/messages";
+import { cn } from "@/lib/utils";
 
 /** Cât trebuie să treacă până la un cod nou; Supabase refuză oricum cererile mai dese. */
 const RESEND_AFTER_S = 60;
@@ -200,6 +207,9 @@ function EmailStep({
   );
 }
 
+/** Cât ocupă mesajul de sub cod: rezervat mereu, ca panoul să nu-și schimbe înălțimea. */
+const CODE_MESSAGE_SPACE = "min-h-10";
+
 function CodeStep({
   email,
   sentAt,
@@ -217,17 +227,32 @@ function CodeStep({
 }) {
   const code = useField(codeError);
   const formRef = useRef<HTMLFormElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  // Codul încercat ultima oară: același cod greșit, lipit din nou, nu mai pleacă
+  // la server. Altfel Ctrl+V ținut apăsat ar trimite zeci de cereri pe secundă.
+  const lastTried = useRef<string | null>(null);
+  // Codul care tocmai a plecat: lipirea și completarea lui îl pot cere de două ori.
+  const submitting = useRef(false);
 
-  // Eroarea de la server (cod greșit sau expirat) apare sub câmp; codul se golește
-  // și atenția revine în câmp, ca omul să-l poată scrie din nou pe loc.
-  const { setServerError, setValue } = code;
+  // Eroarea de la server apare sub câmp, iar codul rămâne vizibil, ca omul să
+  // vadă ce a greșit; prima tastă nouă îl înlocuiește.
+  const { setServerError } = code;
   useEffect(() => {
-    if (verifyState.field !== "code" || !verifyState.message) return;
-    setValue("");
-    setServerError(verifyState.message);
-    inputRef.current?.focus();
-  }, [verifyState, setServerError, setValue]);
+    submitting.current = false;
+    if (verifyState.field === "code" && verifyState.message) setServerError(verifyState.message);
+  }, [verifyState, setServerError]);
+
+  /** Trimite codul complet o singură dată; același cod greșit nu mai pleacă. */
+  const trySubmit = (raw: string) => {
+    const next = normalizeCode(raw);
+    if (next.length !== CODE_LENGTH) return;
+    if (next === lastTried.current) {
+      if (!submitting.current) setServerError(verifyState.message ?? t.forms.code.wrong);
+      return;
+    }
+    lastTried.current = next;
+    submitting.current = true;
+    queueMicrotask(() => formRef.current?.requestSubmit());
+  };
 
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -236,12 +261,18 @@ function CodeStep({
   }, []);
   const wait = Math.max(0, RESEND_AFTER_S - Math.floor((now - sentAt) / 1000));
 
+  const [before, after] = t.auth.sentBody.split("{email}");
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
         <h1 className="font-heading text-3xl font-bold">{t.auth.sentTitle}</h1>
         <p className="text-muted-foreground leading-relaxed">
-          {t.auth.sentBody.replace("{email}", email)}
+          {before}
+          <strong className="bg-primary/10 text-foreground rounded-md [box-decoration-break:clone] px-1.5 py-0.5 font-semibold [overflow-wrap:anywhere]">
+            {email}
+          </strong>
+          {after}
         </p>
       </div>
 
@@ -253,39 +284,32 @@ function CodeStep({
         onSubmit={(event) => {
           if (!code.reveal()) {
             event.preventDefault();
-            inputRef.current?.focus();
+            submitting.current = false;
+            return;
           }
+          lastTried.current = normalizeCode(code.value);
+          submitting.current = true;
         }}
       >
         <input type="hidden" name="email" value={email} />
         <input type="hidden" name="sentAt" value={sentAt} />
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="code">{t.auth.codeLabel}</Label>
-          <Input
-            ref={inputRef}
-            id="code"
-            name="code"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            autoFocus
-            maxLength={CODE_LENGTH + 2}
-            value={code.value}
-            onChange={(event) => {
-              code.setValue(event.target.value);
-              // Codul întreg, tastat sau lipit, se trimite singur.
-              const typed = normalizeCode(event.target.value);
-              if (/^\d+$/.test(typed) && typed.length === CODE_LENGTH) {
-                queueMicrotask(() => formRef.current?.requestSubmit());
-              }
-            }}
-            onBlur={code.onBlur}
-            placeholder="123456"
-            aria-invalid={code.error ? true : undefined}
-            aria-describedby={code.error ? "code-error" : undefined}
-            className="h-12 text-center font-mono text-xl tracking-[0.4em] tabular-nums"
-          />
-          <FieldError id="code-error" message={code.error} />
-        </div>
+        <CodeField
+          value={code.value}
+          error={code.error}
+          onChange={(next) => {
+            if (normalizeCode(next) !== normalizeCode(code.value))
+              code.setValue(normalizeCode(next));
+          }}
+          // Codul întreg, tastat sau lipit, pleacă singur.
+          onComplete={trySubmit}
+          onPasteCode={(pasted) => {
+            // Lipirea înlocuiește tot codul, chiar și peste unul deja completat.
+            const next = normalizeCode(pasted).slice(0, CODE_LENGTH);
+            code.setValue(next);
+            trySubmit(next);
+          }}
+          onBlur={code.onBlur}
+        />
         <PendingButton
           idle={t.auth.verify}
           busy={t.auth.verifying}
@@ -307,6 +331,107 @@ function CodeStep({
           </Button>
         </form>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Căsuțele codului. Stă în interiorul formularului ca să știe când se verifică:
+ * atunci căsuțele se blochează, iar în dreapta lor se învârte un indicator.
+ */
+function CodeField({
+  value,
+  error,
+  onChange,
+  onComplete,
+  onPasteCode,
+  onBlur,
+}: {
+  value: string;
+  error: string | null;
+  onChange: (value: string) => void;
+  onComplete: (value: string) => void;
+  onPasteCode: (value: string) => void;
+  onBlur: () => void;
+}) {
+  const { pending } = useFormStatus();
+  const half = Math.ceil(CODE_LENGTH / 2);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  /*
+   * Un câmp plin se selectează întreg, ca un cod nou, lipit cu Ctrl+V sau
+   * tastat, să-l înlocuiască pe cel vechi în loc să fie ignorat. Se întâmplă la
+   * fiecare eroare și ori de câte ori omul revine în câmp.
+   */
+  const selectIfFull = useCallback(() => {
+    const input = inputRef.current;
+    if (input && input.value.length >= CODE_LENGTH) input.setSelectionRange(0, input.value.length);
+  }, []);
+
+  useEffect(() => {
+    if (!error || pending) return;
+    inputRef.current?.focus();
+    selectIfFull();
+  }, [error, pending, selectIfFull]);
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor="code">{t.auth.codeLabel}</Label>
+      <div className="flex min-w-0 items-center gap-3">
+        <InputOTP
+          ref={inputRef}
+          id="code"
+          name="code"
+          maxLength={CODE_LENGTH}
+          pattern={CODE_PATTERN}
+          inputMode={CODE_INPUT_MODE}
+          autoComplete="one-time-code"
+          containerClassName="flex-1"
+          autoFocus
+          value={value}
+          onChange={onChange}
+          onComplete={onComplete}
+          onBlur={onBlur}
+          onFocus={selectIfFull}
+          disabled={pending}
+          aria-invalid={error ? true : undefined}
+          aria-describedby="code-message"
+          aria-busy={pending}
+          onPaste={(event) => {
+            const pasted = event.clipboardData.getData("text");
+            if (!pasted) return;
+            event.preventDefault();
+            onPasteCode(pasted);
+          }}
+        >
+          <InputOTPGroup>
+            {Array.from({ length: half }, (_, index) => (
+              <InputOTPSlot key={index} index={index} aria-invalid={error ? true : undefined} />
+            ))}
+          </InputOTPGroup>
+          <InputOTPSeparator />
+          <InputOTPGroup>
+            {Array.from({ length: CODE_LENGTH - half }, (_, index) => (
+              <InputOTPSlot
+                key={half + index}
+                index={half + index}
+                aria-invalid={error ? true : undefined}
+              />
+            ))}
+          </InputOTPGroup>
+        </InputOTP>
+        {/* Locul indicatorului e ținut mereu, ca rândul să nu se miște. */}
+        <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center">
+          {pending && <Loader2 className="text-muted-foreground size-5 animate-spin" />}
+        </span>
+      </div>
+      <p
+        id="code-message"
+        role={error ? "alert" : undefined}
+        className={cn("text-destructive text-sm leading-5", CODE_MESSAGE_SPACE)}
+      >
+        {error}
+      </p>
     </div>
   );
 }

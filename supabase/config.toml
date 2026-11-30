@@ -106,7 +106,8 @@ enabled = true
 # Port to use for the email testing server web interface.
 port = 54324
 # Uncomment to expose additional ports for testing user applications that send emails.
-# smtp_port = 54325
+# Serverul SMTP local: aici trimite aplicația emailul de conectare.
+smtp_port = 54325
 # pop3_port = 54326
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
@@ -155,11 +156,11 @@ max_indexes = 5
 enabled = true
 # The base URL of your website. Used as an allow-list for redirects and for constructing URLs used
 # in emails.
-site_url = "http://localhost:3002"
+site_url = "http://localhost:4300"
 # The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
 # external_url = ""
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-additional_redirect_urls = ["http://localhost:3002", "http://localhost:3002/auth/callback"]
+additional_redirect_urls = ["http://localhost:4300", "http://localhost:4300/auth/callback"]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
 # JWT issuer URL. If not set, defaults to auth.external_url.
@@ -241,16 +242,6 @@ otp_expiry = 600
 # pass = "env(SENDGRID_API_KEY)"
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
-
-# Emailul de conectare: cod de 6 cifre și link. Același text pleacă și la
-# primul cont, când Supabase cere confirmarea adresei.
-[auth.email.template.magic_link]
-subject = "Codul tău de conectare la Open Brașov"
-content_path = "./supabase/templates/magic-link.html"
-
-[auth.email.template.confirmation]
-subject = "Codul tău de conectare la Open Brașov"
-content_path = "./supabase/templates/magic-link.html"
 
 # Uncomment to customize email template
 # [auth.email.template.invite]

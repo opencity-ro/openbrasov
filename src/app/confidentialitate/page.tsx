@@ -34,6 +34,11 @@ const SECTIONS: LegalSection[] = [
           <strong>Numele afișat</strong>, pe care îl poți schimba oricând din profil.
         </li>
         <li>
+          <strong>Datele de conectare</strong>: când ceri un cod, păstrăm adresa de email și o
+          amprentă criptată a adresei IP cel mult 24 de ore, ca să limităm încercările abuzive.
+          Codul în sine nu îl păstrăm, ci doar o amprentă a lui.
+        </li>
+        <li>
           <strong>Date tehnice strict necesare</strong> funcționării, cum ar fi cookie-ul care te
           ține conectat.
         </li>
