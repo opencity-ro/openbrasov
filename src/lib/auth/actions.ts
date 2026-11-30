@@ -2,50 +2,103 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { z } from "zod";
 
+import { checkCode } from "@/lib/forms/code";
+import { checkEmail } from "@/lib/forms/email";
+import { codeError, emailError } from "@/lib/forms/messages";
+import { t } from "@/lib/messages";
+import { SITE_URL } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
-
-const emailSchema = z.email({ error: "Adresa de email nu pare corectă." });
 
 export type AuthState = {
   status: "idle" | "sent" | "error";
+  /** Câmpul la care se referă eroarea, ca formularul s-o arate sub el. */
+  field?: "email" | "code";
   message?: string;
   email?: string;
+  /** Momentul trimiterii, ca formularul să știe când poate cere alt cod. */
+  sentAt?: number;
 };
 
-/** Origin of the current request, so magic links come back to the right host. */
-async function requestOrigin() {
+/**
+ * Adresa la care se întoarce linkul din email.
+ *
+ * Nu o luăm orbește din cererea primită: antetul `Host` îl scrie cine face
+ * cererea, deci un link ar putea fi îndreptat spre alt site. Acceptăm doar
+ * domeniul nostru, adresa unei previzualizări de pe Vercel și, în dezvoltare,
+ * serverul local; orice altceva cade pe domeniul nostru.
+ */
+async function authOrigin(): Promise<string> {
   const headerList = await headers();
-  const forwardedHost = headerList.get("x-forwarded-host") ?? headerList.get("host");
-  const protocol = headerList.get("x-forwarded-proto") ?? "http";
-  return `${protocol}://${forwardedHost}`;
+  const host = headerList.get("x-forwarded-host") ?? headerList.get("host");
+  const protocol = headerList.get("x-forwarded-proto") ?? "https";
+  const requested = host ? `${protocol}://${host}` : null;
+
+  const allowed = new Set([new URL(SITE_URL).origin]);
+  if (process.env.VERCEL_URL) allowed.add(`https://${process.env.VERCEL_URL}`);
+  if (process.env.VERCEL_BRANCH_URL) allowed.add(`https://${process.env.VERCEL_BRANCH_URL}`);
+  if (process.env.NODE_ENV !== "production") allowed.add("http://localhost:4300");
+
+  return requested && allowed.has(requested) ? requested : new URL(SITE_URL).origin;
 }
 
+/** Trimite emailul cu codul și linkul. Aceeași acțiune servește și „Trimite alt cod". */
 export async function sendMagicLink(_previous: AuthState, formData: FormData): Promise<AuthState> {
-  const email = String(formData.get("email") ?? "").trim();
-  const parsed = emailSchema.safeParse(email);
-
-  if (!parsed.success) {
-    return { status: "error", message: parsed.error.issues[0].message, email };
+  const raw = String(formData.get("email") ?? "");
+  const checked = checkEmail(raw);
+  if (!checked.ok) {
+    return { status: "error", field: "email", message: emailError(raw) ?? undefined, email: raw };
   }
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithOtp({
-    email: parsed.data,
-    options: { emailRedirectTo: `${await requestOrigin()}/auth/callback` },
+    email: checked.value,
+    options: { emailRedirectTo: `${await authOrigin()}/auth/callback` },
   });
 
   if (error) {
-    // Rate limiting is the one failure a visitor can act on, so it gets its own text.
-    const message =
-      error.status === 429
-        ? "Prea multe încercări. Mai așteaptă un minut și încearcă din nou."
-        : "Nu am putut trimite linkul. Încearcă din nou în câteva momente.";
-    return { status: "error", message, email };
+    // Limitarea e singura eroare pe care omul o poate rezolva singur, așteptând.
+    const message = error.status === 429 ? t.auth.rateLimited : t.auth.sendFailed;
+    return { status: "error", field: "email", message, email: checked.value };
   }
 
-  return { status: "sent", email: parsed.data };
+  return { status: "sent", email: checked.value, sentAt: Date.now() };
+}
+
+/** Conectarea cu codul din email, în locul linkului. */
+export async function verifyEmailCode(
+  _previous: AuthState,
+  formData: FormData,
+): Promise<AuthState> {
+  const email = checkEmail(String(formData.get("email") ?? ""));
+  const raw = String(formData.get("code") ?? "");
+  const code = checkCode(raw);
+  const sentAt = Number(formData.get("sentAt")) || undefined;
+
+  if (!email.ok) return { status: "error", field: "email", message: t.forms.email.invalid };
+  if (!code.ok) {
+    return {
+      status: "sent",
+      field: "code",
+      message: codeError(raw) ?? undefined,
+      email: email.value,
+      sentAt,
+    };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.verifyOtp({
+    email: email.value,
+    token: code.value,
+    type: "email",
+  });
+
+  if (error) {
+    const message = error.status === 429 ? t.auth.rateLimited : t.forms.code.wrong;
+    return { status: "sent", field: "code", message, email: email.value, sentAt };
+  }
+
+  redirect("/harta");
 }
 
 export async function signInWithGoogle() {
@@ -53,7 +106,7 @@ export async function signInWithGoogle() {
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: {
-      redirectTo: `${await requestOrigin()}/auth/callback`,
+      redirectTo: `${await authOrigin()}/auth/callback`,
       skipBrowserRedirect: true,
     },
   });

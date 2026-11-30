@@ -39,9 +39,9 @@ const SECTIONS: LegalSection[] = [
     title: "Contul tău",
     body: (
       <p>
-        Te poți conecta cu un link primit pe email sau cu contul Google. Răspunzi de accesul la
-        adresa de email sau la contul Google folosit. Poți cere oricând ștergerea contului, la{" "}
-        <a href={`mailto:${LEGAL_CONTACT}`}>{LEGAL_CONTACT}</a>.
+        Te poți conecta cu un cod sau un link primit pe email ori cu contul Google. Răspunzi de
+        accesul la adresa de email sau la contul Google folosit. Poți cere oricând ștergerea
+        contului, la <a href={`mailto:${LEGAL_CONTACT}`}>{LEGAL_CONTACT}</a>.
       </p>
     ),
   },

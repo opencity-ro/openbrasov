@@ -24,7 +24,7 @@ const SECTIONS: LegalSection[] = [
     body: (
       <ul>
         <li>
-          <strong>Adresa de email</strong>, când te conectezi cu un link primit pe email.
+          <strong>Adresa de email</strong>, când te conectezi cu un cod sau un link primit pe email.
         </li>
         <li>
           <strong>Numele, adresa de email și poza de profil</strong> din contul Google, când te
