@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/opencity-ro/openbrasov/compare/v0.7.0...v0.8.0) (2026-11-30)
+
+
+### Funcționalități
+
+* **map:** load the map instantly and keep reports live ([#47](https://github.com/opencity-ro/openbrasov/issues/47)) ([63b9d54](https://github.com/opencity-ro/openbrasov/commit/63b9d5413fb0ff4865281ab5f041cfc2c185fdab))
+
 ## [0.7.0](https://github.com/opencity-ro/openbrasov/compare/v0.6.0...v0.7.0) (2026-10-06)
 
 
