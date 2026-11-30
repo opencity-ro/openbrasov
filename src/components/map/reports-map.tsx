@@ -1,8 +1,8 @@
 "use client";
 
 import { MapPinOff } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { t } from "@/lib/messages";
@@ -12,7 +12,8 @@ import {
   type ReportCategory,
   type ReportStatus,
 } from "@/lib/reports/categories";
-import type { PublicReport } from "@/lib/reports/queries";
+import type { PublicReport } from "@/lib/reports/public";
+import { useLiveReports } from "@/lib/reports/use-live-reports";
 
 import { BrasovMap } from "./brasov-map";
 import { ReportCard } from "./report-card";
@@ -38,12 +39,24 @@ function readList<T extends string>(raw: string | null, allowed: readonly T[]): 
  * Filtrele stau în adresă, nu doar în memoria paginii: o hartă filtrată pe
  * „gropi nerezolvate" e exact lucrul pe care vrei să-l trimiți cuiva, iar un
  * link care se deschide altfel decât arăta la tine nu ajută pe nimeni.
+ *
+ * Harta nu așteaptă sesizările. Serverul trimite citirea ca promisiune: orașul
+ * se desenează imediat, bara de filtre stă în schelet până sosește lista, iar
+ * pinii apar peste o hartă deja vie. De acolo încolo lista se ține singură la zi.
  */
-export function ReportsMap({ reports }: { reports: PublicReport[] }) {
-  const router = useRouter();
-  const params = useSearchParams();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+export function ReportsMap({ reports }: { reports: Promise<PublicReport[]> }) {
+  return (
+    <BrasovMap className="absolute inset-0">
+      <Suspense fallback={<ReportsPending />}>
+        <LiveReports source={reports} />
+      </Suspense>
+    </BrasovMap>
+  );
+}
 
+/** Filtrele citite din adresă, aceleași pentru schelet și pentru harta gata. */
+function useUrlFilters() {
+  const params = useSearchParams();
   const filters = useMemo<ReportFilters>(
     () => ({
       statuses: readList<ReportStatus>(params.get(STATUS_PARAM), REPORT_STATUSES),
@@ -51,6 +64,25 @@ export function ReportsMap({ reports }: { reports: PublicReport[] }) {
     }),
     [params],
   );
+  return { params, filters };
+}
+
+const ignore = () => {};
+
+/** Bara de filtre la locul ei, cu stările deja alese, doar că încă inertă. */
+function ReportsPending() {
+  const { filters } = useUrlFilters();
+  return (
+    <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-col items-center gap-2 p-3 sm:p-4">
+      <ReportFiltersBar filters={filters} onChange={ignore} visibleCount={0} pending />
+    </div>
+  );
+}
+
+function LiveReports({ source }: { source: Promise<PublicReport[]> }) {
+  const reports = useLiveReports(use(source));
+  const { params, filters } = useUrlFilters();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const applyFilters = useCallback(
     (next: ReportFilters) => {
@@ -61,10 +93,13 @@ export function ReportsMap({ reports }: { reports: PublicReport[] }) {
       set(STATUS_PARAM, next.statuses);
       set(CATEGORY_PARAM, next.categories);
 
+      // Istoria nativă, nu routerul: filtrele lucrează pe lista deja încărcată,
+      // deci n-au de ce să ceară pagina din nou de la server. Next ține
+      // `useSearchParams` la zi și pentru schimbările făcute așa.
       const search = query.toString();
-      router.replace(search ? `?${search}` : "/harta", { scroll: false });
+      window.history.replaceState(null, "", search ? `?${search}` : "/harta");
     },
-    [params, router],
+    [params],
   );
 
   const visible = useMemo(
@@ -101,7 +136,7 @@ export function ReportsMap({ reports }: { reports: PublicReport[] }) {
   }, [reports.length]);
 
   return (
-    <BrasovMap className="absolute inset-0">
+    <>
       <ReportsLayer reports={visible} onSelect={setSelectedId} />
       <ReportFocus selected={selected} />
 
@@ -120,6 +155,6 @@ export function ReportsMap({ reports }: { reports: PublicReport[] }) {
       </div>
 
       {selected && <ReportCard report={selected} onClose={() => setSelectedId(null)} />}
-    </BrasovMap>
+    </>
   );
 }

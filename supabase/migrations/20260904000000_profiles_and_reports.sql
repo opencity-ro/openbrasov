@@ -79,7 +79,7 @@ create table public.reports (
   status public.report_status not null default 'open',
   description text not null,
   address text not null,
-  location geography (point, 4326) not null,
+  location extensions.geography (point, 4326) not null,
   -- Instituția către care a fost adresată sesizarea, ca text, pentru că lista
   -- se schimbă în timp și nu vrem sesizările vechi rescrise retroactiv.
   institution text,
@@ -223,8 +223,8 @@ as
     r.status,
     r.description,
     r.address,
-    st_y (r.location::geometry) as latitude,
-    st_x (r.location::geometry) as longitude,
+    extensions.st_y (r.location::extensions.geometry) as latitude,
+    extensions.st_x (r.location::extensions.geometry) as longitude,
     r.institution,
     r.created_at,
     r.resolved_at,
