@@ -9,8 +9,18 @@ export type Env = z.infer<typeof schema>;
 
 let cached: Env | null = null;
 
-export function readEnv(source: Record<string, string | undefined> = process.env): Env {
-  // NEXT_PUBLIC_* values are inlined at build time, so each one must be referenced literally.
+/**
+ * NEXT_PUBLIC_* values are inlined at build time, and only where the code spells
+ * out `process.env.NAME` in full. Reading them through a parameter (`source.NAME`)
+ * works on the server, where `process.env` is real, but leaves them undefined in
+ * the browser bundle. The default below names each one literally for that reason.
+ */
+const PUBLIC_ENV = {
+  NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+};
+
+export function readEnv(source: Record<string, string | undefined> = PUBLIC_ENV): Env {
   const parsed = schema.safeParse({
     NEXT_PUBLIC_SUPABASE_URL: source.NEXT_PUBLIC_SUPABASE_URL,
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: source.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,

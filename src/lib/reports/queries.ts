@@ -1,33 +1,22 @@
 import "server-only";
 
-import type { ReportCategory, ReportStatus } from "@/lib/reports/categories";
+import {
+  PUBLIC_REPORT_COLUMNS,
+  PUBLIC_REPORTS_VIEW,
+  toPublicReport,
+  type PublicReport,
+  type PublicReportRow,
+} from "@/lib/reports/public";
 import { createClient } from "@/lib/supabase/server";
 
-export type PublicReport = {
-  id: string;
-  category: ReportCategory;
-  status: ReportStatus;
-  description: string;
-  latitude: number;
-  longitude: number;
-  institution: string | null;
-  createdAt: string;
-  resolvedAt: string | null;
-  authorLabel: string | null;
-};
+export type { PublicReport };
 
-type PublicReportRow = {
-  id: string;
-  category: ReportCategory;
-  status: ReportStatus;
-  description: string;
-  latitude: number;
-  longitude: number;
-  institution: string | null;
-  created_at: string;
-  resolved_at: string | null;
-  author_label: string | null;
-};
+/**
+ * Cât așteaptă serverul baza înainte să renunțe. Pagina nu stă după citire (o
+ * primește ca promisiune și arată harta imediat), dar nici nu ținem o conexiune
+ * deschisă la nesfârșit: după pragul ăsta, browserul își cere singur lista.
+ */
+const READ_TIMEOUT_MS = 3000;
 
 /**
  * Every report shown on the map. The city fits comfortably in one request, so
@@ -37,15 +26,20 @@ type PublicReportRow = {
  * they stood, not a postal address, and it was drifting from the pin they had
  * just dropped. The map is the source of truth for the place: the card asks for
  * the address of the pin's own coordinates when it opens.
+ *
+ * Retries are off. The client retries a failing read three times with a 1 s, 2 s
+ * and 4 s pause, which turned one unreachable database into a seven-second wait
+ * for a page that then showed no pins anyway. The browser subscription refreshes
+ * the list on its own, so a failed read here costs nothing but the first paint.
  */
 export async function listPublicReports(): Promise<PublicReport[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
-    .from("public_reports")
-    .select(
-      "id, category, status, description, latitude, longitude, institution, created_at, resolved_at, author_label",
-    )
+    .from(PUBLIC_REPORTS_VIEW)
+    .select(PUBLIC_REPORT_COLUMNS)
     .order("created_at", { ascending: false })
+    .retry(false)
+    .abortSignal(AbortSignal.timeout(READ_TIMEOUT_MS))
     .returns<PublicReportRow[]>();
 
   if (error) {
@@ -55,16 +49,5 @@ export async function listPublicReports(): Promise<PublicReport[]> {
     return [];
   }
 
-  return (data ?? []).map((row) => ({
-    id: row.id,
-    category: row.category,
-    status: row.status,
-    description: row.description,
-    latitude: row.latitude,
-    longitude: row.longitude,
-    institution: row.institution,
-    createdAt: row.created_at,
-    resolvedAt: row.resolved_at,
-    authorLabel: row.author_label,
-  }));
+  return (data ?? []).map(toPublicReport);
 }

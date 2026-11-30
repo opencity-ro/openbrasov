@@ -63,15 +63,22 @@ export function ReportFiltersBar({
   filters,
   onChange,
   visibleCount,
+  pending = false,
 }: {
   filters: ReportFilters;
   onChange: (filters: ReportFilters) => void;
   visibleCount: number;
+  /** Lista încă nu a sosit: bara stă la locul ei, dar nu se poate folosi. */
+  pending?: boolean;
 }) {
   const chosenCategories = filters.categories.length;
 
   return (
-    <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2">
+    <div
+      inert={pending}
+      aria-busy={pending}
+      className="pointer-events-auto flex flex-wrap items-center justify-center gap-2"
+    >
       {REPORT_STATUSES.map((status) => {
         const active = filters.statuses.includes(status);
         const color = statusColor[status];
@@ -158,7 +165,13 @@ export function ReportFiltersBar({
           CHIP_SURFACE,
         )}
       >
-        {visibleCount === 1 ? t.map.countOne : t.map.count.replace("{n}", String(visibleCount))}
+        {pending ? (
+          <span className="animate-pulse motion-reduce:animate-none">{t.map.reportsLoading}</span>
+        ) : visibleCount === 1 ? (
+          t.map.countOne
+        ) : (
+          t.map.count.replace("{n}", String(visibleCount))
+        )}
       </span>
     </div>
   );
