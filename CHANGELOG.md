@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0](https://github.com/opencity-ro/openbrasov/compare/v0.10.0...v0.11.0) (2026-11-30)
+
+
+### Funcționalități
+
+* **legal:** publish the terms of use ([#53](https://github.com/opencity-ro/openbrasov/issues/53)) ([d3c2e33](https://github.com/opencity-ro/openbrasov/commit/d3c2e3354ba63f312eb297d37105261a865bd0e8))
+
 ## [0.10.0](https://github.com/opencity-ro/openbrasov/compare/v0.9.0...v0.10.0) (2026-11-30)
 
 
