@@ -1,11 +1,11 @@
 "use client";
 
 import {
-  CircleCheckIcon,
-  InfoIcon,
+  BellIcon,
+  CheckIcon,
   Loader2Icon,
-  OctagonXIcon,
   TriangleAlertIcon,
+  XIcon,
   type LucideIcon,
 } from "lucide-react";
 import { useTheme } from "next-themes";
@@ -22,8 +22,10 @@ const TONES = {
 } as const;
 
 /**
- * Iconița unui mesaj, pe un disc colorat după ton. Același semn pentru toate
- * mesajele, inclusiv cele cu iconiță proprie (`toast("…", { icon: <ToastIcon …/> })`).
+ * Iconița unui mesaj, pe un disc colorat după ton. Semnul e simplu (bifă, „x",
+ * triunghi), fără cerc propriu: discul e deja cercul, iar două inele unul în altul
+ * arătau încărcat. Același semn și pentru mesajele cu iconiță proprie
+ * (`toast("…", { icon: <ToastIcon …/> })`).
  */
 export function ToastIcon({
   icon: Icon,
@@ -36,7 +38,11 @@ export function ToastIcon({
 }) {
   return (
     <span className={cn("grid size-9 place-items-center rounded-full", TONES[tone])}>
-      <Icon className={cn("size-[18px]", spin && "animate-spin")} aria-hidden="true" />
+      <Icon
+        className={cn("size-[18px]", spin && "animate-spin")}
+        strokeWidth={2.5}
+        aria-hidden="true"
+      />
     </span>
   );
 }
@@ -59,10 +65,10 @@ const Toaster = ({ ...props }: ToasterProps) => {
       mobileOffset={{ bottom: 16, left: 12, right: 12 }}
       className="toaster group font-sans!"
       icons={{
-        success: <ToastIcon icon={CircleCheckIcon} tone="success" />,
-        info: <ToastIcon icon={InfoIcon} />,
+        success: <ToastIcon icon={CheckIcon} tone="success" />,
+        info: <ToastIcon icon={BellIcon} />,
         warning: <ToastIcon icon={TriangleAlertIcon} tone="warning" />,
-        error: <ToastIcon icon={OctagonXIcon} tone="error" />,
+        error: <ToastIcon icon={XIcon} tone="error" />,
         loading: <ToastIcon icon={Loader2Icon} spin />,
       }}
       style={
