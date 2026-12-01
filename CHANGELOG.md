@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.0](https://github.com/opencity-ro/openbrasov/compare/v0.16.0...v0.17.0) (2026-12-01)
+
+
+### Funcționalități
+
+* **auth:** Cloudflare Turnstile check before sending sign-in emails ([#74](https://github.com/opencity-ro/openbrasov/issues/74)) ([459bd56](https://github.com/opencity-ro/openbrasov/commit/459bd567a22023ed9c7146451eb08522574a3ec9))
+
 ## [0.16.0](https://github.com/opencity-ro/openbrasov/compare/v0.15.1...v0.16.0) (2026-12-01)
 
 
