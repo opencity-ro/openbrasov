@@ -76,6 +76,7 @@ export function DisplayNameForm({ current }: { current: string }) {
             type="button"
             variant="outline"
             size="xl"
+            className="text-sm"
             onClick={() => setEditing(true)}
           >
             <Pencil aria-hidden="true" />
@@ -91,7 +92,12 @@ export function DisplayNameForm({ current }: { current: string }) {
 function SaveButton({ disabled }: { disabled: boolean }) {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" size="xl" className="flex-1 sm:flex-none" disabled={pending || disabled}>
+    <Button
+      type="submit"
+      size="xl"
+      className="flex-1 text-sm sm:flex-none"
+      disabled={pending || disabled}
+    >
       {pending ? (
         <Loader2 className="animate-spin" aria-hidden="true" />
       ) : (
@@ -173,7 +179,7 @@ function NameEditor({
               type="button"
               variant="outline"
               size="xl"
-              className="flex-1 sm:flex-none"
+              className="flex-1 text-sm sm:flex-none"
               disabled={pending}
               onClick={onCancel}
             >

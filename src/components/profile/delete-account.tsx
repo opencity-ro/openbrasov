@@ -31,7 +31,7 @@ const initialState: DeleteAccountState = { status: "idle" };
 function SubmitButton() {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" variant="destructive" size="xl" disabled={pending}>
+    <Button type="submit" variant="destructive" size="xl" className="text-sm" disabled={pending}>
       {pending ? (
         <Loader2 className="animate-spin" aria-hidden="true" />
       ) : (
@@ -139,7 +139,13 @@ function DeleteForm({ email }: { email: string }) {
 
         <DialogFooter>
           <DialogClose asChild>
-            <Button type="button" variant="outline" size="xl" disabled={pending}>
+            <Button
+              type="button"
+              variant="outline"
+              size="xl"
+              className="text-sm"
+              disabled={pending}
+            >
               {t.profilePage.deleteCancel}
             </Button>
           </DialogClose>
