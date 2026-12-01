@@ -3,7 +3,13 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { CODE_TTL_MINUTES, consumeCode, issueCode, magicTokenHash } from "@/lib/auth/login-code";
+import {
+  CODE_TTL_MINUTES,
+  consumeCode,
+  issueCode,
+  magicTokenHash,
+  withdrawCode,
+} from "@/lib/auth/login-code";
 import { loginEmail } from "@/lib/email/login-email";
 import { sendEmail } from "@/lib/email/send";
 import { checkCode } from "@/lib/forms/code";
@@ -62,12 +68,14 @@ export async function sendMagicLink(_previous: AuthState, formData: FormData): P
   }
   const email = checked.value;
 
+  let issuedId: string | null = null;
   try {
     const issued = await issueCode(email, await requestIp());
     if (!issued.ok) {
       const message = issued.reason === "tooSoon" ? t.auth.tooSoon : t.auth.rateLimited;
       return { status: "error", field: "email", message, email };
     }
+    issuedId = issued.id;
 
     const origin = await authOrigin();
     const tokenHash = await magicTokenHash(email, `${origin}/auth/callback`);
@@ -80,6 +88,7 @@ export async function sendMagicLink(_previous: AuthState, formData: FormData): P
     });
   } catch (error) {
     console.error("Emailul de conectare nu a putut fi trimis:", error);
+    if (issuedId) await withdrawCode(issuedId).catch(() => {});
     return { status: "error", field: "email", message: t.auth.sendFailed, email };
   }
 

@@ -51,7 +51,8 @@ export function generateCode(): string {
 }
 
 export type IssueResult =
-  { ok: true; code: string; expiresAt: Date } | { ok: false; reason: "tooSoon" | "rateLimited" };
+  | { ok: true; id: string; code: string; expiresAt: Date }
+  | { ok: false; reason: "tooSoon" | "rateLimited" };
 
 /**
  * Pregătește un cod nou pentru o adresă, dacă limitele o permit. Codul vechi
@@ -99,15 +100,27 @@ export async function issueCode(email: string, ip: string | null): Promise<Issue
 
   const code = generateCode();
   const expiresAt = new Date(now + CODE_TTL_MINUTES * 60_000);
-  const { error } = await admin.from("login_codes").insert({
-    email,
-    code_hash: fingerprint(`code:${email}`, code),
-    ip_hash: ipHash,
-    expires_at: expiresAt.toISOString(),
-  });
-  if (error) throw new Error(`Codul nu a putut fi salvat: ${error.message}`);
+  const { data: row, error } = await admin
+    .from("login_codes")
+    .insert({
+      email,
+      code_hash: fingerprint(`code:${email}`, code),
+      ip_hash: ipHash,
+      expires_at: expiresAt.toISOString(),
+    })
+    .select("id")
+    .single();
+  if (error || !row) throw new Error(`Codul nu a putut fi salvat: ${error?.message}`);
 
-  return { ok: true, code, expiresAt };
+  return { ok: true, id: row.id, code, expiresAt };
+}
+
+/**
+ * Anulează un cod care n-a mai plecat. Un email eșuat nu are voie să conteze la
+ * limite: altfel omul ar aștepta un minut după un cod pe care nu l-a primit.
+ */
+export async function withdrawCode(id: string): Promise<void> {
+  await createAdminClient().from("login_codes").delete().eq("id", id);
 }
 
 export type CheckResult = { ok: true } | { ok: false; reason: "wrong" | "locked" };
