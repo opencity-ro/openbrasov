@@ -131,7 +131,7 @@
     "rateLimited": "Ai făcut prea multe încercări. Așteaptă un minut și încearcă din nou.",
     "sendFailed": "Emailul nu a putut fi trimis. Încearcă din nou în câteva momente.",
     "tooSoon": "Ți-am trimis deja un cod. Poți solicita altul după un minut.",
-    "botCheckFailed": "Nu am putut confirma că cererea vine de la o persoană. Reîncarcă pagina și încearcă din nou.",
+    "botCheckFailed": "Verificarea de securitate nu a reușit. Apasă din nou pe „Trimite codul”.",
     "botCheckUnavailable": "Verificarea de securitate nu s-a putut încărca. Dezactivează blocarea de reclame pentru acest site sau reîncarcă pagina."
   },
   "profile": {
@@ -248,8 +248,7 @@
       "missingName": "Completează partea dinaintea semnului „@”.",
       "missingDomain": "Completează domeniul de după „@”, de exemplu exemplu.ro.",
       "incompleteDomain": "Adresa de email este incompletă: lipsește terminația domeniului, de exemplu .ro sau .com.",
-      "invalid": "Adresa de email conține caractere nepermise.",
-      "suggestion": "Ai vrut să introduci"
+      "invalid": "Adresa de email conține caractere nepermise."
     },
     "code": {
       "empty": "Completează codul primit pe email.",
