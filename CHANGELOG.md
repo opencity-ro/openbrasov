@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/opencity-ro/openbrasov/compare/v0.12.1...v0.13.0) (2026-12-01)
+
+
+### Funcționalități
+
+* **auth:** smart forms, own sign-in code and security headers ([#61](https://github.com/opencity-ro/openbrasov/issues/61)) ([0f27f40](https://github.com/opencity-ro/openbrasov/commit/0f27f40acdad76ef2c733ab77dd4fc02593af279))
+
 ## [0.12.1](https://github.com/opencity-ro/openbrasov/compare/v0.12.0...v0.12.1) (2026-11-30)
 
 
