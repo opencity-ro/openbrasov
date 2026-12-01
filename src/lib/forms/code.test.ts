@@ -10,6 +10,8 @@ describe("checkCode", () => {
   it("acceptă codul lipit cu spații, liniuțe sau litere mici", () => {
     expect(checkCode("abc-234")).toEqual({ ok: true, value: "ABC234" });
     expect(checkCode("ABC 234")).toEqual({ ok: true, value: "ABC234" });
+    // Așa iese codul copiat dintr-un tabel de email: taburi, spații fixe, liniuță lungă.
+    expect(checkCode("Y	 	B	 	7	–	4	 	L	 	Z")).toEqual({ ok: true, value: "YB74LZ" });
   });
 
   it("refuză caracterele care nu sunt în alfabetul codului", () => {

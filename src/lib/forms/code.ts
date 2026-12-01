@@ -22,9 +22,12 @@ export type CodeProblem = "empty" | "invalidChars" | "tooShort" | "tooLong";
 
 export type CodeCheck = { ok: true; value: string } | { ok: false; reason: CodeProblem };
 
-/** Ce se păstrează din ce a scris omul: fără spații și liniuțe, cu litere mari. */
+/**
+ * Ce se păstrează din ce a scris sau a lipit omul: fără spații, taburi și orice
+ * fel de liniuță (‐ – —), cu litere mari.
+ */
 export function normalizeCode(raw: string): string {
-  return raw.replace(/[\s-]/g, "").toUpperCase();
+  return raw.replace(/[\s\-‐-―−]/g, "").toUpperCase();
 }
 
 export function checkCode(raw: string): CodeCheck {

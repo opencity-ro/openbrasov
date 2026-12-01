@@ -21,9 +21,11 @@ function codeCells(code: string): string {
   const half = Math.ceil(code.length / 2);
   const cell = (char: string) =>
     `<td align="center" class="cell" style="width:44px;height:56px;background:#ffffff;border:1px solid #cfe5d5;border-radius:10px;font-family:${FONT};font-size:28px;font-weight:700;line-height:56px;color:#0a5c2b;">${char}</td>`;
-  const gap = '<td style="width:8px;font-size:0;line-height:0;">&nbsp;</td>';
+  // Spațiile și liniuța dintre căsuțe nu conțin text: liniuța e desenată, nu
+  // scrisă. Copiat din email, codul iese fără semne între caractere.
+  const gap = '<td style="width:8px;font-size:0;line-height:0;"></td>';
   const dash =
-    '<td style="width:24px;text-align:center;font-family:Arial,sans-serif;font-size:22px;color:#9aa5a0;">&ndash;</td>';
+    '<td style="width:24px;"><div style="width:12px;height:2px;margin:0 auto;background:#9aa5a0;border-radius:1px;font-size:0;line-height:0;"></div></td>';
   const group = (chars: string[]) => chars.map(cell).join(gap);
   return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto;"><tr>${group([...code.slice(0, half)])}${dash}${group([...code.slice(half)])}</tr></table>`;
 }
