@@ -39,6 +39,16 @@ describe("isHuman", () => {
     expect(await isHuman("dovada", null)).toBe(false);
   });
 
+  it("în producție, acceptă doar dovezi obținute pe domeniul nostru", async () => {
+    vi.stubEnv("TURNSTILE_SECRET_KEY", "secret");
+    vi.stubEnv("NODE_ENV", "production");
+    cloudflareSays({ success: true, action: "login", hostname: "www.openbrasov.ro" });
+    expect(await isHuman("dovada", null)).toBe(true);
+
+    cloudflareSays({ success: true, action: "login", hostname: "localhost" });
+    expect(await isHuman("dovada", null)).toBe(false);
+  });
+
   it("refuză fără dovadă sau când Cloudflare nu răspunde", async () => {
     vi.stubEnv("TURNSTILE_SECRET_KEY", "secret");
     expect(await isHuman("", null)).toBe(false);

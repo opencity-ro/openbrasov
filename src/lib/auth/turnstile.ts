@@ -1,6 +1,14 @@
 import "server-only";
 
+import { SITE_URL } from "@/lib/site";
+
 const VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+
+/** Domeniul nostru, cu și fără „www.": singurele pagini de pe care primim dovezi în producție. */
+const OUR_HOSTS = (() => {
+  const host = new URL(SITE_URL).hostname.replace(/^www\./, "");
+  return new Set([host, `www.${host}`]);
+})();
 
 /**
  * Verifică la Cloudflare dovada că cererea vine de la un om (Turnstile).
@@ -31,8 +39,14 @@ export async function isHuman(token: string, ip: string | null): Promise<boolean
       body,
       signal: AbortSignal.timeout(5000),
     });
-    const result = (await response.json()) as { success?: boolean; action?: string };
-    return result.success === true && result.action === "login";
+    const result = (await response.json()) as {
+      success?: boolean;
+      action?: string;
+      hostname?: string;
+    };
+    // Local, cheile de test Cloudflare răspund cu alt domeniu; în producție cerem al nostru.
+    const fromUs = process.env.NODE_ENV !== "production" || OUR_HOSTS.has(result.hostname ?? "");
+    return result.success === true && result.action === "login" && fromUs;
   } catch (error) {
     console.error("Verificarea Turnstile nu a răspuns:", error);
     return false;
