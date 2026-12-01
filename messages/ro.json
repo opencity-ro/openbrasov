@@ -151,6 +151,16 @@
     "reportsEmpty": "Nu ai trimis încă nicio sesizare.",
     "reportsCta": "Vezi harta"
   },
+  "welcome": {
+    "title": "Bun venit pe Open Brașov",
+    "bodyGoogle": "Acesta este numele cu care vei apărea pe platformă, preluat din contul Google. Îl poți păstra sau schimba.",
+    "bodyEmail": "Alege numele cu care vei apărea pe platformă. Îl poți schimba oricând din profil.",
+    "nameLabel": "Nume afișat",
+    "namePlaceholder": "De exemplu, Andrei Popescu",
+    "previewLabel": "Pe hartă vei apărea ca",
+    "submit": "Continuă",
+    "submitting": "Se salvează…"
+  },
   "categories": {
     "pothole": "Groapă în carosabil",
     "sidewalk": "Alei și trotuare",

@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, Loader2, LogIn, Mail } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useActionState, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 
@@ -83,7 +83,6 @@ export function SignInForm() {
     return message ? { message } : null;
   }, [code]);
 
-  const router = useRouter();
   const remembered = usePendingLogin();
 
   // Codul abia trimis se ține minte în filă, ca un refresh să nu te scoată de pe ecranul lui.
@@ -94,11 +93,13 @@ export function SignInForm() {
   }, [sendState]);
 
   // Cod bun: starea din filă se șterge și pornim spre hartă.
+  // O încărcare completă, nu o trecere în aplicație: sesiunea abia scrisă în
+  // cookie trebuie citită de la zero de antet și de fereastra de bun venit.
   useEffect(() => {
     if (verifyState.status !== "verified") return;
     clearPendingLogin();
-    router.replace("/harta");
-  }, [verifyState, router]);
+    window.location.assign(new URL("/harta", window.location.origin).href);
+  }, [verifyState]);
 
   // Trimiterea din pagina asta are întâietate; altfel, cea ținută minte în filă.
   const active =
