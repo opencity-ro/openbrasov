@@ -1,10 +1,11 @@
 "use client";
 
-import { MapPinOff } from "lucide-react";
+import { MapPinned } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Suspense, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { ToastIcon } from "@/components/ui/sonner";
 import { t } from "@/lib/messages";
 import {
   REPORT_CATEGORIES,
@@ -118,7 +119,7 @@ function LiveReports({ source }: { source: Promise<PublicReport[]> }) {
   );
 
   /**
-   * Harta goală se anunță o dată, ca un mesaj care coboară de sus și pleacă
+   * Harta goală se anunță o dată, ca un mesaj care apare jos și pleacă
    * singur. Un card fix ar sta peste oraș la nesfârșit, deși nu are ce adăuga
    * după ce l-ai citit o dată.
    */
@@ -127,11 +128,11 @@ function LiveReports({ source }: { source: Promise<PublicReport[]> }) {
     if (announced.current || reports.length > 0) return;
     announced.current = true;
 
+    // O veste neutră, nu o eroare: pin obișnuit, pe tonul mărcii.
     toast(t.map.emptyTitle, {
       description: t.map.emptyBody,
-      icon: <MapPinOff aria-hidden="true" className="text-accent size-5" />,
+      icon: <ToastIcon icon={MapPinned} tone="success" />,
       duration: EMPTY_NOTICE_MS,
-      position: "top-center",
     });
   }, [reports.length]);
 

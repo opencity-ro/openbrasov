@@ -74,11 +74,11 @@
     "zoomOut": "Depărtează harta",
     "resetNorth": "Orientează harta spre nord",
     "locating": "Se caută locația ta…",
-    "locationDenied": "Nu ai permis accesul la locație. Activează-l din setările browserului și încearcă din nou.",
-    "locationUnavailable": "Locația ta nu a putut fi determinată. Verifică semnalul GPS și încearcă din nou.",
+    "locationDenied": "Nu ai permis accesul la locație",
+    "locationUnavailable": "Nu am putut afla unde ești",
     "enter3d": "Vezi orașul în relief",
     "exit3d": "Revino la harta plată",
-    "reliefUnavailable": "Relieful nu s-a putut încărca. Clădirile rămân afișate în relief.",
+    "reliefUnavailable": "Relieful nu s-a putut încărca",
     "all": "Toate",
     "resolved": "Rezolvate",
     "count": "{n} sesizări",
@@ -96,7 +96,10 @@
     "reportedOn": "Trimisă pe",
     "zoomToCluster": "Vezi sesizările din grup",
     "addressLoading": "Se caută adresa…",
-    "addressUnavailable": "Adresa nu este disponibilă acum."
+    "addressUnavailable": "Adresa nu este disponibilă acum.",
+    "locationDeniedHint": "Activează-l din setările browserului și încearcă din nou.",
+    "locationUnavailableHint": "Verifică semnalul GPS și încearcă din nou.",
+    "reliefUnavailableHint": "Clădirile rămân afișate în relief."
   },
   "footer": {
     "independent": "Proiect independent, neafiliat Primăriei Brașov sau altei instituții publice.",
@@ -147,7 +150,7 @@
     "previewLabel": "Pe hartă apari ca",
     "save": "Salvează",
     "saving": "Se salvează…",
-    "saved": "Numele a fost salvat.",
+    "saved": "Numele a fost salvat",
     "saveFailed": "Numele nu a putut fi salvat. Încearcă din nou.",
     "signedOut": "Sesiunea a expirat. Autentifică-te din nou.",
     "reportsTitle": "Sesizările mele",
@@ -169,7 +172,7 @@
     "deleteSubmit": "Șterge definitiv",
     "deleting": "Se șterge…",
     "deleteFailed": "Contul nu a putut fi șters. Încearcă din nou.",
-    "deleted": "Contul a fost șters.",
+    "deleted": "Contul a fost șters",
     "change": "Schimbă",
     "cancel": "Anulează",
     "connectionsTitle": "Metode de conectare",
@@ -182,10 +185,11 @@
     "googleNotConnectedHint": "Neconectat. Când intri cu Google pe această adresă, se leagă automat de cont.",
     "googleDisconnect": "Deconectează",
     "googleDisconnecting": "Se deconectează…",
-    "googleDisconnected": "Contul Google a fost deconectat. Te poți conecta în continuare cu email.",
+    "googleDisconnected": "Contul Google a fost deconectat",
     "googleFailed": "Contul Google nu a putut fi deconectat. Încearcă din nou.",
     "googleConfirmTitle": "Deconectezi contul Google?",
-    "googleConfirmBody": "Vei intra în continuare cu un cod sau un link primit pe {email}. Poza și numele primite de la Google se șterg din cont. Dacă te conectezi din nou cu Google pe aceeași adresă, contul se leagă la loc."
+    "googleConfirmBody": "Vei intra în continuare cu un cod sau un link primit pe {email}. Poza și numele primite de la Google se șterg din cont. Dacă te conectezi din nou cu Google pe aceeași adresă, contul se leagă la loc.",
+    "googleDisconnectedHint": "Te poți conecta în continuare cu un cod sau un link pe email."
   },
   "welcome": {
     "title": "Bun venit pe Open Brașov",
