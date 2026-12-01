@@ -1,13 +1,15 @@
 "use client";
 
 import { Check, Loader2 } from "lucide-react";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { nameError, normalizeName } from "@/lib/forms/messages";
+import { useField } from "@/lib/forms/use-field";
 import { t } from "@/lib/messages";
 import { updateDisplayName, type DisplayNameState } from "@/lib/profile/actions";
 import { DISPLAY_NAME_MAX, maskDisplayName } from "@/lib/profile/mask";
@@ -37,8 +39,15 @@ function SaveButton({ unchanged }: { unchanged: boolean }) {
  */
 export function DisplayNameForm({ current }: { current: string }) {
   const [state, formAction] = useActionState(updateDisplayName, initialState);
-  const [value, setValue] = useState(current);
+  const name = useField(nameError, current);
   const [saved, setSaved] = useState(current);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Eroarea de la server se arată sub câmp, ca orice altă eroare a lui.
+  const { setServerError } = name;
+  useEffect(() => {
+    if (state.status === "error" && state.message) setServerError(state.message);
+  }, [state, setServerError]);
 
   useEffect(() => {
     if (state.status !== "saved" || !state.name) return;
@@ -50,18 +59,30 @@ export function DisplayNameForm({ current }: { current: string }) {
   const savedName = state.status === "saved" && state.name ? state.name : saved;
   if (savedName !== saved) setSaved(savedName);
 
-  const preview = maskDisplayName(value.trim().replace(/\s+/g, " "));
-  const error = state.status === "error" ? state.message : undefined;
+  const preview = maskDisplayName(normalizeName(name.value));
+  const error = name.error;
 
   return (
-    <form action={formAction} className="flex flex-col gap-4" noValidate>
+    <form
+      action={formAction}
+      className="flex flex-col gap-4"
+      noValidate
+      onSubmit={(event) => {
+        if (!name.reveal()) {
+          event.preventDefault();
+          inputRef.current?.focus();
+        }
+      }}
+    >
       <div className="flex flex-col gap-2">
         <Label htmlFor="displayName">{t.profilePage.nameLabel}</Label>
         <Input
+          ref={inputRef}
           id="displayName"
           name="displayName"
-          value={value}
-          onChange={(event) => setValue(event.target.value)}
+          value={name.value}
+          onChange={(event) => name.setValue(event.target.value)}
+          onBlur={name.onBlur}
           maxLength={DISPLAY_NAME_MAX}
           autoComplete="nickname"
           spellCheck={false}
@@ -84,7 +105,7 @@ export function DisplayNameForm({ current }: { current: string }) {
       </p>
 
       <div>
-        <SaveButton unchanged={value.trim().replace(/\s+/g, " ") === savedName} />
+        <SaveButton unchanged={normalizeName(name.value) === savedName} />
       </div>
     </form>
   );
