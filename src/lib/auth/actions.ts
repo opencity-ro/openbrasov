@@ -14,7 +14,8 @@ import { SITE_URL } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 
 export type AuthState = {
-  status: "idle" | "sent" | "error";
+  /** `verified`: codul a fost bun și sesiunea e deschisă; formularul te duce mai departe. */
+  status: "idle" | "sent" | "error" | "verified";
   /** Câmpul la care se referă eroarea, ca formularul s-o arate sub el. */
   field?: "email" | "code";
   message?: string;
@@ -128,7 +129,9 @@ export async function verifyEmailCode(
     return fail(t.auth.sendFailed);
   }
 
-  redirect("/harta");
+  // Fără redirecționare de pe server: formularul șterge întâi starea ținută minte
+  // în filă, apoi duce omul pe hartă.
+  return { status: "verified" };
 }
 
 export async function signInWithGoogle() {

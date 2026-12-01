@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, Loader2, LogIn, Mail } from "lucide-react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useActionState, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 
@@ -24,6 +24,7 @@ import {
 import { CODE_INPUT_MODE, CODE_LENGTH, CODE_PATTERN, normalizeCode } from "@/lib/forms/code";
 import { suggestEmail } from "@/lib/forms/email";
 import { codeError, emailError } from "@/lib/forms/messages";
+import { clearPendingLogin, savePendingLogin, usePendingLogin } from "@/lib/auth/pending-login";
 import { useField } from "@/lib/forms/use-field";
 import { t } from "@/lib/messages";
 import { cn } from "@/lib/utils";
@@ -82,28 +83,49 @@ export function SignInForm() {
     return message ? { message } : null;
   }, [code]);
 
-  // `sentAt` vine mereu împreună cu starea „trimis"; fără el nu avem ce cod aștepta.
-  const sent =
-    sendState.status === "sent" &&
-    sendState.sentAt !== undefined &&
-    editingFor !== sendState.sentAt;
-  if (sent && sendState.sentAt !== undefined) {
+  const router = useRouter();
+  const remembered = usePendingLogin();
+
+  // Codul abia trimis se ține minte în filă, ca un refresh să nu te scoată de pe ecranul lui.
+  useEffect(() => {
+    if (sendState.status === "sent" && sendState.email && sendState.sentAt) {
+      savePendingLogin({ email: sendState.email, sentAt: sendState.sentAt });
+    }
+  }, [sendState]);
+
+  // Cod bun: starea din filă se șterge și pornim spre hartă.
+  useEffect(() => {
+    if (verifyState.status !== "verified") return;
+    clearPendingLogin();
+    router.replace("/harta");
+  }, [verifyState, router]);
+
+  // Trimiterea din pagina asta are întâietate; altfel, cea ținută minte în filă.
+  const active =
+    sendState.status === "sent" && sendState.sentAt !== undefined
+      ? { email: sendState.email ?? "", sentAt: sendState.sentAt }
+      : remembered;
+
+  if (active && editingFor !== active.sentAt) {
     return (
       <CodeStep
-        key={sendState.sentAt}
-        email={sendState.email ?? ""}
-        sentAt={sendState.sentAt}
+        key={active.sentAt}
+        email={active.email}
+        sentAt={active.sentAt}
         verifyState={verifyState}
         verifyAction={verifyAction}
         resendAction={sendAction}
-        onChangeEmail={() => setEditingFor(sendState.sentAt ?? null)}
+        onChangeEmail={() => {
+          clearPendingLogin();
+          setEditingFor(active.sentAt);
+        }}
       />
     );
   }
 
   return (
     <EmailStep
-      initialEmail={sendState.email ?? ""}
+      initialEmail={sendState.email ?? active?.email ?? ""}
       serverError={sendState.status === "error" ? sendState : linkError}
       action={sendAction}
     />

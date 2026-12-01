@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { signOut } from "@/lib/auth/actions";
+import { clearPendingLogin } from "@/lib/auth/pending-login";
 import { t } from "@/lib/messages";
 import { createClient } from "@/lib/supabase/client";
 
@@ -142,7 +143,8 @@ export function UserMenu() {
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <form action={signOut} className="w-full">
+          {/* La ieșire se uită și conectarea începută în filă, dacă a rămas vreuna. */}
+          <form action={signOut} onSubmit={clearPendingLogin} className="w-full">
             <button type="submit" className="flex w-full items-center gap-2">
               <LogOut aria-hidden="true" />
               {t.nav.signOut}
