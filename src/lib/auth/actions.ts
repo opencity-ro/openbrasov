@@ -74,7 +74,7 @@ export async function sendMagicLink(_previous: AuthState, formData: FormData): P
 
     await sendEmail({
       to: email,
-      ...loginEmail({ code: issued.code, link, minutes: CODE_TTL_MINUTES }),
+      ...loginEmail({ code: issued.code, link, minutes: CODE_TTL_MINUTES, origin }),
     });
   } catch (error) {
     console.error("Emailul de conectare nu a putut fi trimis:", error);
