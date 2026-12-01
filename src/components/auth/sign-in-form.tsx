@@ -105,6 +105,9 @@ export function SignInForm() {
   const turnstile = useRef<TurnstileInstance>(null);
   const [proof, setProof] = useState<Proof | null>(null);
   const [proofFailed, setProofFailed] = useState(false);
+  // Cât timp Cloudflare nu cere nimic, widgetul stă în afara paginii (fără spațiu gol);
+  // intră în pagină doar când chiar trebuie bifat ceva sau ceva n-a mers.
+  const [needsClick, setNeedsClick] = useState(false);
   useEffect(() => {
     if (sendState.status !== "idle") turnstile.current?.reset();
   }, [sendState]);
@@ -134,7 +137,7 @@ export function SignInForm() {
       : remembered;
 
   const check = TURNSTILE_SITE_KEY ? (
-    <div className="flex flex-col gap-2">
+    <div className={needsClick || proofFailed ? "flex flex-col gap-2" : "absolute"}>
       <Turnstile
         ref={turnstile}
         siteKey={TURNSTILE_SITE_KEY}
@@ -150,6 +153,7 @@ export function SignInForm() {
           setProofFailed(false);
           setProof({ token: value, round: sendState });
         }}
+        onBeforeInteractive={() => setNeedsClick(true)}
         onExpire={() => turnstile.current?.reset()}
         onError={() => setProofFailed(true)}
       />
@@ -163,37 +167,33 @@ export function SignInForm() {
 
   if (active && editingFor !== active.sentAt) {
     return (
-      <>
-        <CodeStep
-          key={active.sentAt}
-          email={active.email}
-          sentAt={active.sentAt}
-          verifyState={verifyState}
-          verifyAction={verifyAction}
-          resendAction={sendAction}
-          proof={token}
-          waitingForProof={waitingForProof}
-          onChangeEmail={() => {
-            clearPendingLogin();
-            setEditingFor(active.sentAt);
-          }}
-        />
-        {check}
-      </>
+      <CodeStep
+        key={active.sentAt}
+        email={active.email}
+        sentAt={active.sentAt}
+        verifyState={verifyState}
+        verifyAction={verifyAction}
+        resendAction={sendAction}
+        proof={token}
+        waitingForProof={waitingForProof}
+        humanCheck={check}
+        onChangeEmail={() => {
+          clearPendingLogin();
+          setEditingFor(active.sentAt);
+        }}
+      />
     );
   }
 
   return (
-    <>
-      <EmailStep
-        initialEmail={sendState.email ?? active?.email ?? ""}
-        serverError={sendState.status === "error" ? sendState : linkError}
-        action={sendAction}
-        proof={token}
-        waitingForProof={waitingForProof}
-      />
-      {check}
-    </>
+    <EmailStep
+      initialEmail={sendState.email ?? active?.email ?? ""}
+      serverError={sendState.status === "error" ? sendState : linkError}
+      action={sendAction}
+      proof={token}
+      waitingForProof={waitingForProof}
+      humanCheck={check}
+    />
   );
 }
 
@@ -203,12 +203,15 @@ function EmailStep({
   action,
   proof,
   waitingForProof,
+  humanCheck,
 }: {
   initialEmail: string;
   serverError: { message?: string } | null;
   action: (formData: FormData) => void;
   proof: string | null;
   waitingForProof: boolean;
+  /** Verificarea anti-robot; când Cloudflare cere un click, bifa apare chiar deasupra butonului. */
+  humanCheck: React.ReactNode;
 }) {
   const email = useField(emailError, initialEmail);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -274,6 +277,7 @@ function EmailStep({
           )}
         </div>
         <ProofField token={proof} />
+        {humanCheck}
         <PendingButton
           idle={t.auth.submit}
           busy={t.auth.submitting}
@@ -311,6 +315,7 @@ function CodeStep({
   resendAction,
   proof,
   waitingForProof,
+  humanCheck,
   onChangeEmail,
 }: {
   email: string;
@@ -320,6 +325,7 @@ function CodeStep({
   resendAction: (formData: FormData) => void;
   proof: string | null;
   waitingForProof: boolean;
+  humanCheck: React.ReactNode;
   onChangeEmail: () => void;
 }) {
   const code = useField(codeError);
@@ -416,6 +422,8 @@ function CodeStep({
 
       <p className="text-muted-foreground text-sm">{t.auth.sentHint}</p>
 
+      {/* Bifa, când apare, stă lângă „Solicită un cod nou", singurul buton care o cere aici. */}
+      {humanCheck}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Button type="button" variant="ghost" size="lg" onClick={onChangeEmail}>
           <ArrowLeft aria-hidden="true" />
