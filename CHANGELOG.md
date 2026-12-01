@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.18.0](https://github.com/opencity-ro/openbrasov/compare/v0.17.1...v0.18.0) (2026-12-01)
+
+
+### Funcționalități
+
+* **ui:** calmer, clearer toasts ([#78](https://github.com/opencity-ro/openbrasov/issues/78)) ([d38a141](https://github.com/opencity-ro/openbrasov/commit/d38a141860513c94ecb4f99506cf77b12f117694))
+
+
+### Corecturi
+
+* **auth:** accept Turnstile test keys locally, drop email suggestions ([#79](https://github.com/opencity-ro/openbrasov/issues/79)) ([4a3f09f](https://github.com/opencity-ro/openbrasov/commit/4a3f09f591515097c7d5523fa8523e6f196c39a1))
+
 ## [0.17.1](https://github.com/opencity-ro/openbrasov/compare/v0.17.0...v0.17.1) (2026-12-01)
 
 
