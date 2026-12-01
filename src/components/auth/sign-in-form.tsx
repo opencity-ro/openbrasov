@@ -1,5 +1,6 @@
 "use client";
 
+import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
 import { ArrowLeft, Loader2, LogIn, Mail } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useActionState, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -25,6 +26,7 @@ import { CODE_INPUT_MODE, CODE_LENGTH, CODE_PATTERN, normalizeCode } from "@/lib
 import { suggestEmail } from "@/lib/forms/email";
 import { codeError, emailError } from "@/lib/forms/messages";
 import { clearPendingLogin, savePendingLogin, usePendingLogin } from "@/lib/auth/pending-login";
+import { TURNSTILE_FIELD } from "@/lib/auth/turnstile-field";
 import { useField } from "@/lib/forms/use-field";
 import { t } from "@/lib/messages";
 import { cn } from "@/lib/utils";
@@ -39,6 +41,17 @@ const ERRORS: Record<string, string> = {
 };
 
 const initialState: AuthState = { status: "idle" };
+
+/** Fără cheie (local), verificarea anti-robot lipsește, iar serverul o sare și el. */
+const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+
+/** Dovada de la Turnstile, legată de trimiterea pentru care a fost obținută. */
+type Proof = { token: string; round: AuthState };
+
+/** Dovada pleacă ascunsă cu formularul; fiecare trimitere de email cere una nouă. */
+function ProofField({ token }: { token: string | null }) {
+  return <input type="hidden" name={TURNSTILE_FIELD} value={token ?? ""} />;
+}
 
 function PendingButton({
   idle,
@@ -85,6 +98,19 @@ export function SignInForm() {
 
   const remembered = usePendingLogin();
 
+  // Verificarea anti-robot (Cloudflare Turnstile), invizibilă pentru aproape
+  // oricine: cere un click doar când Cloudflare are dubii. O dovadă se poate
+  // folosi o singură dată, deci după fiecare trimitere se cere alta, iar cea
+  // veche nu mai contează (e legată de trimiterea dinainte).
+  const turnstile = useRef<TurnstileInstance>(null);
+  const [proof, setProof] = useState<Proof | null>(null);
+  const [proofFailed, setProofFailed] = useState(false);
+  useEffect(() => {
+    if (sendState.status !== "idle") turnstile.current?.reset();
+  }, [sendState]);
+  const token = proof?.round === sendState ? proof.token : null;
+  const waitingForProof = Boolean(TURNSTILE_SITE_KEY) && !token;
+
   // Codul abia trimis se ține minte în filă, ca un refresh să nu te scoată de pe ecranul lui.
   useEffect(() => {
     if (sendState.status === "sent" && sendState.email && sendState.sentAt) {
@@ -107,29 +133,67 @@ export function SignInForm() {
       ? { email: sendState.email ?? "", sentAt: sendState.sentAt }
       : remembered;
 
+  const check = TURNSTILE_SITE_KEY ? (
+    <div className="flex flex-col gap-2">
+      <Turnstile
+        ref={turnstile}
+        siteKey={TURNSTILE_SITE_KEY}
+        options={{
+          action: "login",
+          appearance: "interaction-only",
+          size: "flexible",
+          theme: "auto",
+          language: "ro",
+          responseField: false,
+        }}
+        onSuccess={(value) => {
+          setProofFailed(false);
+          setProof({ token: value, round: sendState });
+        }}
+        onExpire={() => turnstile.current?.reset()}
+        onError={() => setProofFailed(true)}
+      />
+      {proofFailed && (
+        <p role="alert" className="text-destructive text-sm">
+          {t.auth.botCheckUnavailable}
+        </p>
+      )}
+    </div>
+  ) : null;
+
   if (active && editingFor !== active.sentAt) {
     return (
-      <CodeStep
-        key={active.sentAt}
-        email={active.email}
-        sentAt={active.sentAt}
-        verifyState={verifyState}
-        verifyAction={verifyAction}
-        resendAction={sendAction}
-        onChangeEmail={() => {
-          clearPendingLogin();
-          setEditingFor(active.sentAt);
-        }}
-      />
+      <>
+        <CodeStep
+          key={active.sentAt}
+          email={active.email}
+          sentAt={active.sentAt}
+          verifyState={verifyState}
+          verifyAction={verifyAction}
+          resendAction={sendAction}
+          proof={token}
+          waitingForProof={waitingForProof}
+          onChangeEmail={() => {
+            clearPendingLogin();
+            setEditingFor(active.sentAt);
+          }}
+        />
+        {check}
+      </>
     );
   }
 
   return (
-    <EmailStep
-      initialEmail={sendState.email ?? active?.email ?? ""}
-      serverError={sendState.status === "error" ? sendState : linkError}
-      action={sendAction}
-    />
+    <>
+      <EmailStep
+        initialEmail={sendState.email ?? active?.email ?? ""}
+        serverError={sendState.status === "error" ? sendState : linkError}
+        action={sendAction}
+        proof={token}
+        waitingForProof={waitingForProof}
+      />
+      {check}
+    </>
   );
 }
 
@@ -137,10 +201,14 @@ function EmailStep({
   initialEmail,
   serverError,
   action,
+  proof,
+  waitingForProof,
 }: {
   initialEmail: string;
   serverError: { message?: string } | null;
   action: (formData: FormData) => void;
+  proof: string | null;
+  waitingForProof: boolean;
 }) {
   const email = useField(emailError, initialEmail);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -205,10 +273,12 @@ function EmailStep({
             </p>
           )}
         </div>
+        <ProofField token={proof} />
         <PendingButton
           idle={t.auth.submit}
           busy={t.auth.submitting}
           icon={<Mail aria-hidden="true" />}
+          disabled={waitingForProof}
         />
       </form>
 
@@ -239,6 +309,8 @@ function CodeStep({
   verifyState,
   verifyAction,
   resendAction,
+  proof,
+  waitingForProof,
   onChangeEmail,
 }: {
   email: string;
@@ -246,6 +318,8 @@ function CodeStep({
   verifyState: AuthState;
   verifyAction: (formData: FormData) => void;
   resendAction: (formData: FormData) => void;
+  proof: string | null;
+  waitingForProof: boolean;
   onChangeEmail: () => void;
 }) {
   const code = useField(codeError);
@@ -349,7 +423,8 @@ function CodeStep({
         </Button>
         <form action={resendAction}>
           <input type="hidden" name="email" value={email} />
-          <Button type="submit" variant="outline" size="lg" disabled={wait > 0}>
+          <ProofField token={proof} />
+          <Button type="submit" variant="outline" size="lg" disabled={wait > 0 || waitingForProof}>
             {wait > 0 ? t.auth.resendIn.replace("{seconds}", String(wait)) : t.auth.resend}
           </Button>
         </form>

@@ -130,7 +130,9 @@
     "changeEmail": "Schimbă adresa de email",
     "rateLimited": "Ai făcut prea multe încercări. Așteaptă un minut și încearcă din nou.",
     "sendFailed": "Emailul nu a putut fi trimis. Încearcă din nou în câteva momente.",
-    "tooSoon": "Ți-am trimis deja un cod. Poți solicita altul după un minut."
+    "tooSoon": "Ți-am trimis deja un cod. Poți solicita altul după un minut.",
+    "botCheckFailed": "Nu am putut confirma că cererea vine de la o persoană. Reîncarcă pagina și încearcă din nou.",
+    "botCheckUnavailable": "Verificarea de securitate nu s-a putut încărca. Dezactivează blocarea de reclame pentru acest site sau reîncarcă pagina."
   },
   "profile": {
     "anonymous": "Anonim",

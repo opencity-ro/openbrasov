@@ -5,6 +5,8 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     tsconfigPaths: true,
+    // Next rezolvă singur `server-only`; în teste, modulele de server se încarcă direct.
+    alias: { "server-only": "next/dist/compiled/server-only/empty.js" },
   },
   test: {
     environment: "jsdom",
