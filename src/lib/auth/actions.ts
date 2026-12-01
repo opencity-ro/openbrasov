@@ -10,6 +10,8 @@ import {
   magicTokenHash,
   withdrawCode,
 } from "@/lib/auth/login-code";
+import { isHuman } from "@/lib/auth/turnstile";
+import { TURNSTILE_FIELD } from "@/lib/auth/turnstile-field";
 import { loginEmail } from "@/lib/email/login-email";
 import { sendEmail } from "@/lib/email/send";
 import { checkCode } from "@/lib/forms/code";
@@ -68,9 +70,15 @@ export async function sendMagicLink(_previous: AuthState, formData: FormData): P
   }
   const email = checked.value;
 
+  // Întâi dovada că e un om: fără ea nu pleacă niciun email și nu se scrie nimic.
+  const ip = await requestIp();
+  if (!(await isHuman(String(formData.get(TURNSTILE_FIELD) ?? ""), ip))) {
+    return { status: "error", field: "email", message: t.auth.botCheckFailed, email };
+  }
+
   let issuedId: string | null = null;
   try {
-    const issued = await issueCode(email, await requestIp());
+    const issued = await issueCode(email, ip);
     if (!issued.ok) {
       const message = issued.reason === "tooSoon" ? t.auth.tooSoon : t.auth.rateLimited;
       return { status: "error", field: "email", message, email };

@@ -77,8 +77,10 @@ const SECTIONS: LegalSection[] = [
         Datele sunt stocate la furnizorii care găzduiesc serviciul (baza de date, autentificarea și
         site-ul), care le prelucrează doar în numele nostru. Unii pot prelucra date și în afara
         Spațiului Economic European, cu garanțiile prevăzute de GDPR. Harta se încarcă de la un
-        furnizor de hărți, care, ca orice site, vede adresa IP a dispozitivului tău. Nu transmitem
-        datele altor terți, cu excepția cazurilor cerute de lege.
+        furnizor de hărți, care, ca orice site, vede adresa IP a dispozitivului tău. Când ceri un
+        cod de conectare, Cloudflare Turnstile verifică dacă cererea vine de la o persoană; pentru
+        asta prelucrează adresa IP și date tehnice despre browser, fără cookie-uri de urmărire. Nu
+        transmitem datele altor terți, cu excepția cazurilor cerute de lege.
       </p>
     ),
   },
