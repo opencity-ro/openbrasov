@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0](https://github.com/opencity-ro/openbrasov/compare/v0.13.0...v0.14.0) (2026-12-01)
+
+
+### Funcționalități
+
+* **email:** send sign-in emails from security@mail.openbrasov.ro ([#64](https://github.com/opencity-ro/openbrasov/issues/64)) ([cba0401](https://github.com/opencity-ro/openbrasov/commit/cba040150be2244160761dc93d667b8ebcd7b7c5))
+
 ## [0.13.0](https://github.com/opencity-ro/openbrasov/compare/v0.12.1...v0.13.0) (2026-12-01)
 
 
