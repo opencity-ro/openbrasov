@@ -65,7 +65,9 @@ export function SignInMethods({ email, google }: { email: string; google: boolea
       // Sesiunea din browser încă poartă poza și numele de la Google; una nouă le pierde.
       await createClient().auth.refreshSession();
       setConfirming(false);
-      toast.success(t.profilePage.googleDisconnected);
+      toast.success(t.profilePage.googleDisconnected, {
+        description: t.profilePage.googleDisconnectedHint,
+      });
       router.refresh();
     });
 

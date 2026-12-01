@@ -44,7 +44,9 @@ export function LocateButton() {
       control.on("trackuserlocationend", () => setState("idle"));
       control.on("error", (event: GeolocationPositionError) => {
         setState("idle");
-        toast.error(event.code === 1 ? t.map.locationDenied : t.map.locationUnavailable);
+        toast.error(event.code === 1 ? t.map.locationDenied : t.map.locationUnavailable, {
+          description: event.code === 1 ? t.map.locationDeniedHint : t.map.locationUnavailableHint,
+        });
       });
 
       map.addControl(control);

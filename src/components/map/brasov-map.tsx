@@ -130,7 +130,8 @@ export function BrasovMap({ className, children }: BrasovMapProps) {
     }
 
     void enterThreeD(map, theme, animate).then((withRelief) => {
-      if (!withRelief) toast.info(t.map.reliefUnavailable);
+      if (!withRelief)
+        toast.info(t.map.reliefUnavailable, { description: t.map.reliefUnavailableHint });
     });
   }, [map, theme, is3d]);
 
