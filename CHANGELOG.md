@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.1](https://github.com/opencity-ro/openbrasov/compare/v0.15.0...v0.15.1) (2026-12-01)
+
+
+### Corecturi
+
+* **email:** send sign-in emails as 'Open Brașov Login' ([#70](https://github.com/opencity-ro/openbrasov/issues/70)) ([11bd444](https://github.com/opencity-ro/openbrasov/commit/11bd44439be3705db33524842429fa3820ff756c))
+
 ## [0.15.0](https://github.com/opencity-ro/openbrasov/compare/v0.14.1...v0.15.0) (2026-12-01)
 
 
