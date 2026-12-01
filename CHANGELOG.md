@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.1](https://github.com/opencity-ro/openbrasov/compare/v0.17.0...v0.17.1) (2026-12-01)
+
+
+### Corecturi
+
+* **auth:** show the Turnstile checkbox right above the button it unlocks ([#76](https://github.com/opencity-ro/openbrasov/issues/76)) ([5e6f530](https://github.com/opencity-ro/openbrasov/commit/5e6f5307d38bd4bfa02c85ab918fb74c843336c2))
+
 ## [0.17.0](https://github.com/opencity-ro/openbrasov/compare/v0.16.0...v0.17.0) (2026-12-01)
 
 
