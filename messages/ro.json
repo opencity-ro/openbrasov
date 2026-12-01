@@ -6,7 +6,6 @@
   "nav": {
     "map": "Harta",
     "report": "Sesizează",
-    "github": "Cod sursă pe GitHub",
     "signIn": "Autentificare",
     "signOut": "Deconectare",
     "profile": "Profilul meu",
@@ -14,7 +13,10 @@
     "themeSystem": "Automată, ca sistemul",
     "themeLight": "Luminoasă",
     "themeDark": "Întunecată",
-    "skip": "Salt la conținut"
+    "skip": "Salt la conținut",
+    "menu": "Meniu",
+    "openMenu": "Deschide meniul",
+    "home": "Acasă"
   },
   "home": {
     "title": "Harta sesizărilor din Brașov",

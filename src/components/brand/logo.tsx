@@ -59,9 +59,10 @@ export function LogoMark({ size = 32, className }: LogoMarkProps) {
  */
 export function Wordmark({ className }: { className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-2.5", className)}>
-      <LogoMark size={34} />
-      <span className="text-[1.3125rem] leading-none font-bold tracking-[-0.025em]">
+    <span className={cn("inline-flex items-center gap-2 sm:gap-2.5", className)}>
+      <LogoMark size={34} className="size-[30px] sm:size-[34px]" />
+      {/* Mereu pe un singur rând; pe telefon puțin mai mic, ca să încapă lângă butoane. */}
+      <span className="text-lg leading-none font-bold tracking-[-0.025em] whitespace-nowrap max-[359px]:text-base sm:text-[1.3125rem]">
         Open Brașov
       </span>
     </span>

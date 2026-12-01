@@ -1,13 +1,15 @@
-import { MapPin } from "lucide-react";
 import Link from "next/link";
 
 import { Wordmark } from "@/components/brand/logo";
-import { GithubIcon } from "@/components/icons/github";
 import { ThemeToggle } from "@/components/site/theme-toggle";
-import { UserMenu } from "@/components/site/user-menu";
+import { HeaderAccount } from "@/components/site/user-menu";
 import { Button } from "@/components/ui/button";
 import { t } from "@/lib/messages";
 
+/**
+ * Antetul, gândit întâi pentru telefon: numele stă mereu pe un rând, iar în
+ * dreapta rămân doar Harta, tema și meniul (pe ecran lat, contul în locul lui).
+ */
 export function SiteHeader() {
   return (
     <header className="border-border bg-background/90 sticky top-0 z-20 border-b backdrop-blur">
@@ -22,24 +24,16 @@ export function SiteHeader() {
       >
         {t.nav.skip}
       </a>
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Link href="/" aria-label={t.brand.name}>
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 max-[359px]:px-3 sm:px-6">
+        <Link href="/" aria-label={t.brand.name} className="min-w-0 shrink-0">
           <Wordmark />
         </Link>
-        <nav className="flex items-center gap-1 text-[0.9375rem] font-semibold">
-          <Button asChild variant="ghost" size="xl">
-            <Link href="/harta" aria-label={t.nav.map}>
-              <MapPin aria-hidden="true" />
-              <span className="hidden sm:inline">{t.nav.map}</span>
-            </Link>
-          </Button>
-          <Button asChild variant="ghost" size="icon-xl" aria-label={t.nav.github}>
-            <a href="https://github.com/opencity-ro/openbrasov" target="_blank" rel="noreferrer">
-              <GithubIcon />
-            </a>
+        <nav className="flex shrink-0 items-center text-[0.9375rem] font-semibold sm:gap-1">
+          <Button asChild variant="ghost" size="xl" className="px-3">
+            <Link href="/harta">{t.nav.map}</Link>
           </Button>
           <ThemeToggle />
-          <UserMenu />
+          <HeaderAccount />
         </nav>
       </div>
     </header>
