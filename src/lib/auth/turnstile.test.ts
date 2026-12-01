@@ -58,4 +58,21 @@ describe("isHuman", () => {
     );
     expect(await isHuman("dovada", null)).toBe(false);
   });
+
+  it("cheile de test Cloudflare merg local, dar nu în producție", async () => {
+    vi.stubEnv("TURNSTILE_SECRET_KEY", "1x0000000000000000000000000000000AA");
+    const testKeyAnswer = {
+      success: true,
+      hostname: "example.com",
+      metadata: { result_with_testing_key: true },
+    };
+
+    vi.stubEnv("NODE_ENV", "development");
+    cloudflareSays(testKeyAnswer);
+    expect(await isHuman("XXXX.DUMMY.TOKEN.XXXX", null)).toBe(true);
+
+    vi.stubEnv("NODE_ENV", "production");
+    cloudflareSays(testKeyAnswer);
+    expect(await isHuman("XXXX.DUMMY.TOKEN.XXXX", null)).toBe(false);
+  });
 });

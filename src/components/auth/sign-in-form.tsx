@@ -23,7 +23,6 @@ import {
   type AuthState,
 } from "@/lib/auth/actions";
 import { CODE_INPUT_MODE, CODE_LENGTH, CODE_PATTERN, normalizeCode } from "@/lib/forms/code";
-import { suggestEmail } from "@/lib/forms/email";
 import { codeError, emailError } from "@/lib/forms/messages";
 import { clearPendingLogin, savePendingLogin, usePendingLogin } from "@/lib/auth/pending-login";
 import { TURNSTILE_FIELD } from "@/lib/auth/turnstile-field";
@@ -222,8 +221,6 @@ function EmailStep({
     if (serverError?.message) setServerError(serverError.message);
   }, [serverError, setServerError]);
 
-  const suggestion = email.valid ? suggestEmail(email.value) : null;
-
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
@@ -258,23 +255,10 @@ function EmailStep({
             onBlur={email.onBlur}
             placeholder={t.auth.emailPlaceholder}
             aria-invalid={email.error ? true : undefined}
-            aria-describedby={email.error ? "email-error" : suggestion ? "email-hint" : undefined}
+            aria-describedby={email.error ? "email-error" : undefined}
             className="h-11"
           />
           <FieldError id="email-error" message={email.error} />
-          {!email.error && suggestion && (
-            <p id="email-hint" className="text-muted-foreground text-sm">
-              {t.forms.email.suggestion}{" "}
-              <button
-                type="button"
-                onClick={() => email.setValue(suggestion)}
-                className="text-foreground focus-visible:ring-ring/50 rounded-sm font-semibold underline underline-offset-4 focus-visible:ring-3 focus-visible:outline-none"
-              >
-                {suggestion}
-              </button>
-              ?
-            </p>
-          )}
         </div>
         <ProofField token={proof} />
         {humanCheck}

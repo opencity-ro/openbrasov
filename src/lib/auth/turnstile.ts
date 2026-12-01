@@ -43,10 +43,19 @@ export async function isHuman(token: string, ip: string | null): Promise<boolean
       success?: boolean;
       action?: string;
       hostname?: string;
+      metadata?: { result_with_testing_key?: boolean };
     };
-    // Local, cheile de test Cloudflare răspund cu alt domeniu; în producție cerem al nostru.
+    if (result.success !== true) return false;
+
+    // Cheile de test Cloudflare (folosite local) nu întorc acțiunea și răspund cu
+    // alt domeniu. Le acceptăm doar în afara producției: acolo ar însemna o
+    // configurare greșită, care ar lăsa ușa deschisă oricui.
+    if (result.metadata?.result_with_testing_key) return process.env.NODE_ENV !== "production";
+
+    // Cu cheile reale: dovada trebuie să vină de pe formularul de conectare și,
+    // în producție, de pe domeniul nostru.
     const fromUs = process.env.NODE_ENV !== "production" || OUR_HOSTS.has(result.hostname ?? "");
-    return result.success === true && result.action === "login" && fromUs;
+    return result.action === "login" && fromUs;
   } catch (error) {
     console.error("Verificarea Turnstile nu a răspuns:", error);
     return false;

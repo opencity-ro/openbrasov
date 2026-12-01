@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { checkEmail, suggestEmail } from "./email";
+import { checkEmail } from "./email";
 
 describe("checkEmail", () => {
   it("spune că lipsește adresa, nu că e greșită, când câmpul e gol", () => {
@@ -43,20 +43,5 @@ describe("checkEmail", () => {
       ok: true,
       value: "Rafa.Popescu+harta@gmail.com",
     });
-  });
-});
-
-describe("suggestEmail", () => {
-  it("propune domeniul corect pentru greșelile de tipar obișnuite", () => {
-    expect(suggestEmail("rafa@gmial.com")).toBe("rafa@gmail.com");
-    expect(suggestEmail("rafa@gmail.con")).toBe("rafa@gmail.com");
-    expect(suggestEmail("rafa@yaho.com")).toBe("rafa@yahoo.com");
-    expect(suggestEmail("rafa@hotmial.com")).toBe("rafa@hotmail.com");
-  });
-
-  it("nu propune nimic pentru un domeniu corect sau necunoscut", () => {
-    expect(suggestEmail("rafa@gmail.com")).toBeNull();
-    expect(suggestEmail("rafa@primaria-brasov.ro")).toBeNull();
-    expect(suggestEmail("rafa@")).toBeNull();
   });
 });
