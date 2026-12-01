@@ -1,9 +1,11 @@
-import { MapPinned } from "lucide-react";
+import { Download, MapPinned } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { DeleteAccount } from "@/components/profile/delete-account";
 import { DisplayNameForm } from "@/components/profile/display-name-form";
+import { SignInMethods } from "@/components/profile/sign-in-methods";
 import { SiteFooter } from "@/components/site/footer";
 import { SiteHeader } from "@/components/site/header";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -94,6 +96,13 @@ export default async function ProfilePage() {
             <DisplayNameForm current={profile?.display_name ?? ""} />
           </Panel>
 
+          <Panel title={t.profilePage.connectionsTitle} description={t.profilePage.connectionsBody}>
+            <SignInMethods
+              email={user.email ?? ""}
+              google={user.identities?.some((identity) => identity.provider === "google") ?? false}
+            />
+          </Panel>
+
           <Panel title={t.profilePage.reportsTitle} description={t.profilePage.reportsBody}>
             <div className="border-border flex flex-col items-start gap-4 rounded-xl border border-dashed p-5 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-muted-foreground text-sm">{t.profilePage.reportsEmpty}</p>
@@ -104,6 +113,20 @@ export default async function ProfilePage() {
                 </Link>
               </Button>
             </div>
+          </Panel>
+
+          <Panel title={t.profilePage.dataTitle} description={t.profilePage.dataBody}>
+            <Button asChild variant="outline" size="lg">
+              {/* Legătură simplă: răspunsul vine ca fișier, deci pagina rămâne pe loc. */}
+              <a href="/profil/date" download>
+                <Download aria-hidden="true" />
+                {t.profilePage.dataCta}
+              </a>
+            </Button>
+          </Panel>
+
+          <Panel title={t.profilePage.deleteTitle} description={t.profilePage.deleteBody}>
+            <DeleteAccount email={user.email ?? ""} />
           </Panel>
         </div>
       </main>

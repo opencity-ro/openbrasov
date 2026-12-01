@@ -16,6 +16,9 @@ export function maskDisplayName(name: string | null): string | null {
   return head + "*".repeat(Math.min(letters.length - 2, 5));
 }
 
-/** Limitele numelui afișat, aceleași ca în constrângerea `display_name_length`. */
-export const DISPLAY_NAME_MIN = 2;
+/**
+ * Limitele numelui afișat. Maximul e cel din constrângerea `display_name_length`;
+ * minimul e mai strict decât al bazei (2), ca numele vechi să rămână valide.
+ */
+export const DISPLAY_NAME_MIN = 3;
 export const DISPLAY_NAME_MAX = 60;

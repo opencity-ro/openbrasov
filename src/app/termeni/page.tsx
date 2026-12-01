@@ -38,11 +38,19 @@ const SECTIONS: LegalSection[] = [
   {
     title: "Contul tău",
     body: (
-      <p>
-        Te poți conecta cu un cod sau un link primit pe email ori cu contul Google. Răspunzi de
-        accesul la adresa de email sau la contul Google folosit. Poți cere oricând ștergerea
-        contului, la <a href={`mailto:${LEGAL_CONTACT}`}>{LEGAL_CONTACT}</a>.
-      </p>
+      <>
+        <p>
+          Te poți conecta cu un cod sau un link primit pe email ori cu contul Google. Conectările pe
+          aceeași adresă de email duc în același cont. Răspunzi de accesul la adresa de email sau la
+          contul Google folosit. Din profil poți deconecta contul Google și îți poți șterge oricând
+          contul.
+        </p>
+        <p>
+          Numele afișat are cel puțin 3 caractere și poate conține doar litere, cifre, spații, „_”
+          și „-”. Nu poate fi vulgar, jignitor, nu poate incita la ură și nu se poate da drept Open
+          Brașov sau o autoritate.
+        </p>
+      </>
     ),
   },
   {
@@ -112,5 +120,5 @@ const SECTIONS: LegalSection[] = [
 ];
 
 export default function TermsPage() {
-  return <LegalPage title={t.legal.termsTitle} updated="2026-11-30" sections={SECTIONS} />;
+  return <LegalPage title={t.legal.termsTitle} updated="2026-12-01" sections={SECTIONS} />;
 }

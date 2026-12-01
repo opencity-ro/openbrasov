@@ -6,7 +6,6 @@
   "nav": {
     "map": "Harta",
     "report": "Sesizează",
-    "github": "Cod sursă pe GitHub",
     "signIn": "Autentificare",
     "signOut": "Deconectare",
     "profile": "Profilul meu",
@@ -14,7 +13,10 @@
     "themeSystem": "Automată, ca sistemul",
     "themeLight": "Luminoasă",
     "themeDark": "Întunecată",
-    "skip": "Salt la conținut"
+    "skip": "Salt la conținut",
+    "menu": "Meniu",
+    "openMenu": "Deschide meniul",
+    "home": "Acasă"
   },
   "home": {
     "title": "Harta sesizărilor din Brașov",
@@ -149,7 +151,39 @@
     "reportsTitle": "Sesizările mele",
     "reportsBody": "Aici vei găsi sesizările trimise de tine și stadiul fiecăreia.",
     "reportsEmpty": "Nu ai trimis încă nicio sesizare.",
-    "reportsCta": "Vezi harta"
+    "reportsCta": "Vezi harta",
+    "dataTitle": "Datele tale",
+    "dataBody": "Descarcă într-un fișier tot ce păstrăm despre contul tău: adresa de email, numele afișat și datele de înscriere și conectare.",
+    "dataCta": "Descarcă datele",
+    "deleteTitle": "Ștergerea contului",
+    "deleteBody": "Contul și toate datele lui se șterg definitiv. Nu le mai putem recupera după aceea.",
+    "deleteCta": "Șterge contul",
+    "deleteDialogTitle": "Ștergi contul definitiv?",
+    "deleteDialogBody": "Se șterg contul, numele afișat și datele de conectare. Acțiunea nu poate fi anulată.",
+    "deleteConfirmLabel": "Pentru confirmare, completează adresa de email a contului",
+    "deleteConfirmEmpty": "Completează adresa de email a contului.",
+    "deleteConfirmMismatch": "Adresa nu se potrivește cu cea a contului.",
+    "deleteCancel": "Renunță",
+    "deleteSubmit": "Șterge definitiv",
+    "deleting": "Se șterge…",
+    "deleteFailed": "Contul nu a putut fi șters. Încearcă din nou.",
+    "deleted": "Contul a fost șters.",
+    "change": "Schimbă",
+    "cancel": "Anulează",
+    "connectionsTitle": "Metode de conectare",
+    "connectionsBody": "Contul tău e legat de adresa de email. Indiferent cum intri, cu un cod, un link sau cu Google pe aceeași adresă, ajungi în același cont.",
+    "emailMethod": "Email",
+    "emailMethodHint": "Cod sau link primit pe email",
+    "emailActive": "Mereu activ",
+    "googleMethod": "Google",
+    "googleConnected": "Conectat",
+    "googleNotConnectedHint": "Neconectat. Când intri cu Google pe această adresă, se leagă automat de cont.",
+    "googleDisconnect": "Deconectează",
+    "googleDisconnecting": "Se deconectează…",
+    "googleDisconnected": "Contul Google a fost deconectat. Te poți conecta în continuare cu email.",
+    "googleFailed": "Contul Google nu a putut fi deconectat. Încearcă din nou.",
+    "googleConfirmTitle": "Deconectezi contul Google?",
+    "googleConfirmBody": "Vei intra în continuare cu un cod sau un link primit pe {email}. Poza și numele primite de la Google se șterg din cont. Dacă te conectezi din nou cu Google pe aceeași adresă, contul se leagă la loc."
   },
   "welcome": {
     "title": "Bun venit pe Open Brașov",
@@ -225,8 +259,10 @@
     },
     "name": {
       "empty": "Completează numele.",
-      "tooShort": "Numele trebuie să aibă cel puțin 2 caractere.",
-      "tooLong": "Numele poate avea cel mult 60 de caractere."
+      "tooShort": "Numele trebuie să aibă cel puțin 3 caractere.",
+      "tooLong": "Numele poate avea cel mult 60 de caractere.",
+      "invalidChars": "Numele poate conține doar litere, cifre, spații, „_” și „-”.",
+      "notAllowed": "Acest nume nu respectă regulile comunității Open Brașov. Te rugăm să alegi alt nume."
     }
   }
 }
