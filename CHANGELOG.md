@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.1](https://github.com/opencity-ro/openbrasov/compare/v0.14.0...v0.14.1) (2026-12-01)
+
+
+### Corecturi
+
+* **auth:** withdraw the sign-in code when its email fails to send ([#66](https://github.com/opencity-ro/openbrasov/issues/66)) ([b31aff8](https://github.com/opencity-ro/openbrasov/commit/b31aff88d2118411a6192b95392ea74fc8395972))
+
 ## [0.14.0](https://github.com/opencity-ro/openbrasov/compare/v0.13.0...v0.14.0) (2026-12-01)
 
 
