@@ -74,6 +74,7 @@ export async function sendMagicLink(_previous: AuthState, formData: FormData): P
     const link = `${origin}/auth/confirm?token_hash=${encodeURIComponent(tokenHash)}&type=email`;
 
     await sendEmail({
+      from: "security",
       to: email,
       ...loginEmail({ code: issued.code, link, minutes: CODE_TTL_MINUTES, origin }),
     });

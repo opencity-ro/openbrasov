@@ -34,14 +34,26 @@ function transport(): Transporter {
   return transporter;
 }
 
-/** Expeditorul: numele platformei și adresa de pe subdomeniul de email. */
-const FROM = process.env.EMAIL_FROM ?? "Open Brașov <conectare@mail.openbrasov.ro>";
+/**
+ * Expeditorii, după felul emailului. Toți pleacă de pe subdomeniul de email,
+ * nu de pe domeniul site-ului, iar fiecare fel are adresa lui, ca oamenii să
+ * recunoască din prima de unde vine un mesaj.
+ *
+ * Newsletterul, când va exista, primește subdomeniul lui: reclamațiile la un
+ * newsletter nu au voie să tragă în jos livrarea codurilor de conectare.
+ */
+export const SENDERS = {
+  /** Conectare, coduri, schimbări de cont: tot ce ține de siguranța contului. */
+  security: process.env.EMAIL_FROM_SECURITY ?? "Open Brașov <security@mail.openbrasov.ro>",
+} as const;
 
 export async function sendEmail(message: {
+  from: keyof typeof SENDERS;
   to: string;
   subject: string;
   html: string;
   text: string;
 }): Promise<void> {
-  await transport().sendMail({ from: FROM, ...message });
+  const { from, ...rest } = message;
+  await transport().sendMail({ from: SENDERS[from], ...rest });
 }
