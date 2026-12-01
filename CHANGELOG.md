@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.16.0](https://github.com/opencity-ro/openbrasov/compare/v0.15.1...v0.16.0) (2026-12-01)
+
+
+### Funcționalități
+
+* account management and mobile-first header ([#72](https://github.com/opencity-ro/openbrasov/issues/72)) ([e88a6ad](https://github.com/opencity-ro/openbrasov/commit/e88a6ad93fe476d56e4fc9b1a7eb59306eb6e3ff))
+
 ## [0.15.1](https://github.com/opencity-ro/openbrasov/compare/v0.15.0...v0.15.1) (2026-12-01)
 
 
