@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.0](https://github.com/opencity-ro/openbrasov/compare/v0.14.1...v0.15.0) (2026-12-01)
+
+
+### Funcționalități
+
+* **profile:** welcome dialog on first sign-in ([#68](https://github.com/opencity-ro/openbrasov/issues/68)) ([7a2a981](https://github.com/opencity-ro/openbrasov/commit/7a2a981743de0c5f47a26964f5b283df63dec96c))
+
 ## [0.14.1](https://github.com/opencity-ro/openbrasov/compare/v0.14.0...v0.14.1) (2026-12-01)
 
 
