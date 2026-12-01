@@ -2,12 +2,22 @@
 
 import { Loader2, Mail } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { GoogleIcon } from "@/components/icons/google";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { t } from "@/lib/messages";
 import { disconnectGoogle } from "@/lib/profile/actions";
 import { createClient } from "@/lib/supabase/client";
@@ -43,6 +53,7 @@ function Method({
 export function SignInMethods({ email, google }: { email: string; google: boolean }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [confirming, setConfirming] = useState(false);
 
   const disconnect = () =>
     startTransition(async () => {
@@ -53,6 +64,7 @@ export function SignInMethods({ email, google }: { email: string; google: boolea
       }
       // Sesiunea din browser încă poartă poza și numele de la Google; una nouă le pierde.
       await createClient().auth.refreshSession();
+      setConfirming(false);
       toast.success(t.profilePage.googleDisconnected);
       router.refresh();
     });
@@ -76,10 +88,39 @@ export function SignInMethods({ email, google }: { email: string; google: boolea
         }
       >
         {google && (
-          <Button variant="outline" size="lg" disabled={pending} onClick={disconnect}>
-            {pending && <Loader2 className="animate-spin" aria-hidden="true" />}
-            {pending ? t.profilePage.googleDisconnecting : t.profilePage.googleDisconnect}
-          </Button>
+          // Întâi o întrebare: deconectarea schimbă cum intră omul în cont.
+          <Dialog open={confirming} onOpenChange={(open) => !pending && setConfirming(open)}>
+            <DialogTrigger asChild>
+              <Button variant="outline" size="lg">
+                {t.profilePage.googleDisconnect}
+              </Button>
+            </DialogTrigger>
+            <DialogContent showCloseButton={!pending}>
+              <DialogHeader>
+                <DialogTitle>{t.profilePage.googleConfirmTitle}</DialogTitle>
+                <DialogDescription>
+                  {t.profilePage.googleConfirmBody.replace("{email}", email)}
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <DialogClose asChild>
+                  <Button variant="outline" size="xl" className="text-sm" disabled={pending}>
+                    {t.profilePage.cancel}
+                  </Button>
+                </DialogClose>
+                <Button
+                  variant="destructive"
+                  size="xl"
+                  className="text-sm"
+                  disabled={pending}
+                  onClick={disconnect}
+                >
+                  {pending && <Loader2 className="animate-spin" aria-hidden="true" />}
+                  {pending ? t.profilePage.googleDisconnecting : t.profilePage.googleDisconnect}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         )}
       </Method>
     </ul>

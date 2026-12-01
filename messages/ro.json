@@ -181,7 +181,9 @@
     "googleDisconnect": "Deconectează",
     "googleDisconnecting": "Se deconectează…",
     "googleDisconnected": "Contul Google a fost deconectat. Te poți conecta în continuare cu email.",
-    "googleFailed": "Contul Google nu a putut fi deconectat. Încearcă din nou."
+    "googleFailed": "Contul Google nu a putut fi deconectat. Încearcă din nou.",
+    "googleConfirmTitle": "Deconectezi contul Google?",
+    "googleConfirmBody": "Vei intra în continuare cu un cod sau un link primit pe {email}. Poza și numele primite de la Google se șterg din cont. Dacă te conectezi din nou cu Google pe aceeași adresă, contul se leagă la loc."
   },
   "welcome": {
     "title": "Bun venit pe Open Brașov",
