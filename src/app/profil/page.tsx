@@ -1,8 +1,9 @@
-import { MapPinned } from "lucide-react";
+import { Download, MapPinned } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { DeleteAccount } from "@/components/profile/delete-account";
 import { DisplayNameForm } from "@/components/profile/display-name-form";
 import { SiteFooter } from "@/components/site/footer";
 import { SiteHeader } from "@/components/site/header";
@@ -104,6 +105,20 @@ export default async function ProfilePage() {
                 </Link>
               </Button>
             </div>
+          </Panel>
+
+          <Panel title={t.profilePage.dataTitle} description={t.profilePage.dataBody}>
+            <Button asChild variant="outline" size="lg">
+              {/* Legătură simplă: răspunsul vine ca fișier, deci pagina rămâne pe loc. */}
+              <a href="/profil/date" download>
+                <Download aria-hidden="true" />
+                {t.profilePage.dataCta}
+              </a>
+            </Button>
+          </Panel>
+
+          <Panel title={t.profilePage.deleteTitle} description={t.profilePage.deleteBody}>
+            <DeleteAccount email={user.email ?? ""} />
           </Panel>
         </div>
       </main>

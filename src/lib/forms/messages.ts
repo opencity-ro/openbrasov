@@ -33,3 +33,11 @@ export function nameError(value: string): string | null {
   if (length > DISPLAY_NAME_MAX) return t.forms.name.tooLong;
   return null;
 }
+
+/** Confirmarea ștergerii contului: adresa contului, fără spații și fără să conteze majusculele. */
+export function deleteConfirmError(typed: string, email: string): string | null {
+  const value = typed.trim().toLowerCase();
+  if (!value) return t.profilePage.deleteConfirmEmpty;
+  if (value !== email.trim().toLowerCase()) return t.profilePage.deleteConfirmMismatch;
+  return null;
+}

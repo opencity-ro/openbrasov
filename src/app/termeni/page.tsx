@@ -40,8 +40,8 @@ const SECTIONS: LegalSection[] = [
     body: (
       <p>
         Te poți conecta cu un cod sau un link primit pe email ori cu contul Google. Răspunzi de
-        accesul la adresa de email sau la contul Google folosit. Poți cere oricând ștergerea
-        contului, la <a href={`mailto:${LEGAL_CONTACT}`}>{LEGAL_CONTACT}</a>.
+        accesul la adresa de email sau la contul Google folosit. Îți poți șterge oricând contul din
+        profil.
       </p>
     ),
   },
@@ -112,5 +112,5 @@ const SECTIONS: LegalSection[] = [
 ];
 
 export default function TermsPage() {
-  return <LegalPage title={t.legal.termsTitle} updated="2026-11-30" sections={SECTIONS} />;
+  return <LegalPage title={t.legal.termsTitle} updated="2026-12-01" sections={SECTIONS} />;
 }

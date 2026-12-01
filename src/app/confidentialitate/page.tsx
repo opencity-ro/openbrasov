@@ -94,8 +94,9 @@ const SECTIONS: LegalSection[] = [
     title: "Cât le păstrăm",
     body: (
       <p>
-        Cât timp ai cont. Dacă ne ceri ștergerea contului, datele lui se șterg, cu excepția celor pe
-        care legea ne obligă să le păstrăm.
+        Cât timp ai cont. Îl poți șterge oricând din profil: contul, numele afișat și datele de
+        conectare se șterg imediat și definitiv, cu excepția celor pe care legea ne obligă să le
+        păstrăm.
       </p>
     ),
   },
@@ -104,10 +105,11 @@ const SECTIONS: LegalSection[] = [
     body: (
       <p>
         Ai dreptul să afli ce date avem despre tine, să le corectezi, să le ștergi, să le primești
-        într-un format portabil și să te opui prelucrării lor. Pentru oricare dintre ele,
-        contactează-ne la <a href={`mailto:${LEGAL_CONTACT}`}>{LEGAL_CONTACT}</a>. Poți depune și o
-        plângere la Autoritatea Națională de Supraveghere a Prelucrării Datelor cu Caracter Personal
-        (<a href="https://www.dataprotection.ro">dataprotection.ro</a>).
+        într-un format portabil și să te opui prelucrării lor. Din profil poți descărca oricând o
+        copie a datelor contului și îți poți șterge contul. Pentru orice altă cerere, contactează-ne
+        la <a href={`mailto:${LEGAL_CONTACT}`}>{LEGAL_CONTACT}</a>. Poți depune și o plângere la
+        Autoritatea Națională de Supraveghere a Prelucrării Datelor cu Caracter Personal (
+        <a href="https://www.dataprotection.ro">dataprotection.ro</a>).
       </p>
     ),
   },
@@ -118,5 +120,5 @@ const SECTIONS: LegalSection[] = [
 ];
 
 export default function PrivacyPage() {
-  return <LegalPage title={t.legal.privacyTitle} updated="2026-11-30" sections={SECTIONS} />;
+  return <LegalPage title={t.legal.privacyTitle} updated="2026-12-01" sections={SECTIONS} />;
 }

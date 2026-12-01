@@ -2,8 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 
-import { nameError, normalizeName } from "@/lib/forms/messages";
+import { deleteConfirmError, nameError, normalizeName } from "@/lib/forms/messages";
 import { t } from "@/lib/messages";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 export type DisplayNameState = {
@@ -75,4 +76,41 @@ export async function completeWelcome(
 
   revalidatePath("/profil");
   return { status: "done", name };
+}
+
+export type DeleteAccountState = { status: "idle" | "deleted" | "error"; message?: string };
+
+/**
+ * Șterge definitiv contul omului conectat. Omul e luat din sesiune, iar
+ * confirmarea (adresa contului, scrisă de mână) se verifică din nou aici.
+ *
+ * Ștergerea din `auth.users` ia cu ea profilul (cheie cu `on delete cascade`).
+ * Codurile de conectare țin doar adresa, nu contul, deci le ștergem separat.
+ */
+export async function deleteAccount(
+  _previous: DeleteAccountState,
+  formData: FormData,
+): Promise<DeleteAccountState> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user?.email) return { status: "error", message: t.profilePage.signedOut };
+
+  const problem = deleteConfirmError(String(formData.get("confirm") ?? ""), user.email);
+  if (problem) return { status: "error", message: problem };
+
+  const admin = createAdminClient();
+  // Adresa din coduri păstrează literele mari scrise de om; `ilike` le prinde pe toate.
+  const pattern = user.email.replace(/[\\%_]/g, "\\$&");
+  const codes = await admin.from("login_codes").delete().ilike("email", pattern);
+  const removed = await admin.auth.admin.deleteUser(user.id);
+  if (codes.error || removed.error) {
+    console.error("Contul nu a putut fi șters:", codes.error ?? removed.error);
+    return { status: "error", message: t.profilePage.deleteFailed };
+  }
+
+  // Contul nu mai există; scoatem și cookie-urile sesiunii, ca să nu mai fie trimise.
+  await supabase.auth.signOut({ scope: "local" });
+  return { status: "deleted" };
 }
