@@ -165,7 +165,21 @@
     "deleteSubmit": "Șterge definitiv",
     "deleting": "Se șterge…",
     "deleteFailed": "Contul nu a putut fi șters. Încearcă din nou.",
-    "deleted": "Contul a fost șters."
+    "deleted": "Contul a fost șters.",
+    "change": "Schimbă",
+    "cancel": "Anulează",
+    "connectionsTitle": "Metode de conectare",
+    "connectionsBody": "Contul tău e legat de adresa de email. Indiferent cum intri, cu un cod, un link sau cu Google pe aceeași adresă, ajungi în același cont.",
+    "emailMethod": "Email",
+    "emailMethodHint": "Cod sau link primit pe email",
+    "emailActive": "Mereu activ",
+    "googleMethod": "Google",
+    "googleConnected": "Conectat",
+    "googleNotConnectedHint": "Neconectat. Când intri cu Google pe această adresă, se leagă automat de cont.",
+    "googleDisconnect": "Deconectează",
+    "googleDisconnecting": "Se deconectează…",
+    "googleDisconnected": "Contul Google a fost deconectat. Te poți conecta în continuare cu email.",
+    "googleFailed": "Contul Google nu a putut fi deconectat. Încearcă din nou."
   },
   "welcome": {
     "title": "Bun venit pe Open Brașov",
@@ -241,8 +255,10 @@
     },
     "name": {
       "empty": "Completează numele.",
-      "tooShort": "Numele trebuie să aibă cel puțin 2 caractere.",
-      "tooLong": "Numele poate avea cel mult 60 de caractere."
+      "tooShort": "Numele trebuie să aibă cel puțin 3 caractere.",
+      "tooLong": "Numele poate avea cel mult 60 de caractere.",
+      "invalidChars": "Numele poate conține doar litere, cifre, spații, „_” și „-”.",
+      "notAllowed": "Acest nume nu respectă regulile comunității Open Brașov. Te rugăm să alegi alt nume."
     }
   }
 }

@@ -65,7 +65,8 @@ const SECTIONS: LegalSection[] = [
         <a href="https://developers.google.com/terms/api-services-user-data-policy">
           Google API Services User Data Policy
         </a>
-        , inclusiv cerințele de utilizare limitată (Limited Use).
+        , inclusiv cerințele de utilizare limitată (Limited Use). Dacă deconectezi contul Google din
+        profil, ștergem poza și numele primite de la Google; numele afișat ales de tine rămâne.
       </p>
     ),
   },

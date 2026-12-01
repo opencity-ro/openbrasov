@@ -5,7 +5,7 @@ import { LogIn, LogOut, User as UserIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { PROFILE_UPDATED_EVENT } from "@/components/profile/display-name-form";
+import { PROFILE_UPDATED_EVENT } from "@/lib/profile/events";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {

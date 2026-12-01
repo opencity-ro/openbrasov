@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { DeleteAccount } from "@/components/profile/delete-account";
 import { DisplayNameForm } from "@/components/profile/display-name-form";
+import { SignInMethods } from "@/components/profile/sign-in-methods";
 import { SiteFooter } from "@/components/site/footer";
 import { SiteHeader } from "@/components/site/header";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -93,6 +94,13 @@ export default async function ProfilePage() {
         <div className="mt-10 flex flex-col gap-5">
           <Panel title={t.profilePage.nameTitle} description={t.profilePage.nameBody}>
             <DisplayNameForm current={profile?.display_name ?? ""} />
+          </Panel>
+
+          <Panel title={t.profilePage.connectionsTitle} description={t.profilePage.connectionsBody}>
+            <SignInMethods
+              email={user.email ?? ""}
+              google={user.identities?.some((identity) => identity.provider === "google") ?? false}
+            />
           </Panel>
 
           <Panel title={t.profilePage.reportsTitle} description={t.profilePage.reportsBody}>
