@@ -1,12 +1,9 @@
+import { SERVICE_AREA as WINDOW } from "@/lib/geo/area";
 import { resolveAddress } from "@/lib/geo/reverse-geocode";
 
-/**
- * Fereastra în care răspundem: zona metropolitană, plus o margine largă pentru
- * munții și satele din jur. Nu e o limită a hărții, ci a acestei rute — fără ea,
- * oricine ar putea folosi serverul nostru ca să geocodeze planeta pe cheltuiala
- * și pe reputația noastră.
- */
-const WINDOW = { south: 45.25, north: 46.03, west: 25.1, east: 26.1 };
+// Fereastra în care răspundem nu e o limită a hărții, ci a acestei rute: fără ea,
+// oricine ar putea folosi serverul nostru ca să geocodeze planeta pe cheltuiala
+// și pe reputația noastră.
 
 /**
  * Memoria adevărată e tabelul din bază: el ține minte pe veci și el garantează o
