@@ -42,8 +42,9 @@ export function ToastIcon({
 }
 
 /**
- * Mesajele scurte ale aplicației. Jos, pe mijloc: acolo nu acoperă nici antetul,
- * nici bara de filtre a hărții, iar pe telefon stau unde ajunge degetul.
+ * Mesajele scurte ale aplicației, toate la fel: jos în dreapta pe ecran lat (nu
+ * acoperă antetul și bara de filtre a hărții), jos pe toată lățimea pe telefon.
+ * Fontul e Outfit, ca restul site-ului (Sonner vine cu fontul sistemului).
  * Cardul urmează restul interfeței: colțuri mari, umbră moale, titlu și text pe
  * două niveluri, iconiță pe disc colorat.
  */
@@ -53,10 +54,10 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       theme={theme as ToasterProps["theme"]}
-      position="bottom-center"
+      position="bottom-right"
       offset={24}
       mobileOffset={{ bottom: 16, left: 12, right: 12 }}
-      className="toaster group"
+      className="toaster group font-sans!"
       icons={{
         success: <ToastIcon icon={CircleCheckIcon} tone="success" />,
         info: <ToastIcon icon={InfoIcon} />,
@@ -74,7 +75,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }
       toastOptions={{
         classNames: {
-          toast: "items-start! gap-3! p-4! shadow-lg! font-sans",
+          toast: "items-start! gap-3! p-4! shadow-lg! font-sans!",
           icon: "m-0! size-9! shrink-0",
           content: "min-w-0 gap-0.5! pt-1.5",
           title: "text-[0.9375rem]! leading-snug! font-semibold!",
