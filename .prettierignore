@@ -6,3 +6,6 @@ playwright-report
 test-results
 CHANGELOG.md
 LICENSE
+
+# Indexul de căutare, generat de `pnpm search:index`
+public/search/
