@@ -14,7 +14,8 @@
  * Rulează când vrem date proaspete; rezultatul se versionează.
  */
 
-import { mkdir, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 /** Serverele publice Overpass; dacă primul e ocupat, încercăm următorul. */
@@ -29,10 +30,12 @@ const OUT_DIR = join(process.cwd(), "public", "search");
 /**
  * Două fișiere: străzile și locurile (mici, se încarcă de cum deschizi căutarea)
  * și adresele cu număr (mari, se încarcă abia când scrii o cifră).
+ *
+ * Numele fiecăruia poartă amprenta conținutului: fișierele se țin în cache un an,
+ * deci orice schimbare trebuie să ajungă sub alt nume, altfel browserul rămâne pe
+ * varianta veche. Numele noi se scriu în `src/lib/search/files.generated.ts`.
  */
-const VERSION = 2;
-const PLACES_FILE = `brasov-v${VERSION}-places.json`;
-const ADDRESSES_FILE = `brasov-v${VERSION}-addresses.json`;
+const MANIFEST = join(process.cwd(), "src", "lib", "search", "files.generated.ts");
 
 /** Două bucăți cu același nume, mai departe de atât, sunt străzi diferite (Brașov / Săcele). */
 const SAME_STREET_KM = 1.5;
@@ -303,17 +306,34 @@ async function main() {
   places.forEach((entry) => add(KIND.place, entry));
   addresses.forEach((entry) => add(KIND.address, entry));
 
+  // Fișierele vechi pleacă: altfel s-ar aduna câte unul la fiecare regenerare.
   await mkdir(OUT_DIR, { recursive: true });
-  const write = (file, list) =>
-    writeFile(join(OUT_DIR, file), JSON.stringify({ localities: localityNames, entries: list }));
+  for (const file of await readdir(OUT_DIR)) await rm(join(OUT_DIR, file));
+
+  const write = async (part, list) => {
+    const body = JSON.stringify({ localities: localityNames, entries: list });
+    const hash = createHash("sha256").update(body).digest("hex").slice(0, 10);
+    const file = `brasov-${part}-${hash}.json`;
+    await writeFile(join(OUT_DIR, file), body);
+    return `/search/${file}`;
+  };
   const isAddress = (entry) => entry[0] === KIND.address;
-  await write(
-    PLACES_FILE,
-    entries.filter((entry) => !isAddress(entry)),
+  const files = {
+    places: await write(
+      "places",
+      entries.filter((entry) => !isAddress(entry)),
+    ),
+    addresses: await write("addresses", entries.filter(isAddress)),
+  };
+
+  await writeFile(
+    MANIFEST,
+    `// Generat de \`pnpm search:index\`; nu se editează de mână.
+export const SEARCH_FILES = ${JSON.stringify(files, null, 2)} as const;
+`,
   );
-  await write(ADDRESSES_FILE, entries.filter(isAddress));
   console.log(
-    `${streetEntries.length} străzi, ${places.length} locuri, ${addresses.length} adrese → public/search/${PLACES_FILE}, ${ADDRESSES_FILE}`,
+    `${streetEntries.length} străzi, ${places.length} locuri, ${addresses.length} adrese → ${files.places}, ${files.addresses}`,
   );
 }
 

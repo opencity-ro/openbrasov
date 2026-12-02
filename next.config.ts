@@ -56,7 +56,7 @@ const nextConfig: NextConfig = {
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
       {
-        // Indexul de căutare poartă versiunea în nume (`brasov-v1-…`): date noi, nume nou.
+        // Indexul de căutare poartă amprenta conținutului în nume: date noi, nume nou.
         source: "/search/:path*",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },

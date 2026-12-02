@@ -1,5 +1,7 @@
 import MiniSearch from "minisearch";
 
+import { SEARCH_FILES } from "./files.generated";
+
 /**
  * Căutarea locurilor din zona Brașovului: străzi, locuri cu nume, adrese.
  *
@@ -29,10 +31,8 @@ type Near = { latitude: number; longitude: number };
 type IndexedPlace = PlaceResult & { type: string | null };
 
 const KINDS: PlaceKind[] = ["street", "address", "place"];
-const FILES = {
-  places: "/search/brasov-v2-places.json",
-  addresses: "/search/brasov-v2-addresses.json",
-} as const;
+/** Numele fișierelor poartă amprenta conținutului; le scrie scriptul care le generează. */
+const FILES = SEARCH_FILES;
 
 /** Cuvinte care nu ajută la găsit: felul străzii și „nr.". */
 const NOISE = new Set([
