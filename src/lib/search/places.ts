@@ -77,7 +77,7 @@ function createIndex(file: RawFile, prefix: string) {
     // Locurile se găsesc și după adresa lor: „lidl grivitei" duce la Lidl-ul de pe Griviței.
     // `squeeze`: numele lipit, fără spații și semne, ca „mc donalds" să găsească „McDonald's".
     fields: ["label", "address", "squeeze", "type"],
-    storeFields: ["kind", "label", "address", "locality", "latitude", "longitude"],
+    storeFields: ["kind", "label", "address", "type", "locality", "latitude", "longitude"],
     extractField: (document, field) =>
       field === "squeeze"
         ? plain(String(document.label)).replace(/[^a-z0-9]/g, "")
@@ -297,7 +297,10 @@ export async function searchPlaces(query: string, near?: Near | null): Promise<P
           if (anchors.some((anchor) => anchor.id === result.id)) continue;
           const km = Math.min(...anchors.map((anchor) => kmBetween(anchor, result)));
           if (km > CONTEXT_KM) continue;
-          const score = ((hit.score as number) / best) ** 2 * nearness(km) * order;
+          const quality = ((hit.score as number) / best) ** 2;
+          // O potrivire mult mai slabă decât cea mai bună e doar zgomot („Garanti" pentru „gara").
+          if (quality < 0.3) continue;
+          const score = quality * nearness(km) * order;
           const previous = anchored.get(result.id);
           if (!previous || previous.score < score)
             anchored.set(result.id, { ...result, score, what: [...what], forward: order > 1 });
@@ -310,7 +313,11 @@ export async function searchPlaces(query: string, near?: Near | null): Promise<P
   // gara însăși), cele de lângă reper trec în față; altfel vin după el.
   const contextual = [...anchored.values()].sort((a, b) => b.score - a.score);
   const top = primary[0];
-  const topWords = top ? plain(`${top.label} ${top.address ?? ""}`).split(/[^a-z0-9]+/) : [];
+  // Felul locului contează și el: „gara bartolomeu" e împlinit de gara numită „Bartolomeu".
+  const topType = top ? String(hits.find((hit) => String(hit.id) === top.id)?.type ?? "") : "";
+  const topWords = top
+    ? plain(`${top.label} ${top.address ?? ""} ${topType}`).split(/[^a-z0-9]+/)
+    : [];
   // Fiecare rezultat din context își verifică propriul „ce": dacă primul rezultat
   // obișnuit nu-l conține, rezultatul din context trece înaintea lui.
   const lacks = (what: string[]) =>

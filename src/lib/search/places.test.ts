@@ -66,7 +66,7 @@ describe("searchPlaces în context", () => {
   it("„omv gara” găsește benzinăria de lângă gară", async () => {
     const [first] = await searchPlaces("omv gara", CENTRE);
     expect(first?.label).toBe("OMV");
-    const gara = (await searchPlaces("gara", CENTRE))[0]!;
+    const gara = (await searchPlaces("gara brasov", CENTRE))[0]!;
     const distance = Math.hypot(
       (first!.latitude - gara.latitude) * 110.57,
       (first!.longitude - gara.longitude) * 78,
@@ -78,6 +78,10 @@ describe("searchPlaces în context", () => {
     const [omw] = await searchPlaces("omw gara", CENTRE);
     const [omv] = await searchPlaces("omv gara", CENTRE);
     expect(omw?.id).toBe(omv?.id);
+  });
+
+  it("„gara bartolomeu” dă gara, chiar dacă în hartă se numește doar „Bartolomeu”", async () => {
+    expect((await searchPlaces("gara bartolomeu", CENTRE))[0]?.label).toBe("Gara Bartolomeu");
   });
 
   it("„mcdonalds coresi” dă McDonald's de la Coresi", async () => {

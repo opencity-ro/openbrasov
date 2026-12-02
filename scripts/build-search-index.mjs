@@ -103,6 +103,10 @@ const TYPES = {
     stadium: "stadion",
     swimming_pool: "piscină",
   },
+  railway: {
+    station: "gară",
+    halt: "haltă gară",
+  },
   place: {
     suburb: "cartier",
     neighbourhood: "cartier",
@@ -149,6 +153,7 @@ const query = `[out:json][timeout:180];
   nwr["name"]["office"](${BBOX});
   nwr["name"]["healthcare"](${BBOX});
   node["name"]["place"~"^(suburb|neighbourhood|quarter|locality)$"](${BBOX});
+  nwr["name"]["railway"~"^(station|halt)$"](${BBOX});
 );
 out center tags;`;
 
@@ -214,7 +219,13 @@ async function main() {
         tags["addr:street"] && tags["addr:housenumber"]
           ? `${tags["addr:street"]}, nr. ${tags["addr:housenumber"]}`
           : null;
-      places.push({ label: tags.name, at, address: own, type: typeOf(tags) });
+      // O gară poartă în OSM doar numele localității („Bartolomeu"); o scriem cum o spune lumea.
+      const station = tags.railway === "station" || tags.railway === "halt";
+      const label =
+        station && !/(gar|halt)/i.test(tags.name)
+          ? `${tags.railway === "halt" ? "Halta" : "Gara"} ${tags.name}`
+          : tags.name;
+      places.push({ label, at, address: own, type: typeOf(tags) });
     }
   }
 
