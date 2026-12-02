@@ -315,6 +315,11 @@
     "photosCamera": "Fă o poză",
     "photosGallery": "Adaugă din galerie",
     "photosPrivacyTitle": "Pozele tale sunt protejate",
-    "photosPrivacyBody": "Le optimizăm automat la o rezoluție potrivită pentru instituții și eliminăm datele sensibile din ele, precum locația, data și modelul telefonului, înainte de încărcare."
+    "photosPrivacyBody": "Le optimizăm automat la o rezoluție potrivită pentru instituții și eliminăm datele sensibile din ele, precum locația, data și modelul telefonului, înainte de încărcare.",
+    "searchPlaceholder": "Caută strada, adresa sau locul",
+    "searchLabel": "Caută locul pe hartă",
+    "searching": "Se caută…",
+    "searchEmpty": "Nu am găsit nimic. Încearcă alt nume sau mută harta.",
+    "photoSlot": "Poza {n}"
   }
 }

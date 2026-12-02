@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, ImageIcon, ImagePlus, Loader2, ShieldCheck, X } from "lucide-react";
+import { Camera, ImagePlus, Loader2, ShieldCheck, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -117,12 +117,21 @@ export function PhotosStep({
         ))}
 
         {Array.from({ length: Math.max(0, free) }, (_, index) => (
-          <li
-            key={`empty-${index}`}
-            aria-hidden="true"
-            className="border-border text-muted-foreground/50 grid aspect-square place-items-center rounded-2xl border-2 border-dashed"
-          >
-            <ImageIcon className="size-7" />
+          <li key={`empty-${index}`} className="aspect-square">
+            {/* Locul gol deschide galeria: e cea mai mare țintă de pe ecran. */}
+            <button
+              type="button"
+              tabIndex={-1}
+              onClick={() => galleryRef.current?.click()}
+              className="border-border bg-muted/30 hover:border-primary/60 hover:bg-primary/5 group flex size-full flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed transition-colors"
+            >
+              <span className="bg-primary/10 text-primary grid size-12 place-items-center rounded-full transition-transform group-hover:scale-105">
+                <ImagePlus className="size-6" aria-hidden="true" />
+              </span>
+              <span className="text-muted-foreground text-sm font-medium">
+                {t.report.photoSlot.replace("{n}", String(photos.length + preparing + index + 1))}
+              </span>
+            </button>
           </li>
         ))}
       </ul>

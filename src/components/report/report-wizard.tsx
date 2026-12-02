@@ -3,21 +3,24 @@
 import { ArrowLeft, ArrowRight, MapPin } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { useReportAddress } from "@/components/map/use-report-address";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { inServiceArea } from "@/lib/geo/area";
 import { t } from "@/lib/messages";
 import { saveConsent, useConsent } from "@/lib/report/consent";
-import type { GeoPoint, PreparedPhoto } from "@/lib/report/photo";
+import {
+  loadDraft,
+  REPORT_STEPS as STEPS,
+  saveDraft,
+  type ReportPlace,
+  type ReportStep as Step,
+} from "@/lib/report/draft";
+import type { PreparedPhoto } from "@/lib/report/photo";
 import { cn } from "@/lib/utils";
 
 import { ConsentStep } from "./consent-step";
 import { PhotosStep } from "./photos-step";
-import { PlaceStep } from "./place-step";
-
-const STEPS = ["photos", "place", "review"] as const;
-type Step = (typeof STEPS)[number];
+import { PlaceLabel, PlaceStep } from "./place-step";
 
 /** Unde ești în sesizare: numărul pasului și câte o bară pentru fiecare. */
 function Progress({ step }: { step: Step }) {
@@ -53,25 +56,39 @@ function Actions({ children }: { children: React.ReactNode }) {
   );
 }
 
-function ReviewPlace({ place }: { place: GeoPoint }) {
-  const address = useReportAddress(place.latitude, place.longitude);
-  if (address.status === "loading") return <Skeleton className="h-5 w-56" />;
-  return (
-    <p className="font-medium">
-      {address.status === "ready" ? address.label : t.map.addressUnavailable}
-    </p>
-  );
-}
-
 /**
  * Sesizarea nouă, pas cu pas: acordul (o singură dată), pozele, locul, apoi
  * verificarea. Totul stă deocamdată în pagină: nimic nu pleacă de pe telefon.
+ * Sesizarea în lucru se ține minte în filă, deci un refresh te lasă pe același pas.
  */
 export function ReportWizard() {
   const consent = useConsent();
   const [step, setStep] = useState<Step>("photos");
   const [photos, setPhotos] = useState<PreparedPhoto[]>([]);
-  const [place, setPlace] = useState<GeoPoint | null>(null);
+  const [place, setPlace] = useState<ReportPlace | null>(null);
+  const [restored, setRestored] = useState(false);
+
+  // La deschidere: sesizarea lăsată în filă, dacă există.
+  useEffect(() => {
+    let current = true;
+    void loadDraft().then((draft) => {
+      if (!current) return;
+      if (draft) {
+        setStep(draft.step);
+        setPhotos(draft.photos);
+        setPlace(draft.place);
+      }
+      setRestored(true);
+    });
+    return () => {
+      current = false;
+    };
+  }, []);
+
+  // După fiecare schimbare, sesizarea se ține minte din nou.
+  useEffect(() => {
+    if (restored) void saveDraft({ step, photos, place });
+  }, [restored, step, photos, place]);
 
   // Pozele locale se eliberează când pleci din pagină.
   const current = useRef(photos);
@@ -92,7 +109,7 @@ export function ReportWizard() {
   const photoPlace =
     photos.map((photo) => photo.location).find((point) => point && inServiceArea(point)) ?? null;
 
-  if (consent === null) {
+  if (consent === null || !restored) {
     return (
       <div className="flex flex-col gap-4" aria-hidden="true">
         <Skeleton className="h-9 w-3/4" />
@@ -130,8 +147,8 @@ export function ReportWizard() {
           place={place}
           photoPlace={photoPlace}
           onBack={() => setStep("photos")}
-          onConfirm={(point) => {
-            setPlace(point);
+          onConfirm={(chosen) => {
+            setPlace(chosen);
             setStep("review");
           }}
         />
@@ -160,9 +177,9 @@ export function ReportWizard() {
 
             <section className="flex flex-col gap-3">
               <h2 className="text-muted-foreground text-sm font-medium">{t.report.reviewPlace}</h2>
-              <div className="border-border bg-card flex items-center gap-2 rounded-2xl border p-4">
-                <MapPin className="text-primary size-5 shrink-0" aria-hidden="true" />
-                <ReviewPlace place={place} />
+              <div className="border-border bg-card flex items-start gap-2 rounded-2xl border p-4">
+                <MapPin className="text-primary mt-0.5 size-5 shrink-0" aria-hidden="true" />
+                <PlaceLabel place={place} />
               </div>
             </section>
           </div>
