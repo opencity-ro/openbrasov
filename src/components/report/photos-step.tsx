@@ -1,9 +1,10 @@
 "use client";
 
-import { ImagePlus, Loader2, X } from "lucide-react";
+import { Camera, ImageIcon, ImagePlus, Loader2, ShieldCheck, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { Button } from "@/components/ui/button";
 import { t } from "@/lib/messages";
 import { MAX_PHOTOS, PhotoError, preparePhoto, type PreparedPhoto } from "@/lib/report/photo";
 
@@ -14,10 +15,10 @@ const ERRORS = {
 } as const;
 
 /**
- * Pozele sesizării: trei locuri, fiecare cu poza lui sau cu butonul de adăugat.
- * Un singur câmp de fișiere deschide pe telefon și camera, și galeria. Pozele se
- * pregătesc pe loc (micșorate, fără date ascunse); cât lucrează, locul lor
- * arată un indicator.
+ * Pozele sesizării: două locuri, cu poza lor sau goale, iar dedesubt cele două
+ * feluri de a adăuga: camera, deschisă direct (doar pe telefon), și galeria.
+ * Pozele se pregătesc pe loc (optimizate, fără date sensibile); cât lucrează,
+ * locul lor arată un indicator.
  */
 export function PhotosStep({
   photos,
@@ -28,7 +29,8 @@ export function PhotosStep({
   onAdd: (photo: PreparedPhoto) => void;
   onRemove: (photo: PreparedPhoto) => void;
 }) {
-  const inputRef = useRef<HTMLInputElement>(null);
+  const galleryRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
   const [preparing, setPreparing] = useState(0);
 
   const free = MAX_PHOTOS - photos.length - preparing;
@@ -58,22 +60,30 @@ export function PhotosStep({
         <p className="text-muted-foreground leading-relaxed">{t.report.photosHint}</p>
       </div>
 
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/*"
-        multiple
-        className="sr-only"
-        tabIndex={-1}
-        aria-hidden="true"
-        onChange={(event) => {
-          void add(event.target.files);
-          // Aceeași poză aleasă din nou trebuie să declanșeze din nou schimbarea.
-          event.target.value = "";
-        }}
-      />
+      {/* Două câmpuri ascunse: unul deschide galeria, celălalt direct camera din spate. */}
+      {[
+        { ref: galleryRef, capture: undefined, multiple: true },
+        { ref: cameraRef, capture: "environment" as const, multiple: false },
+      ].map(({ ref, capture, multiple }) => (
+        <input
+          key={capture ?? "gallery"}
+          ref={ref}
+          type="file"
+          accept="image/*"
+          capture={capture}
+          multiple={multiple}
+          className="sr-only"
+          tabIndex={-1}
+          aria-hidden="true"
+          onChange={(event) => {
+            void add(event.target.files);
+            // Aceeași poză aleasă din nou trebuie să declanșeze din nou schimbarea.
+            event.target.value = "";
+          }}
+        />
+      ))}
 
-      <ul className="grid grid-cols-3 gap-3">
+      <ul className="grid grid-cols-2 gap-3">
         {photos.map((photo, index) => (
           <li key={photo.id} className="relative aspect-square">
             {/* eslint-disable-next-line @next/next/no-img-element -- adresă locală, fără optimizare */}
@@ -106,19 +116,52 @@ export function PhotosStep({
           </li>
         ))}
 
-        {free > 0 && (
-          <li className="aspect-square">
-            <button
-              type="button"
-              onClick={() => inputRef.current?.click()}
-              className="border-border text-muted-foreground hover:border-primary hover:text-primary focus-visible:ring-ring/50 flex size-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed text-sm font-medium transition-colors outline-none focus-visible:ring-3"
-            >
-              <ImagePlus className="size-6" aria-hidden="true" />
-              {photos.length === 0 ? t.report.photosAdd : t.report.photosAddMore}
-            </button>
+        {Array.from({ length: Math.max(0, free) }, (_, index) => (
+          <li
+            key={`empty-${index}`}
+            aria-hidden="true"
+            className="border-border text-muted-foreground/50 grid aspect-square place-items-center rounded-2xl border-2 border-dashed"
+          >
+            <ImageIcon className="size-7" />
           </li>
-        )}
+        ))}
       </ul>
+
+      {free > 0 && (
+        <div className="flex gap-2">
+          {/* Camera directă are rost doar pe telefon; pe calculator rămâne galeria. */}
+          <Button
+            type="button"
+            variant="outline"
+            size="xl"
+            className="hidden flex-1 text-sm pointer-coarse:inline-flex"
+            onClick={() => cameraRef.current?.click()}
+          >
+            <Camera aria-hidden="true" />
+            {t.report.photosCamera}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="xl"
+            className="flex-1 text-sm"
+            onClick={() => galleryRef.current?.click()}
+          >
+            <ImagePlus aria-hidden="true" />
+            {t.report.photosGallery}
+          </Button>
+        </div>
+      )}
+
+      <div className="bg-muted/50 flex gap-3 rounded-2xl p-4">
+        <ShieldCheck className="text-primary mt-0.5 size-5 shrink-0" aria-hidden="true" />
+        <div className="flex flex-col gap-1">
+          <p className="text-sm font-semibold">{t.report.photosPrivacyTitle}</p>
+          <p className="text-muted-foreground text-sm leading-relaxed">
+            {t.report.photosPrivacyBody}
+          </p>
+        </div>
+      </div>
     </div>
   );
 }

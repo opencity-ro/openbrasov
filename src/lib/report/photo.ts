@@ -8,7 +8,7 @@
  * din poză îl citim înainte, doar ca propunere pentru hartă; nu pleacă nicăieri.
  */
 
-export const MAX_PHOTOS = 3;
+export const MAX_PHOTOS = 2;
 
 /** Latura lungă a pozei trimise, în pixeli. */
 export const PHOTO_MAX_SIDE = 1600;

@@ -294,14 +294,12 @@
     "consentAccept": "Sunt de acord, continuă",
     "consentDelete": "Poți cere oricând ștergerea datelor, din profil sau la adresa de contact.",
     "photosTitle": "Fotografiază problema",
-    "photosHint": "Până la 3 poze. Se micșorează pe telefon și pierd datele ascunse, ca locul și modelul telefonului, înainte să plece.",
-    "photosAdd": "Adaugă o poză",
-    "photosAddMore": "Mai adaugă",
+    "photosHint": "Adaugă până la 2 poze clare, în care problema se vede bine.",
     "photosPreparing": "Se pregătește poza…",
     "photosRemove": "Șterge poza {n}",
     "photosAlt": "Poza {n}",
     "photosNeeded": "Adaugă cel puțin o poză.",
-    "photosLimit": "Poți adăuga cel mult 3 poze.",
+    "photosLimit": "Poți adăuga cel mult 2 poze.",
     "photoNotImage": "Fișierul ales nu este o poză.",
     "photoTooLarge": "Poza e prea mare. Alege una de cel mult 40 MB.",
     "photoUnreadable": "Poza nu a putut fi deschisă. Încearcă una în format JPEG sau PNG.",
@@ -313,6 +311,10 @@
     "placePin": "Locul sesizării",
     "reviewTitle": "Verifică sesizarea",
     "reviewPhotos": "Poze",
-    "reviewPlace": "Locul"
+    "reviewPlace": "Locul",
+    "photosCamera": "Fă o poză",
+    "photosGallery": "Adaugă din galerie",
+    "photosPrivacyTitle": "Pozele tale sunt protejate",
+    "photosPrivacyBody": "Le optimizăm automat la o rezoluție potrivită pentru instituții și eliminăm datele sensibile din ele, precum locația, data și modelul telefonului, înainte de încărcare."
   }
 }

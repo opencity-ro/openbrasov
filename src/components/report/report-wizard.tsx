@@ -144,7 +144,7 @@ export function ReportWizard() {
 
             <section className="flex flex-col gap-3">
               <h2 className="text-muted-foreground text-sm font-medium">{t.report.reviewPhotos}</h2>
-              <ul className="grid grid-cols-3 gap-3">
+              <ul className="grid grid-cols-2 gap-3">
                 {photos.map((photo, index) => (
                   <li key={photo.id} className="aspect-square">
                     {/* eslint-disable-next-line @next/next/no-img-element -- adresă locală, fără optimizare */}
