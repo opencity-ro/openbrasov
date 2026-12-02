@@ -9,36 +9,55 @@ import { searchPlaces } from "./places";
 beforeAll(() => {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (url: string) => {
-      const body = readFileSync(join(process.cwd(), "public", url), "utf8");
-      return new Response(body);
-    }),
+    vi.fn(
+      async (url: string) => new Response(readFileSync(join(process.cwd(), "public", url), "utf8")),
+    ),
   );
 });
 afterAll(() => vi.unstubAllGlobals());
 
-const labels = async (query: string) => (await searchPlaces(query)).map((hit) => hit.label);
+const CENTRE = { latitude: 45.6427, longitude: 25.5887 };
+const TRACTORUL = { latitude: 45.6646, longitude: 25.6127 };
+
+const labels = async (query: string, near = CENTRE) =>
+  (await searchPlaces(query, near)).map((hit) => hit.label);
 
 describe("searchPlaces", () => {
-  it("găsește strada fără diacritice și fără „strada”", async () => {
+  it("găsește strada fără diacritice, fără „strada” și cu o greșeală", async () => {
     expect(await labels("muresenilor")).toContain("Strada Mureșenilor");
-  });
-
-  it("iartă o greșeală de tipar", async () => {
     expect(await labels("muresenlor")).toContain("Strada Mureșenilor");
-  });
-
-  it("găsește după începutul cuvântului, cât încă scrii", async () => {
     expect(await labels("str. mures")).toContain("Strada Mureșenilor");
   });
 
   it("cu număr, propune adresa exactă întâi", async () => {
-    const [first] = await searchPlaces("muresenilor 4");
+    const [first] = await searchPlaces("bd 15 noiembrie 50", CENTRE);
     expect(first?.kind).toBe("address");
-    expect(first?.label).toMatch(/Mureșenilor, nr\. 4/);
+    expect(first?.label).toBe("Bulevardul 15 Noiembrie, nr. 50");
+  });
+
+  it("găsește magazine și locuri după nume, cu adresa lor", async () => {
+    const [coresi] = await searchPlaces("coresi", TRACTORUL);
+    expect(coresi?.label).toMatch(/Coresi/);
+    expect(await labels("mc donalds")).toContain("McDonald's");
+    expect(await labels("omw")).toContain("OMV");
+    expect(await labels("primaria")).toContain("Primăria Municipiului Brașov");
+  });
+
+  it("dintre mai multe magazine cu același nume, cel apropiat vine primul", async () => {
+    const near = await searchPlaces("lidl", TRACTORUL);
+    const far = await searchPlaces("lidl", CENTRE);
+    expect(near.length).toBeGreaterThan(2);
+    expect(near[0]?.id).not.toBe(far[0]?.id);
+  });
+
+  it("un fel de loc („farmacie”) dă locurile de acel fel din apropiere", async () => {
+    const pharmacies = await searchPlaces("farmacie", CENTRE);
+    expect(pharmacies.length).toBeGreaterThan(3);
+    expect(pharmacies.map((hit) => hit.label)).toContain("Catena");
+    expect(await labels("parc")).not.toContain("Parcare cu plată");
   });
 
   it("nu caută la o singură literă", async () => {
-    expect(await searchPlaces("m")).toEqual([]);
+    expect(await searchPlaces("m", CENTRE)).toEqual([]);
   });
 });

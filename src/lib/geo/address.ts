@@ -39,6 +39,11 @@ export type ReversePlace = {
   /** Numele locului găsit, când are unul: un parc, o cabană, un lac. */
   name?: string | null;
   address?: AddressParts | null;
+  /**
+   * Strada e aproape, dar punctul nu e chiar pe ea: în parcul de lângă
+   * bulevard, în spatele unui bloc. Atunci scriem „Lângă …", nu strada goală.
+   */
+  near?: boolean;
 };
 
 /**
@@ -94,15 +99,20 @@ const firstOf = (parts: AddressParts, keys: readonly string[]): string | undefin
   return undefined;
 };
 
+/** Primele patru semne ale codului, comune întregii zone a Brașovului. */
+const HOME_PREFIX = plusCodes.encode(45.6427, 25.5887).slice(0, 4);
+
 /**
- * Codul locului, pentru punctele despre care harta nu are nimic de spus: un
- * luminiș, un drum forestier, mijlocul unui câmp.
+ * Codul locului (plus code), pentru punctele despre care harta nu are nimic de
+ * spus: un luminiș, un drum forestier, mijlocul unui câmp.
  *
- * Codul e întreg, nu scurtat. Unul scurtat n-are înțeles fără numele localității
- * de lângă el, iar exact acolo unde ne trebuie codul nu există nicio localitate.
+ * Scurt, ca în hărțile obișnuite („MJC7+V2"): primele patru semne sunt aceleași
+ * pentru toată zona, deci se lasă deoparte. Un cod scurt se citește împreună cu
+ * orașul („MJC7+V2 Brașov"); departe de zonă, rămâne întreg.
  */
 export function plusCode(latitude: number, longitude: number): string {
-  return plusCodes.encode(latitude, longitude);
+  const code = plusCodes.encode(latitude, longitude);
+  return code.startsWith(HOME_PREFIX) ? code.slice(HOME_PREFIX.length) : code;
 }
 
 /**
@@ -130,7 +140,7 @@ export function formatAddress(
   const street = clean(parts.road) ?? clean(parts.pedestrian) ?? clean(parts.footway);
   if (street) {
     const number = clean(parts.house_number);
-    const head = number ? `${street}, nr. ${number}` : street;
+    const head = number ? `${street}, nr. ${number}` : place?.near ? `Lângă ${street}` : street;
     return { label: area ? `${head}, ${area}` : head, kind: "street" };
   }
 
@@ -140,7 +150,8 @@ export function formatAddress(
   }
 
   // Codul locului nu spune nimic omului care se uită la el, dar cartierul da.
-  // Împreună, măcar știi în ce parte a orașului cauți.
+  // Împreună, măcar știi în ce parte a orașului cauți. Fără cartier, orașul ține
+  // locul lui: un cod scurt are nevoie de un loc de referință ca să fie găsit.
   const code = plusCode(latitude, longitude);
-  return { label: area ? `${code}, ${area}` : code, kind: "code" };
+  return { label: area ? `${code}, ${area}` : `${code} ${HOME_CITY}`, kind: "code" };
 }

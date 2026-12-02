@@ -1,7 +1,7 @@
 "use client";
 
 import { Building2, Loader2, MapPin, Route } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   Command,
@@ -20,16 +20,29 @@ const ICONS = { street: Route, address: Building2, place: MapPin } as const;
  * la fiecare literă (căutarea e locală), iar alegerea mută harta acolo; locul
  * exact se fixează apoi cu pinul.
  */
-export function PlaceSearch({ onPick }: { onPick: (result: PlaceResult) => void }) {
+export function PlaceSearch({
+  near,
+  onPick,
+}: {
+  /** Centrul hărții: dintre locurile cu același nume, cele de aici vin primele. */
+  near: { latitude: number; longitude: number } | null;
+  onPick: (result: PlaceResult) => void;
+}) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [found, setFound] = useState<{ query: string; results: PlaceResult[] } | null>(null);
 
   useEffect(() => preloadPlaces(), []);
 
+  // Centrul hărții se citește la fiecare căutare, dar mutarea hărții nu caută din nou.
+  const nearRef = useRef(near);
+  useEffect(() => {
+    nearRef.current = near;
+  }, [near]);
+
   useEffect(() => {
     let current = true;
-    void searchPlaces(query)
+    void searchPlaces(query, nearRef.current)
       .then((results) => current && setFound({ query, results }))
       .catch(() => current && setFound({ query, results: [] }));
     return () => {
@@ -80,9 +93,9 @@ export function PlaceSearch({ onPick }: { onPick: (result: PlaceResult) => void 
                 <Icon className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{result.label}</span>
-                  {result.locality && (
+                  {(result.address || result.locality) && (
                     <span className="text-muted-foreground block truncate text-xs">
-                      {result.locality}
+                      {[result.address, result.locality].filter(Boolean).join(", ")}
                     </span>
                   )}
                 </span>

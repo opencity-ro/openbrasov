@@ -84,7 +84,7 @@ describe("adresa scrisă din locul de pe hartă", () => {
   it("cade pe codul locului când harta nu are nimic de spus", () => {
     const result = formatAddress({ address: {} }, CENTER.lat, CENTER.lng);
     expect(result.kind).toBe("code");
-    expect(result.label).toBe(plusCode(CENTER.lat, CENTER.lng));
+    expect(result.label).toBe(`${plusCode(CENTER.lat, CENTER.lng)} Brașov`);
   });
 
   it("nu cade pe cod dacă serviciul n-a răspuns deloc", () => {
@@ -105,7 +105,8 @@ describe("adresa scrisă din locul de pe hartă", () => {
 describe("codul locului", () => {
   it("dă un cod întreg, nu unul scurtat", () => {
     const code = plusCode(CENTER.lat, CENTER.lng);
-    expect(code).toMatch(/^[23456789CFGHJMPQRVWX]{8}\+[23456789CFGHJMPQRVWX]{2,}$/);
+    // Scurt, ca în hărțile obișnuite: primele patru semne sunt ale întregii zone.
+    expect(code).toMatch(/^[23456789CFGHJMPQRVWX]{4}\+[23456789CFGHJMPQRVWX]{2,}$/);
   });
 
   it("dă coduri diferite pentru locuri diferite", () => {
@@ -223,6 +224,18 @@ describe("codul locului, cu cartierul lângă el", () => {
   });
 
   it("rămâne doar codul când nu știm nici atât", () => {
-    expect(formatAddress({ address: {} }, 45.6289, 25.6152).label).toBe(plusCode(45.6289, 25.6152));
+    expect(formatAddress({ address: {} }, 45.6289, 25.6152).label).toBe(
+      `${plusCode(45.6289, 25.6152)} Brașov`,
+    );
+  });
+
+  it("spune „Lângă” când punctul nu e chiar pe stradă", () => {
+    expect(
+      formatAddress(
+        { address: { road: "Bulevardul Mihail Kogălniceanu", suburb: "Centrul Nou" }, near: true },
+        CENTER.lat,
+        CENTER.lng,
+      ).label,
+    ).toBe("Lângă Bulevardul Mihail Kogălniceanu, Centrul Nou");
   });
 });

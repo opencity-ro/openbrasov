@@ -30,7 +30,7 @@ const OUT_DIR = join(process.cwd(), "public", "search");
  * Două fișiere: străzile și locurile (mici, se încarcă de cum deschizi căutarea)
  * și adresele cu număr (mari, se încarcă abia când scrii o cifră).
  */
-const VERSION = 1;
+const VERSION = 2;
 const PLACES_FILE = `brasov-v${VERSION}-places.json`;
 const ADDRESSES_FILE = `brasov-v${VERSION}-addresses.json`;
 
@@ -40,6 +40,95 @@ const SAME_STREET_KM = 1.5;
 const LOCALITY_KM = 2;
 
 const KIND = { street: 0, address: 1, place: 2 };
+
+/**
+ * Felul locului, în cuvintele cu care îl caută oricine: „farmacie" găsește toate
+ * farmaciile, oricum s-ar numi ele (Catena, Dona, Help Net).
+ */
+const TYPES = {
+  amenity: {
+    pharmacy: "farmacie",
+    fuel: "benzinărie",
+    bank: "bancă",
+    atm: "bancomat",
+    hospital: "spital",
+    clinic: "clinică",
+    doctors: "cabinet medical",
+    dentist: "dentist stomatolog",
+    veterinary: "veterinar",
+    school: "școală",
+    kindergarten: "grădiniță",
+    university: "universitate",
+    college: "colegiu liceu",
+    restaurant: "restaurant",
+    cafe: "cafenea",
+    fast_food: "fast food",
+    bar: "bar",
+    pub: "pub",
+    parking: "parcare",
+    post_office: "poștă",
+    police: "poliție",
+    townhall: "primărie",
+    place_of_worship: "biserică",
+    library: "bibliotecă",
+    cinema: "cinema",
+    theatre: "teatru",
+    marketplace: "piață",
+    bus_station: "autogară",
+    fire_station: "pompieri",
+    toilets: "toaletă",
+    charging_station: "încărcare mașini electrice",
+  },
+  shop: {
+    supermarket: "supermarket",
+    convenience: "magazin alimentar",
+    mall: "mall centru comercial",
+    bakery: "brutărie patiserie",
+    hairdresser: "frizerie coafor",
+    florist: "florărie",
+    butcher: "măcelărie",
+    clothes: "haine îmbrăcăminte",
+    electronics: "electronice",
+    doityourself: "bricolaj",
+    hardware: "bricolaj feronerie",
+    optician: "optică",
+    car_repair: "service auto",
+  },
+  leisure: {
+    park: "parc",
+    playground: "loc de joacă",
+    sports_centre: "sală de sport",
+    fitness_centre: "sală fitness",
+    pitch: "teren de sport",
+    stadium: "stadion",
+    swimming_pool: "piscină",
+  },
+  tourism: {
+    hotel: "hotel",
+    museum: "muzeu",
+    attraction: "atracție turistică",
+    viewpoint: "belvedere",
+  },
+};
+
+function typeOf(tags) {
+  for (const [key, values] of Object.entries(TYPES)) {
+    const word = values[tags[key]];
+    if (word) return word;
+  }
+  return null;
+}
+
+const NOT_STREETS = new Set([
+  "platform",
+  "bus_stop",
+  "corridor",
+  "elevator",
+  "proposed",
+  "construction",
+  "rest_area",
+  "services",
+]);
 
 const query = `[out:json][timeout:180];
 (
@@ -51,6 +140,8 @@ const query = `[out:json][timeout:180];
   nwr["name"]["tourism"](${BBOX});
   nwr["name"]["historic"](${BBOX});
   nwr["name"]["natural"="peak"](${BBOX});
+  nwr["name"]["office"](${BBOX});
+  nwr["name"]["healthcare"](${BBOX});
 );
 out center tags;`;
 
@@ -103,12 +194,21 @@ async function main() {
       addresses.push({ label: `${tags["addr:street"]}, nr. ${tags["addr:housenumber"]}`, at });
     }
     if (element.type === "way" && tags.highway && tags.name) {
+      // Peroanele, stațiile și culoarele au nume, dar nu sunt străzi.
+      if (NOT_STREETS.has(tags.highway) || tags.public_transport || tags.railway) continue;
       const list = streets.get(tags.name) ?? [];
       list.push(at);
       streets.set(tags.name, list);
       continue;
     }
-    if (tags.name && !tags.highway) places.push({ label: tags.name, at });
+    if (tags.name && !tags.highway) {
+      // Adresa scrisă pe loc, dacă există; altfel o căutăm mai jos, după cea mai apropiată casă.
+      const own =
+        tags["addr:street"] && tags["addr:housenumber"]
+          ? `${tags["addr:street"]}, nr. ${tags["addr:housenumber"]}`
+          : null;
+      places.push({ label: tags.name, at, address: own, type: typeOf(tags) });
+    }
   }
 
   // Bucățile aceleiași străzi se adună în grupuri: o bucată intră într-un grup
@@ -154,11 +254,31 @@ async function main() {
 
   const seen = new Set();
   const entries = [];
-  const add = (kind, { label, at }) => {
+  // Adresa unui loc fără adresă proprie: cea mai apropiată casă, dacă e chiar lângă.
+  const ADDRESS_NEAR_KM = 0.06;
+  const nearestAddress = (at) => {
+    let best = null;
+    let bestKm = ADDRESS_NEAR_KM;
+    for (const item of addresses) {
+      if (Math.abs(item.at[0] - at[0]) > 0.001 || Math.abs(item.at[1] - at[1]) > 0.0015) continue;
+      const distance = km(at, item.at);
+      if (distance < bestKm) {
+        best = item.label;
+        bestKm = distance;
+      }
+    }
+    return best;
+  };
+
+  const add = (kind, { label, at, address, type }) => {
     const key = `${kind}|${label}|${round(at[0])}|${round(at[1])}`;
     if (seen.has(key)) return;
     seen.add(key);
-    entries.push([kind, label, round(at[0]), round(at[1]), localityOf(at)]);
+    const entry = [kind, label, round(at[0]), round(at[1]), localityOf(at)];
+    if (kind === KIND.place) {
+      entry.push(address ?? nearestAddress(at), type ?? null);
+    }
+    entries.push(entry);
   };
 
   streetEntries.forEach((entry) => add(KIND.street, entry));

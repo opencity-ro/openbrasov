@@ -14,7 +14,7 @@ import { inServiceArea } from "@/lib/geo/area";
 import { t } from "@/lib/messages";
 import type { ReportPlace } from "@/lib/report/draft";
 import type { GeoPoint } from "@/lib/report/photo";
-import type { PlaceResult } from "@/lib/search/places";
+import { nearestAddress, preloadAddresses, type PlaceResult } from "@/lib/search/places";
 
 import { PlaceSearch } from "./place-search";
 
@@ -28,7 +28,8 @@ const PLACE_ZOOM = 17;
 const SPOT_RADIUS_M = 30;
 
 type View = { place: ReportPlace; zoom: number };
-type Target = { point: GeoPoint; zoom: number };
+/** Unde zboară harta. `label`: numele locului ales din căutare (un magazin, o școală). */
+type Target = { point: GeoPoint; zoom: number; label?: string };
 
 /** Șase zecimale: cam zece centimetri. Mai mult n-ajută, doar face cereri diferite. */
 const round = (value: number) => Math.round(value * 1e6) / 1e6;
@@ -41,13 +42,16 @@ const nameOf = (properties: Record<string, unknown> | null | undefined) =>
  * punct de interes (magazin, benzinărie, școală) din câțiva zeci de metri, apoi
  * zona în care stă pinul (un parc, o piață).
  */
+/** Metri pe pixel la zoomul curent, pentru dalele vectoriale de 512 px. */
+function metresPerPixel(map: MapLibreMap): number {
+  const { lat } = map.getCenter();
+  return (40_075_016.686 * Math.cos((lat * Math.PI) / 180)) / (512 * 2 ** map.getZoom());
+}
+
 function spotAt(map: MapLibreMap): string | null {
   const center = map.getCenter();
   const pixel = map.project(center);
-  // Metri pe pixel la zoomul curent, pentru dalele vectoriale de 512 px.
-  const metresPerPixel =
-    (40_075_016.686 * Math.cos((center.lat * Math.PI) / 180)) / (512 * 2 ** map.getZoom());
-  const reach = Math.min(90, Math.max(12, SPOT_RADIUS_M / metresPerPixel));
+  const reach = Math.min(90, Math.max(12, SPOT_RADIUS_M / metresPerPixel(map)));
 
   let best: string | null = null;
   let bestDistance = Infinity;
@@ -89,6 +93,12 @@ function CenterTracker({
 }) {
   const map = useMapInstance();
   const started = useRef(false);
+  // Locul ales din căutare: cât timp pinul stă pe el, îl numim, chiar dacă harta
+  // nu-i desenează eticheta la zoomul ăsta.
+  const picked = useRef<Target | null>(null);
+  useEffect(() => {
+    picked.current = goTo?.label ? goTo : null;
+  }, [goTo]);
 
   useEffect(() => {
     if (!map) return;
@@ -100,7 +110,15 @@ function CenterTracker({
     const report = () => {
       const center = map.getCenter();
       const point = { latitude: round(center.lat), longitude: round(center.lng) };
-      onView({ place: { point, spot: spotAt(map) }, zoom: map.getZoom() });
+      const chosen = picked.current;
+      const onChosen =
+        chosen?.label &&
+        map.project([chosen.point.longitude, chosen.point.latitude]).dist(map.project(center)) <
+          SPOT_RADIUS_M / metresPerPixel(map);
+      onView({
+        place: { point, spot: spotAt(map) ?? (onChosen ? (chosen.label ?? null) : null) },
+        zoom: map.getZoom(),
+      });
     };
     // Prima citire după ce harta s-a desenat, ca locurile cu nume să fie deja acolo.
     if (map.loaded()) report();
@@ -130,12 +148,36 @@ export function PlaceLabel({ place }: { place: ReportPlace }) {
   const { latitude, longitude } = place.point;
   const address = useReportAddress(latitude, longitude);
   const code = plusCode(latitude, longitude);
-  const text = address.status === "ready" ? address.label : t.map.addressUnavailable;
+
+  // Prima adresă vine pe loc, din indexul local (casa de lângă pin); cea de la
+  // server, cu cartierul, o înlocuiește când sosește.
+  const key = `${latitude},${longitude}`;
+  const [guess, setGuess] = useState<{ key: string; label: string | null } | null>(null);
+  useEffect(() => {
+    let current = true;
+    void nearestAddress({ latitude, longitude })
+      .then((label) => current && setGuess({ key, label }))
+      .catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [key, latitude, longitude]);
+
+  const text =
+    address.status === "ready"
+      ? address.label
+      : address.status === "failed"
+        ? t.map.addressUnavailable
+        : guess?.key === key
+          ? guess.label
+          : null;
+  // Când adresa e chiar codul locului, nu-l mai scriem o dată între paranteze.
+  const showCode = !(address.status === "ready" && address.kind === "code");
 
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
       {place.spot && <p className="truncate font-semibold">{place.spot}</p>}
-      {address.status === "loading" ? (
+      {text === null ? (
         <Skeleton className="h-5 w-48" />
       ) : (
         <p
@@ -143,10 +185,13 @@ export function PlaceLabel({ place }: { place: ReportPlace }) {
             place.spot ? "text-muted-foreground text-sm leading-snug" : "leading-snug font-semibold"
           }
         >
-          {text}{" "}
-          <span className="text-muted-foreground font-mono text-xs font-normal whitespace-nowrap">
-            ({code})
-          </span>
+          {text}
+          {showCode && (
+            <span className="text-muted-foreground font-normal whitespace-nowrap tabular-nums">
+              {" "}
+              ({code})
+            </span>
+          )}
         </p>
       )}
     </div>
@@ -171,6 +216,8 @@ export function PlaceStep({
   onConfirm: (place: ReportPlace) => void;
 }) {
   const [start] = useState(() => place?.point ?? photoPlace);
+  // Adresele cu număr se aduc de cum se deschide pasul: din ele vine adresa instant.
+  useEffect(() => preloadAddresses(), []);
   const [goTo, setGoTo] = useState<Target | null>(null);
   const [view, setView] = useState<View | null>(null);
   const onView = useCallback((next: View) => setView(next), []);
@@ -183,6 +230,7 @@ export function PlaceStep({
     setGoTo({
       point: { latitude: result.latitude, longitude: result.longitude },
       zoom: result.kind === "address" ? 18.5 : PLACE_ZOOM,
+      label: result.kind === "place" ? result.label : undefined,
     });
   }, []);
 
@@ -196,7 +244,7 @@ export function PlaceStep({
         </p>
       </div>
 
-      <PlaceSearch onPick={pick} />
+      <PlaceSearch near={view?.place.point ?? null} onPick={pick} />
 
       <div className="border-border relative min-h-[22rem] flex-1 overflow-hidden rounded-2xl border">
         <BrasovMap className="absolute inset-0">

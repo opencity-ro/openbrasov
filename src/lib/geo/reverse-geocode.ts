@@ -53,6 +53,13 @@ const NUMBER_MAX_M = 25;
 const STREET_MAX_M = 60;
 
 /**
+ * Până unde ești „pe" stradă: carosabilul, trotuarul, marginea lui. Mai departe,
+ * fără un număr de casă care să te lege de ea, ești doar lângă ea — în parcul de
+ * alături, în curtea din spate.
+ */
+const ON_STREET_M = 15;
+
+/**
  * Cinci zecimale, adică circa un metru. Sub atât, două atingeri ale aceleiași
  * clădiri ar cere fiecare câte un răspuns nou, deși e vorba de același loc.
  */
@@ -136,7 +143,8 @@ function trim(found: Found | null, latitude: number, longitude: number): Reverse
     return { address: area };
   }
 
-  return { name: found.name, address };
+  const near = measured > ON_STREET_M && !address.house_number;
+  return { name: found.name, address, near };
 }
 
 /**
