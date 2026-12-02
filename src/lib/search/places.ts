@@ -191,6 +191,9 @@ export async function nearestAddress(point: Near, maxMetres = 20): Promise<strin
 /** Câte rezultate arătăm: destule ca să alegi, puține cât să încapă pe telefon. */
 const LIMIT = 7;
 
+/** Cât de departe de locul de referință („gara" din „omv gara") mai căutăm. */
+const CONTEXT_KM = 2.5;
+
 /** Distanța aproximativă în km, destul de bună la scara unui oraș. */
 function kmBetween(a: Near, b: Near): number {
   const x = (b.longitude - a.longitude) * Math.cos((a.latitude * Math.PI) / 180) * 111.32;
@@ -235,8 +238,7 @@ export async function searchPlaces(query: string, near?: Near | null): Promise<P
   // Același loc nu apare de două ori (un magazin trecut și ca punct, și ca clădire),
   // dar două magazine cu același nume, în locuri diferite, apar amândouă.
   const seen = new Set<string>();
-  // A doua căutare, pe numele lipit: prinde „mc donalds", „kauf land", „ma xi".
-  const squeezed = plain(text).replace(/[^a-z0-9]/g, "");
+  // Pe lângă căutarea obișnuită, una pe numele lipit: prinde „mc donalds", „kauf land".
   // „farmacie", „benzinarie", „supermarket": omul caută un fel de loc, nu un nume.
   // Atunci contează doar felul, iar cel mai apropiat câștigă.
   const words = plain(text)
@@ -244,19 +246,92 @@ export async function searchPlaces(query: string, near?: Near | null): Promise<P
     .filter(Boolean);
   const category = words.length > 0 && words.every((word) => typeWords.has(word));
 
-  const hits = indexes.flatMap((index) =>
-    category
-      ? index
-          .search(text, { fields: ["type"], fuzzy: false, prefix: false })
-          .map((hit) => ({ ...hit, score: 1 }))
-      : [
-          ...index.search(text),
-          ...(text.includes(" ") ? index.search(squeezed, { fields: ["squeeze"] }) : []),
-        ],
-  );
+  const search = (part: string) =>
+    indexes.flatMap((index) => [
+      ...index.search(part),
+      ...(part.includes(" ")
+        ? index.search(plain(part).replace(/[^a-z0-9]/g, ""), { fields: ["squeeze"] })
+        : []),
+    ]);
 
-  return hits
-    .map(toResult)
+  const hits = category
+    ? indexes.flatMap((index) =>
+        index
+          .search(text, { fields: ["type"], fuzzy: false, prefix: false })
+          .map((hit) => ({ ...hit, score: 1 })),
+      )
+    : search(text);
+
+  // Căutarea în context: „omv gara", „lidl tractorul", „farmacie piata sfatului".
+  // O parte din cuvinte spune ce cauți, restul unde; reperul vine din index (cele
+  // mai bune trei potriviri, ca „coresi" să fie și mall-ul, nu doar strada), iar
+  // ce cauți se ordonează după cât de aproape e de reper.
+  const primary = hits.map(toResult).sort((a, b) => b.score - a.score);
+  const anchored = new Map<
+    string,
+    PlaceResult & { score: number; what: string[]; forward: boolean }
+  >();
+  if (!withNumber && words.length >= 2) {
+    for (let split = 1; split < words.length; split++) {
+      // Ordinea obișnuită e „ce, unde" („omv gara"); invers contează puțin mai puțin.
+      for (const [what, where, order] of [
+        [words.slice(0, split), words.slice(split), 1.25],
+        [words.slice(split), words.slice(0, split), 1],
+      ] as const) {
+        const anchors = search(where.join(" "))
+          .map(toResult)
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 3);
+        if (anchors.length === 0) continue;
+        const whatText = what.join(" ");
+        const whatHits = what.every((word) => typeWords.has(word))
+          ? indexes.flatMap((index) =>
+              index.search(whatText, { fields: ["type"], fuzzy: false, prefix: false }),
+            )
+          : search(whatText);
+        // Cât de bine se potrivește numele, față de cea mai bună potrivire: o literă
+        // iertată („tara" pentru „gara") cântărește mult mai puțin decât numele exact.
+        const best = Math.max(...whatHits.map((hit) => hit.score as number), 0);
+        for (const hit of whatHits) {
+          const result = toResult(hit);
+          if (anchors.some((anchor) => anchor.id === result.id)) continue;
+          const km = Math.min(...anchors.map((anchor) => kmBetween(anchor, result)));
+          if (km > CONTEXT_KM) continue;
+          const score = ((hit.score as number) / best) ** 2 * nearness(km) * order;
+          const previous = anchored.get(result.id);
+          if (!previous || previous.score < score)
+            anchored.set(result.id, { ...result, score, what: [...what], forward: order > 1 });
+        }
+      }
+    }
+  }
+
+  // Când rezultatul obișnuit cel mai bun nu conține ce cauți (la „omw gara" ar fi
+  // gara însăși), cele de lângă reper trec în față; altfel vin după el.
+  const contextual = [...anchored.values()].sort((a, b) => b.score - a.score);
+  const top = primary[0];
+  const topWords = top ? plain(`${top.label} ${top.address ?? ""}`).split(/[^a-z0-9]+/) : [];
+  // Fiecare rezultat din context își verifică propriul „ce": dacă primul rezultat
+  // obișnuit nu-l conține, rezultatul din context trece înaintea lui.
+  const lacks = (what: string[]) =>
+    !what.every((word) =>
+      // Primele două litere ajung: „omw" scris greșit tot e „omv".
+      topWords.some((token) => token.startsWith(word.slice(0, 2))),
+    );
+  // Peste orice alt scor, ca rezultatele care urcă să stea chiar în față.
+  const lead = Math.max(top?.score ?? 0, ...contextual.map((item) => item.score)) + 1;
+  // Ordinea inversă („gara omv" citit ca „gara lângă omv") urcă doar dacă cea
+  // obișnuită n-a găsit nimic.
+  const anyForward = contextual.some((item) => item.forward);
+  const ranked = [
+    ...contextual.map(({ what, forward, ...result }) => ({
+      ...result,
+      score: (lacks(what) && (forward || !anyForward) ? lead : 0) + result.score,
+    })),
+    ...primary,
+  ];
+
+  return ranked
     .sort((a, b) => b.score - a.score)
     .filter((hit) => {
       // O adresă e unică după text și localitate; un loc, după nume și poziție.

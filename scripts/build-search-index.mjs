@@ -103,6 +103,12 @@ const TYPES = {
     stadium: "stadion",
     swimming_pool: "piscină",
   },
+  place: {
+    suburb: "cartier",
+    neighbourhood: "cartier",
+    quarter: "cartier",
+    locality: "zonă",
+  },
   tourism: {
     hotel: "hotel",
     museum: "muzeu",
@@ -142,6 +148,7 @@ const query = `[out:json][timeout:180];
   nwr["name"]["natural"="peak"](${BBOX});
   nwr["name"]["office"](${BBOX});
   nwr["name"]["healthcare"](${BBOX});
+  node["name"]["place"~"^(suburb|neighbourhood|quarter|locality)$"](${BBOX});
 );
 out center tags;`;
 

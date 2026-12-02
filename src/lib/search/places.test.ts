@@ -61,3 +61,31 @@ describe("searchPlaces", () => {
     expect(await searchPlaces("m", CENTRE)).toEqual([]);
   });
 });
+
+describe("searchPlaces în context", () => {
+  it("„omv gara” găsește benzinăria de lângă gară", async () => {
+    const [first] = await searchPlaces("omv gara", CENTRE);
+    expect(first?.label).toBe("OMV");
+    const gara = (await searchPlaces("gara", CENTRE))[0]!;
+    const distance = Math.hypot(
+      (first!.latitude - gara.latitude) * 110.57,
+      (first!.longitude - gara.longitude) * 78,
+    );
+    expect(distance).toBeLessThan(0.6);
+  });
+
+  it("iartă greșeala și în context: „omw gara”", async () => {
+    const [omw] = await searchPlaces("omw gara", CENTRE);
+    const [omv] = await searchPlaces("omv gara", CENTRE);
+    expect(omw?.id).toBe(omv?.id);
+  });
+
+  it("„mcdonalds coresi” dă McDonald's de la Coresi", async () => {
+    expect((await searchPlaces("mcdonalds coresi", CENTRE))[0]?.address).toMatch(/Zaharia Stancu/);
+  });
+
+  it("„lidl tractorul” și „farmacie piata sfatului” caută lângă reper", async () => {
+    expect((await searchPlaces("lidl tractorul", CENTRE))[0]?.label).toBe("Lidl");
+    expect((await searchPlaces("farmacie piata sfatului", TRACTORUL)).length).toBeGreaterThan(0);
+  });
+});
