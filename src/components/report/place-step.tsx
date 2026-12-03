@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { plusCode } from "@/lib/geo/address";
 import { inServiceArea } from "@/lib/geo/area";
 import { t } from "@/lib/messages";
+import { cn } from "@/lib/utils";
 import type { ReportPlace } from "@/lib/report/draft";
 import type { GeoPoint } from "@/lib/report/photo";
 import { nearestAddress, preloadAddresses, type PlaceResult } from "@/lib/search/places";
@@ -157,7 +158,14 @@ function CenterTracker({
  * între paranteze, codul exact al punctului, care se schimbă la fiecare mișcare.
  * Așa se vede că sesizarea are un punct precis, chiar și în mijlocul unui parc.
  */
-export function PlaceLabel({ place }: { place: ReportPlace }) {
+export function PlaceLabel({
+  place,
+  inline = false,
+}: {
+  place: ReportPlace;
+  /** Pe ecran lat, numele locului și adresa pe un singur rând (la verificare). */
+  inline?: boolean;
+}) {
   const { latitude, longitude } = place.point;
   const address = useReportAddress(latitude, longitude);
   const code = plusCode(latitude, longitude);
@@ -188,8 +196,23 @@ export function PlaceLabel({ place }: { place: ReportPlace }) {
   const showCode = !(address.status === "ready" && address.kind === "code");
 
   return (
-    <div className="flex min-w-0 flex-col gap-0.5">
-      {place.spot && <p className="truncate font-semibold">{place.spot}</p>}
+    <div
+      className={cn(
+        "flex min-w-0 flex-col gap-0.5",
+        inline && "sm:flex-row sm:items-baseline sm:gap-2",
+      )}
+    >
+      {place.spot && (
+        <p className={cn("truncate font-semibold", inline && "sm:shrink-0")}>
+          {place.spot}
+          {inline && (
+            <span className="text-muted-foreground hidden font-normal sm:inline" aria-hidden="true">
+              {" "}
+              ·
+            </span>
+          )}
+        </p>
+      )}
       {text === null ? (
         <Skeleton className="h-5 w-48" />
       ) : (
@@ -259,7 +282,7 @@ export function PlaceStep({
 
       <PlaceSearch near={view?.place.point ?? null} onPick={pick} />
 
-      <div className="border-border relative min-h-[22rem] flex-1 overflow-hidden rounded-2xl border">
+      <div className="border-border relative min-h-[22rem] flex-1 overflow-hidden rounded-2xl border sm:min-h-64">
         <BrasovMap className="absolute inset-0">
           <CenterTracker start={start} goTo={goTo} onView={onView} />
         </BrasovMap>

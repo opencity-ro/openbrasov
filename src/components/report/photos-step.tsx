@@ -39,7 +39,7 @@ export function PhotosStep({
 
       <ul className="grid grid-cols-2 gap-3">
         {photos.map((photo, index) => (
-          <li key={photo.id} className="relative aspect-square">
+          <li key={photo.id} className="relative aspect-square sm:aspect-[4/3]">
             {/* eslint-disable-next-line @next/next/no-img-element -- adresă locală, fără optimizare */}
             <img
               src={photo.url}
@@ -62,7 +62,7 @@ export function PhotosStep({
         {Array.from({ length: preparing }, (_, index) => (
           <li
             key={`preparing-${index}`}
-            className="bg-muted grid aspect-square place-items-center rounded-2xl"
+            className="bg-muted grid aspect-square place-items-center rounded-2xl sm:aspect-[4/3]"
             role="status"
           >
             <Loader2 className="text-muted-foreground size-6 animate-spin" aria-hidden="true" />
@@ -71,7 +71,7 @@ export function PhotosStep({
         ))}
 
         {Array.from({ length: Math.max(0, free) }, (_, index) => (
-          <li key={`empty-${index}`} className="aspect-square">
+          <li key={`empty-${index}`} className="aspect-square sm:aspect-[4/3]">
             {/* Locul gol deschide galeria: e cea mai mare țintă de pe ecran. */}
             <button
               type="button"

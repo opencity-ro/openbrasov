@@ -51,7 +51,7 @@ export function ReviewStep({
             type="button"
             onClick={onEditPlace}
             aria-label={t.report.reviewChangePlace}
-            className="group focus-visible:ring-ring/50 relative block aspect-[2/1] w-full outline-none focus-visible:ring-3 focus-visible:ring-inset sm:aspect-[5/2]"
+            className="group focus-visible:ring-ring/50 relative block aspect-[2/1] w-full outline-none focus-visible:ring-3 focus-visible:ring-inset sm:aspect-[4/1]"
           >
             <BrasovMap
               className="pointer-events-none absolute inset-0"
@@ -72,14 +72,14 @@ export function ReviewStep({
           </button>
           <div className="border-border flex items-start gap-2 border-t p-4">
             <MapPin className="text-primary mt-0.5 size-5 shrink-0" aria-hidden="true" />
-            <PlaceLabel place={place} />
+            <PlaceLabel place={place} inline />
           </div>
         </div>
       </section>
 
       <section className="flex flex-col gap-3">
         <h2 className="text-muted-foreground text-sm font-medium">{t.report.reviewPhotos}</h2>
-        <ul className="grid grid-cols-2 gap-3">
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {photos.map((photo, index) => {
             const active = open === photo.id;
             return (

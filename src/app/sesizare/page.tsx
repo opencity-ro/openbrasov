@@ -19,7 +19,7 @@ export default function NewReportPage() {
       <SiteHeader />
       <main
         id="continut"
-        className="mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-2xl flex-col px-4 pt-6 sm:px-6 sm:py-10"
+        className="mx-auto flex min-h-[calc(100dvh-4rem-1px)] w-full max-w-2xl flex-col px-4 pt-6 sm:px-6 sm:py-8"
       >
         <ReportWizard />
       </main>
