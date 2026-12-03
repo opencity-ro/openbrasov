@@ -2,9 +2,13 @@
 
 import { useEffect, useState } from "react";
 
+import type { AddressKind } from "@/lib/geo/address";
+
 /** Adresa unei sesizări: se caută, s-a găsit, sau serverul n-a răspuns. */
 export type AddressState =
-  { status: "loading" } | { status: "ready"; label: string } | { status: "failed" };
+  | { status: "loading" }
+  | { status: "ready"; label: string; kind: AddressKind }
+  | { status: "failed" };
 
 const LOADING: AddressState = { status: "loading" };
 
@@ -19,7 +23,7 @@ const LOADING: AddressState = { status: "loading" };
  * Se ridică odată cu orice schimbare care face ca același punct să fie scris
  * altfel.
  */
-const FORMAT_VERSION = 7;
+const FORMAT_VERSION = 8;
 
 /**
  * Cere adresa punctului abia când cardul lui se deschide.
@@ -46,10 +50,11 @@ export function useReportAddress(latitude: number, longitude: number): AddressSt
 
     fetch(url, { signal: abort.signal })
       .then((response) => (response.ok ? response.json() : null))
-      .then((body: { label?: unknown } | null) => {
+      .then((body: { label?: unknown; kind?: unknown } | null) => {
+        const kind = body?.kind === "landmark" || body?.kind === "code" ? body.kind : "street";
         const state: AddressState =
           typeof body?.label === "string"
-            ? { status: "ready", label: body.label }
+            ? { status: "ready", label: body.label, kind }
             : { status: "failed" };
         setFound({ point, state });
       })

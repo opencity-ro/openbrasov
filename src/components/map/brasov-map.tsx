@@ -20,6 +20,13 @@ type BrasovMapProps = {
   className?: string;
   /** Conținut așezat peste hartă, cu acces la instanța ei prin context. */
   children?: React.ReactNode;
+  /** Unde pornește harta; implicit, tot orașul. Se citește o singură dată. */
+  start?: { latitude: number; longitude: number; zoom: number };
+  /**
+   * Hartă de privit, nu de folosit: fără mutare, zoom sau butoane. Pentru
+   * previzualizări, ca locul unei sesizări la verificare.
+   */
+  still?: boolean;
 };
 
 /** Serverul de dale, de fonturi și de sprite-uri; deschidem conexiunea din timp. */
@@ -29,7 +36,7 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-export function BrasovMap({ className, children }: BrasovMapProps) {
+export function BrasovMap({ className, children, start, still = false }: BrasovMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
   const [is3d, setIs3d] = useState(false);
@@ -47,6 +54,8 @@ export function BrasovMap({ className, children }: BrasovMapProps) {
    * fără să depindă de ea și să reconstruiască harta la fiecare comutare.
    */
   const themeRef = useRef(theme);
+  // Pornirea și felul hărții se citesc o singură dată, la creare.
+  const setupRef = useRef({ start, still });
   useEffect(() => {
     themeRef.current = theme;
   }, [theme]);
@@ -73,8 +82,11 @@ export function BrasovMap({ className, children }: BrasovMapProps) {
       instance = new maplibregl.Map({
         container,
         style: applyMapTheme(baseStyle, PALETTES[themeRef.current]),
-        center: BRASOV_CENTER,
-        zoom: DEFAULT_ZOOM,
+        center: setupRef.current.start
+          ? [setupRef.current.start.longitude, setupRef.current.start.latitude]
+          : BRASOV_CENTER,
+        zoom: setupRef.current.start?.zoom ?? DEFAULT_ZOOM,
+        interactive: !setupRef.current.still,
         minZoom: MIN_ZOOM,
         // Harta pornește plată; înclinarea se deschide odată cu relieful.
         maxPitch: 0,
@@ -145,7 +157,7 @@ export function BrasovMap({ className, children }: BrasovMapProps) {
 
       <MapProvider value={map}>
         {children}
-        <MapControls ready={Boolean(map)} is3d={is3d} onToggle3d={toggle3d} />
+        {!still && <MapControls ready={Boolean(map)} is3d={is3d} onToggle3d={toggle3d} />}
       </MapProvider>
 
       {!map && (

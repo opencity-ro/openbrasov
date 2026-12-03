@@ -25,7 +25,8 @@
     "test:watch": "vitest",
     "map:glyphs": "node scripts/build-map-glyphs.mjs",
     "map:icons": "node scripts/build-report-icons.mjs",
-    "map:city": "node scripts/build-city-map.mjs"
+    "map:city": "node scripts/build-city-map.mjs",
+    "search:index": "node scripts/build-search-index.mjs"
   },
   "dependencies": {
     "@mapbox/vector-tile": "^3.0.0",
@@ -34,9 +35,12 @@
     "@supabase/supabase-js": "^2.116.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "cmdk": "1.1.1",
+    "exifr": "7.1.3",
     "input-otp": "^1.5.0",
     "lucide-react": "^1.42.0",
     "maplibre-gl": "^5.24.0",
+    "minisearch": "7.2.0",
     "motion": "^14.0.0",
     "next": "16.3.4",
     "next-themes": "^0.4.6",
