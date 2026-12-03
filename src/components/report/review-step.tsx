@@ -79,7 +79,7 @@ export function ReviewStep({
 
       <section className="flex flex-col gap-3">
         <h2 className="text-muted-foreground text-sm font-medium">{t.report.reviewPhotos}</h2>
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {photos.map((photo, index) => {
             const active = open === photo.id;
             return (
