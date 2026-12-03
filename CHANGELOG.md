@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.0](https://github.com/opencity-ro/openbrasov/compare/v0.18.0...v0.19.0) (2026-12-03)
+
+
+### Funcționalități
+
+* **report:** consent, photos, place search and resume for a new report ([#81](https://github.com/opencity-ro/openbrasov/issues/81)) ([e0881e8](https://github.com/opencity-ro/openbrasov/commit/e0881e8a84ca78e91a323a5302cfb5e265400a80))
+
 ## [0.18.0](https://github.com/opencity-ro/openbrasov/compare/v0.17.1...v0.18.0) (2026-12-01)
 
 
