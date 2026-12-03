@@ -79,11 +79,18 @@ export function ReviewStep({
 
       <section className="flex flex-col gap-3">
         <h2 className="text-muted-foreground text-sm font-medium">{t.report.reviewPhotos}</h2>
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {/*
+          Pe ecran lat, pozele cresc cât încape până la butoane: înălțimea ecranului
+          minus restul paginii, între 14 și 28 rem. Pe ecran mic e loc de scroll.
+        */}
+        <ul className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
           {photos.map((photo, index) => {
             const active = open === photo.id;
             return (
-              <li key={photo.id} className="group relative aspect-square">
+              <li
+                key={photo.id}
+                className="group relative aspect-square sm:size-[clamp(14rem,calc(100dvh-44rem),28rem)]"
+              >
                 <button
                   type="button"
                   onClick={() => setOpen(active ? null : photo.id)}
@@ -143,7 +150,7 @@ export function ReviewStep({
           {Array.from({ length: preparing }, (_, index) => (
             <li
               key={`preparing-${index}`}
-              className="bg-muted grid aspect-square place-items-center rounded-2xl"
+              className="bg-muted grid aspect-square place-items-center rounded-2xl sm:size-[clamp(14rem,calc(100dvh-44rem),28rem)]"
               role="status"
             >
               <Loader2 className="text-muted-foreground size-6 animate-spin" aria-hidden="true" />
@@ -152,7 +159,7 @@ export function ReviewStep({
           ))}
 
           {photos.length === 0 && preparing === 0 && (
-            <li className="aspect-square">
+            <li className="aspect-square sm:size-[clamp(14rem,calc(100dvh-44rem),28rem)]">
               <button
                 type="button"
                 onClick={openGallery}
