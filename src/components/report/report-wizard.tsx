@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, MapPin } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,8 @@ import { cn } from "@/lib/utils";
 
 import { ConsentStep } from "./consent-step";
 import { PhotosStep } from "./photos-step";
-import { PlaceLabel, PlaceStep } from "./place-step";
+import { PlaceStep } from "./place-step";
+import { ReviewStep } from "./review-step";
 
 /** Unde ești în sesizare: numărul pasului și câte o bară pentru fiecare. */
 function Progress({ step }: { step: Step }) {
@@ -156,34 +157,13 @@ export function ReportWizard() {
 
       {step === "review" && place && (
         <>
-          <div className="flex flex-col gap-6">
-            <h1 className="font-heading text-3xl font-bold">{t.report.reviewTitle}</h1>
-
-            <section className="flex flex-col gap-3">
-              <h2 className="text-muted-foreground text-sm font-medium">{t.report.reviewPhotos}</h2>
-              <ul className="grid grid-cols-2 gap-3">
-                {photos.map((photo, index) => (
-                  <li key={photo.id} className="aspect-square">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- adresă locală, fără optimizare */}
-                    <img
-                      src={photo.url}
-                      alt={t.report.photosAlt.replace("{n}", String(index + 1))}
-                      className="border-border size-full rounded-2xl border object-cover"
-                    />
-                  </li>
-                ))}
-              </ul>
-            </section>
-
-            <section className="flex flex-col gap-3">
-              <h2 className="text-muted-foreground text-sm font-medium">{t.report.reviewPlace}</h2>
-              <div className="border-border bg-card flex items-start gap-2 rounded-2xl border p-4">
-                <MapPin className="text-primary mt-0.5 size-5 shrink-0" aria-hidden="true" />
-                <PlaceLabel place={place} />
-              </div>
-            </section>
-          </div>
-
+          <ReviewStep
+            photos={photos}
+            place={place}
+            onAdd={addPhoto}
+            onRemove={removePhoto}
+            onEditPlace={() => setStep("place")}
+          />
           <Actions>
             <Button
               variant="outline"

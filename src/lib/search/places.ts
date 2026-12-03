@@ -81,7 +81,7 @@ function createIndex(file: RawFile, prefix: string) {
     extractField: (document, field) =>
       field === "squeeze"
         ? plain(String(document.label)).replace(/[^a-z0-9]/g, "")
-        : (document as Record<string, string>)[field],
+        : (document as unknown as Record<string, string>)[field],
     processTerm,
     searchOptions: {
       // Numele contează cel mai mult; felul locului („farmacie") ajută doar când numele tace.
@@ -314,7 +314,8 @@ export async function searchPlaces(query: string, near?: Near | null): Promise<P
   const contextual = [...anchored.values()].sort((a, b) => b.score - a.score);
   const top = primary[0];
   // Felul locului contează și el: „gara bartolomeu" e împlinit de gara numită „Bartolomeu".
-  const topType = top ? String(hits.find((hit) => String(hit.id) === top.id)?.type ?? "") : "";
+  const topHit = top ? hits.find((hit) => String(hit.id) === top.id) : undefined;
+  const topType = String((topHit as Record<string, unknown> | undefined)?.type ?? "");
   const topWords = top
     ? plain(`${top.label} ${top.address ?? ""} ${topType}`).split(/[^a-z0-9]+/)
     : [];

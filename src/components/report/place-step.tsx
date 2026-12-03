@@ -78,6 +78,19 @@ function spotAt(map: MapLibreMap): string | null {
 }
 
 /**
+ * Numele de sub pin: cel din hartă, iar dacă omul a ales un loc din căutare și
+ * pinul stă pe el, numele din căutare, care e mai lămurit („Gara Bartolomeu", nu
+ * doar „Bartolomeu").
+ */
+function chooseSpot(onMap: string | null, picked: string | undefined): string | null {
+  if (!picked) return onMap;
+  if (!onMap || plainName(picked).includes(plainName(onMap))) return picked;
+  return onMap;
+}
+
+const plainName = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+/**
  * Ține minte locul de sub pin după fiecare mișcare încheiată. Pinul stă fix în
  * mijloc; omul mută harta sub el, ca la aplicațiile de taxi: pe telefon e mult
  * mai precis decât să nimerești cu degetul un punct.
@@ -116,7 +129,7 @@ function CenterTracker({
         map.project([chosen.point.longitude, chosen.point.latitude]).dist(map.project(center)) <
           SPOT_RADIUS_M / metresPerPixel(map);
       onView({
-        place: { point, spot: spotAt(map) ?? (onChosen ? (chosen.label ?? null) : null) },
+        place: { point, spot: chooseSpot(spotAt(map), onChosen ? chosen.label : undefined) },
         zoom: map.getZoom(),
       });
     };

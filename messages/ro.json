@@ -320,6 +320,9 @@
     "searchLabel": "Caută locul pe hartă",
     "searching": "Se caută…",
     "searchEmpty": "Nu am găsit nimic. Încearcă alt nume sau mută harta.",
-    "photoSlot": "Poza {n}"
+    "photoSlot": "Poza {n}",
+    "reviewChangePlace": "Schimbă locul",
+    "reviewRemovePhoto": "Șterge poza",
+    "reviewAddPhoto": "Adaugă alta"
   }
 }

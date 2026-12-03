@@ -1,18 +1,12 @@
 "use client";
 
 import { Camera, ImagePlus, Loader2, ShieldCheck, X } from "lucide-react";
-import { useRef, useState } from "react";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { t } from "@/lib/messages";
-import { MAX_PHOTOS, PhotoError, preparePhoto, type PreparedPhoto } from "@/lib/report/photo";
+import type { PreparedPhoto } from "@/lib/report/photo";
 
-const ERRORS = {
-  notImage: t.report.photoNotImage,
-  tooLarge: t.report.photoTooLarge,
-  unreadable: t.report.photoUnreadable,
-} as const;
+import { usePhotoAdder } from "./use-photo-adder";
 
 /**
  * Pozele sesizării: două locuri, cu poza lor sau goale, iar dedesubt cele două
@@ -29,29 +23,10 @@ export function PhotosStep({
   onAdd: (photo: PreparedPhoto) => void;
   onRemove: (photo: PreparedPhoto) => void;
 }) {
-  const galleryRef = useRef<HTMLInputElement>(null);
-  const cameraRef = useRef<HTMLInputElement>(null);
-  const [preparing, setPreparing] = useState(0);
-
-  const free = MAX_PHOTOS - photos.length - preparing;
-
-  const add = async (files: FileList | null) => {
-    const chosen = Array.from(files ?? []);
-    if (chosen.length === 0) return;
-    if (chosen.length > free) toast.info(t.report.photosLimit);
-    const accepted = chosen.slice(0, Math.max(0, free));
-
-    setPreparing((count) => count + accepted.length);
-    for (const file of accepted) {
-      try {
-        onAdd(await preparePhoto(file));
-      } catch (error) {
-        toast.error(error instanceof PhotoError ? ERRORS[error.problem] : t.report.photoUnreadable);
-      } finally {
-        setPreparing((count) => count - 1);
-      }
-    }
-  };
+  const { inputs, preparing, free, openGallery, openCamera } = usePhotoAdder({
+    count: photos.length,
+    onAdd,
+  });
 
   return (
     <div className="flex flex-col gap-6">
@@ -60,28 +35,7 @@ export function PhotosStep({
         <p className="text-muted-foreground leading-relaxed">{t.report.photosHint}</p>
       </div>
 
-      {/* Două câmpuri ascunse: unul deschide galeria, celălalt direct camera din spate. */}
-      {[
-        { ref: galleryRef, capture: undefined, multiple: true },
-        { ref: cameraRef, capture: "environment" as const, multiple: false },
-      ].map(({ ref, capture, multiple }) => (
-        <input
-          key={capture ?? "gallery"}
-          ref={ref}
-          type="file"
-          accept="image/*"
-          capture={capture}
-          multiple={multiple}
-          className="sr-only"
-          tabIndex={-1}
-          aria-hidden="true"
-          onChange={(event) => {
-            void add(event.target.files);
-            // Aceeași poză aleasă din nou trebuie să declanșeze din nou schimbarea.
-            event.target.value = "";
-          }}
-        />
-      ))}
+      {inputs}
 
       <ul className="grid grid-cols-2 gap-3">
         {photos.map((photo, index) => (
@@ -122,7 +76,7 @@ export function PhotosStep({
             <button
               type="button"
               tabIndex={-1}
-              onClick={() => galleryRef.current?.click()}
+              onClick={openGallery}
               className="border-border bg-muted/30 hover:border-primary/60 hover:bg-primary/5 group flex size-full flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed transition-colors"
             >
               <span className="bg-primary/10 text-primary grid size-12 place-items-center rounded-full transition-transform group-hover:scale-105">
@@ -144,7 +98,7 @@ export function PhotosStep({
             variant="outline"
             size="xl"
             className="hidden flex-1 text-sm pointer-coarse:inline-flex"
-            onClick={() => cameraRef.current?.click()}
+            onClick={openCamera}
           >
             <Camera aria-hidden="true" />
             {t.report.photosCamera}
@@ -154,7 +108,7 @@ export function PhotosStep({
             variant="outline"
             size="xl"
             className="flex-1 text-sm"
-            onClick={() => galleryRef.current?.click()}
+            onClick={openGallery}
           >
             <ImagePlus aria-hidden="true" />
             {t.report.photosGallery}
