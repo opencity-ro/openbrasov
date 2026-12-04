@@ -37,7 +37,7 @@ function secret(): string {
 }
 
 /** Amprenta unei valori, cu cheia serverului: fără cheie, nu se poate reface. */
-function fingerprint(kind: string, value: string): string {
+export function fingerprint(kind: string, value: string): string {
   return createHmac("sha256", secret()).update(`${kind}:${value}`).digest("hex");
 }
 

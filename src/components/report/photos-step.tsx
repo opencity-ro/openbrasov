@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { t } from "@/lib/messages";
 import type { PreparedPhoto } from "@/lib/report/photo";
 
+import { PhoneQr } from "./phone-qr";
 import { usePhotoAdder } from "./use-photo-adder";
 
 /**
@@ -115,6 +116,8 @@ export function PhotosStep({
           </Button>
         </div>
       )}
+
+      {free > 0 && <PhoneQr free={free} onAdd={onAdd} />}
 
       <div className="bg-muted/50 flex gap-3 rounded-2xl p-4">
         <ShieldCheck className="text-primary mt-0.5 size-5 shrink-0" aria-hidden="true" />

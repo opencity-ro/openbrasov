@@ -323,6 +323,32 @@
     "photoSlot": "Poza {n}",
     "reviewChangePlace": "Schimbă locul",
     "reviewRemovePhoto": "Șterge poza",
-    "reviewAddPhoto": "Adaugă alta"
+    "reviewAddPhoto": "Adaugă alta",
+    "phone": {
+      "qrTitle": "Ai poza pe telefon?",
+      "qrHint": "Scanează codul cu camera telefonului. Poza apare aici în câteva secunde.",
+      "qrAlt": "Cod QR pentru trimiterea pozei de pe telefon",
+      "qrExpires": "Codul expiră în {time}.",
+      "qrExpired": "Codul a expirat.",
+      "qrRenew": "Cod nou",
+      "qrFailed": "Codul nu a putut fi creat.",
+      "received": "Poza de pe telefon a ajuns.",
+      "receiveFailed": "Poza de pe telefon nu a putut fi preluată. Trimite-o din nou.",
+      "pageTitle": "Trimite poza",
+      "title": "Trimite poza",
+      "hint": "Fă o poză sau alege una din galerie. Apare pe calculator în câteva secunde.",
+      "camera": "Fă o poză",
+      "gallery": "Alege din galerie",
+      "sending": "Se trimite poza…",
+      "sent": "Poza a ajuns pe calculator",
+      "sentHint": "Continuă sesizarea pe calculator.",
+      "full": "Ai trimis 2 poze, cât încap într-o sesizare.",
+      "validUntil": "Codul e valabil până la {time}.",
+      "expiredTitle": "Codul a expirat",
+      "expiredHint": "Pe calculator, apasă „Cod nou” și scanează din nou codul.",
+      "sendFailed": "Poza nu a putut fi trimisă. Încearcă din nou.",
+      "tooMany": "Ai trimis prea multe poze. Încearcă din nou peste o oră.",
+      "photoAlt": "Poza trimisă {n}"
+    }
   }
 }

@@ -43,6 +43,8 @@ const SECURITY_HEADERS = [
 ];
 
 const nextConfig: NextConfig = {
+  // Local, telefonul deschide site-ul pe adresa calculatorului din rețea (pentru codul QR).
+  allowedDevOrigins: ["192.168.*.*", "10.*.*.*"],
   async headers() {
     return [
       { source: "/:path*", headers: SECURITY_HEADERS },
