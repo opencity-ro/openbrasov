@@ -12,6 +12,24 @@ export const PHONE_LINK_MINUTES = 10;
 /** Numele evenimentului prin care serverul anunță calculatorul că a sosit o poză. */
 export const PHONE_PHOTO_EVENT = "poza";
 
+/**
+ * Ce își spun calculatorul și telefonul pe același canal: telefonul întreabă cât
+ * loc e, calculatorul spune câte poze mai încap și confirmă sau refuză fiecare
+ * poză. Așa telefonul arată doar ce a ajuns cu adevărat în sesizare.
+ */
+export const PHONE_ASK_EVENT = "cere";
+export const PHONE_ROOM_EVENT = "loc";
+export const PHONE_TAKEN_EVENT = "primit";
+export const PHONE_REFUSED_EVENT = "refuz";
+
+/** Câte poze mai încap în sesizarea de pe calculator. */
+export type PhoneRoomMessage = { free: number };
+/**
+ * Poza confirmată sau refuzată de calculator. La refuz, motivul: sesizarea e
+ * plină sau poza n-a putut fi luată.
+ */
+export type PhoneReplyMessage = { name: string; reason?: "full" | "failed" };
+
 /** Ce află calculatorul despre poza sosită; poza însăși o ia separat, o singură dată. */
 export type PhonePhotoMessage = {
   name: string;

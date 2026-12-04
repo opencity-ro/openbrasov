@@ -9,11 +9,17 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { t } from "@/lib/messages";
 import {
+  PHONE_ASK_EVENT,
   PHONE_LINK_MINUTES,
   PHONE_PHOTO_EVENT,
+  PHONE_REFUSED_EVENT,
+  PHONE_ROOM_EVENT,
+  PHONE_TAKEN_EVENT,
   phoneChannel,
   phoneLinkId,
   type PhonePhotoMessage,
+  type PhoneReplyMessage,
+  type PhoneRoomMessage,
 } from "@/lib/report/phone";
 import { startPhoneLink } from "@/lib/report/phone-actions";
 import { MAX_PHOTOS, type PreparedPhoto } from "@/lib/report/photo";
@@ -44,7 +50,7 @@ export function PhoneQr({ free, onAdd }: { free: number; onAdd: (photo: Prepared
   const [receiving, setReceiving] = useState(0);
   const [arrived, setArrived] = useState(false);
   const [now, setNow] = useState(() => Date.now());
-  // Câte poze au sosit prin linkul de acum; serverul primește cel mult două.
+  // Câte poze au intrat în sesizare prin linkul de acum; serverul primește cel mult două.
   const [used, setUsed] = useState(0);
   // Locurile libere, citite în clipa în care sosește poza, nu când s-a deschis canalul.
   const freeRef = useRef(free);
@@ -95,41 +101,73 @@ export function PhoneQr({ free, onAdd }: { free: number; onAdd: (photo: Prepared
     return () => clearTimeout(timer);
   }, [arrived]);
 
+  // Spune telefonului câte poze mai încap; se schimbă cu fiecare poză pusă sau ștearsă.
+  const announce = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    announce.current?.();
+  }, [free, receiving]);
+
   useEffect(() => {
     if (!link) return;
     const supabase = createClient();
+    const channel = supabase.channel(phoneChannel(phoneLinkId(link.token)));
+    const address = (name: string) =>
+      `/api/telefon/${encodeURIComponent(link.token)}?poza=${encodeURIComponent(name)}`;
+    const reply = (event: string, payload: PhoneReplyMessage) =>
+      void channel.send({ type: "broadcast", event, payload });
+    // Poza care nu intră: se șterge de la noi (locul ei de pe link rămâne liber)
+    // și telefonul află că n-a ajuns și de ce.
+    const refuse = (name: string, reason: NonNullable<PhoneReplyMessage["reason"]>) => {
+      void fetch(address(name), { method: "DELETE" }).catch(() => {});
+      reply(PHONE_REFUSED_EVENT, { name, reason });
+    };
+
     const take = async ({ name, width, height, location }: PhonePhotoMessage) => {
-      setUsed((value) => value + 1);
       // Locul se rezervă pe loc, înainte de orice așteptare: două poze sosite
       // deodată nu pot lua același loc liber.
       if (freeRef.current - pending.current <= 0) {
         toast.info(t.report.photosLimit);
+        refuse(name, "full");
         return;
       }
       pending.current += 1;
       setReceiving((value) => value + 1);
       try {
-        const response = await fetch(
-          `/api/telefon/${encodeURIComponent(link.token)}?poza=${encodeURIComponent(name)}`,
-        );
+        const response = await fetch(address(name));
         if (!response.ok) throw new Error(String(response.status));
         const blob = await response.blob();
         onAdd({ id: name, blob, url: URL.createObjectURL(blob), width, height, location });
+        setUsed((value) => value + 1);
         setArrived(true);
+        reply(PHONE_TAKEN_EVENT, { name });
       } catch {
         toast.error(t.report.phone.receiveFailed);
+        refuse(name, "failed");
       } finally {
         pending.current -= 1;
         setReceiving((value) => value - 1);
       }
     };
-    const channel = supabase
-      .channel(phoneChannel(phoneLinkId(link.token)))
+
+    channel
       .on("broadcast", { event: PHONE_PHOTO_EVENT }, ({ payload }) => {
         void take(payload as PhonePhotoMessage);
       })
-      .subscribe();
+      .on("broadcast", { event: PHONE_ASK_EVENT }, () => announce.current?.())
+      .subscribe((status) => {
+        if (status !== "SUBSCRIBED") return;
+        announce.current = () =>
+          void channel.send({
+            type: "broadcast",
+            event: PHONE_ROOM_EVENT,
+            payload: {
+              free: Math.max(0, freeRef.current - pending.current),
+            } satisfies PhoneRoomMessage,
+          });
+        announce.current();
+      });
     return () => {
+      announce.current = null;
       void supabase.removeChannel(channel);
     };
   }, [link, onAdd]);

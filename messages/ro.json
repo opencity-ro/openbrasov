@@ -331,7 +331,7 @@
       "qrAlt": "Cod QR pentru trimiterea pozei de pe telefon",
       "qrExpires": "Expiră în {time}",
       "qrArrived": "Poza a ajuns!",
-      "qrFull": "Ai adăugat 2 poze, cât încap într-o sesizare.",
+      "qrFull": "Ai atins maximul de poze.",
       "qrExpired": "Codul a expirat.",
       "qrSpent": "Codul a trimis deja 2 poze.",
       "qrRenew": "Cod nou",
@@ -351,6 +351,10 @@
       "expiredTitle": "Codul a expirat",
       "expiredHint": "Pe calculator, apasă „Cod nou” și scanează din nou codul.",
       "sendFailed": "Poza nu a putut fi trimisă. Încearcă din nou.",
+      "desktopFull": "Sesizarea de pe calculator are deja 2 poze.",
+      "refusedFull": "Poza nu a încăput: sesizarea de pe calculator are deja 2 poze.",
+      "refusedFailed": "Poza nu a ajuns pe calculator. Trimite-o din nou.",
+      "noAnswer": "Calculatorul nu a primit poza. Ține deschis pe calculator pasul cu pozele și încearcă din nou.",
       "tooMany": "Ai trimis prea multe poze. Încearcă din nou peste o oră.",
       "photoAlt": "Poza trimisă {n}"
     }

@@ -13,7 +13,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 /**
  * Pozele de pe telefon. POST: telefonul încarcă o poză deja pregătită (micșorată,
  * fără date sensibile) și serverul anunță calculatorul. GET: calculatorul ia
- * poza o singură dată; după asta ea nu mai există la noi.
+ * poza o singură dată; după asta ea nu mai există la noi. DELETE: poza care nu
+ * mai intră în sesizare se șterge și lasă locul liber.
  */
 
 const BUCKET = "poze-telefon";
@@ -136,19 +137,51 @@ export async function POST(request: NextRequest, { params }: Params) {
     await release();
     return fail(502);
   }
-  return NextResponse.json({ ok: true }, { headers: NO_STORE });
+  // Numele îl folosește telefonul ca să recunoască răspunsul calculatorului.
+  return NextResponse.json({ ok: true, name }, { headers: NO_STORE });
 }
 
-export async function GET(request: NextRequest, { params }: Params) {
+/** Linkul și numele pozei cerute, dacă poza ține de link. */
+async function photoOf(request: NextRequest, { params }: Params) {
   const link = readPhoneLink((await params).token, TAKE_GRACE_MS);
   const name = request.nextUrl.searchParams.get("poza") ?? "";
   if (!link || !name.startsWith(`${link.id}-`) || !/^[\w-]+\.(webp|jpg)$/.test(name)) {
-    return fail(404);
+    return null;
   }
+  return { link, name };
+}
+
+export async function GET(request: NextRequest, context: Params) {
+  const photo = await photoOf(request, context);
+  if (!photo) return fail(404);
 
   const admin = createAdminClient();
-  const { data } = await admin.storage.from(BUCKET).download(name);
+  const { data } = await admin.storage.from(BUCKET).download(photo.name);
   if (!data) return fail(404);
-  await admin.storage.from(BUCKET).remove([name]);
+  await admin.storage.from(BUCKET).remove([photo.name]);
   return new NextResponse(data, { headers: { ...NO_STORE, "Content-Type": data.type } });
+}
+
+/**
+ * Poza care nu intră în sesizare (calculatorul n-a mai avut loc sau n-a
+ * răspuns): se șterge și își eliberează locul de pe link, ca să poată pleca alta.
+ */
+export async function DELETE(request: NextRequest, context: Params) {
+  const photo = await photoOf(request, context);
+  if (!photo) return fail(404);
+
+  const admin = createAdminClient();
+  const { data } = await admin.storage.from(BUCKET).remove([photo.name]);
+  // Locul se eliberează doar pentru o poză care chiar mai era la noi.
+  if (data && data.length > 0) {
+    const { data: row } = await admin
+      .from("phone_photo_uploads")
+      .select("id")
+      .eq("link_hash", phoneLinkKey(photo.link.id))
+      .order("id", { ascending: false })
+      .limit(1)
+      .maybeSingle<{ id: number }>();
+    if (row) await admin.from("phone_photo_uploads").delete().eq("id", row.id);
+  }
+  return NextResponse.json({ ok: true }, { headers: NO_STORE });
 }
