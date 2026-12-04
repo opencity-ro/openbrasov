@@ -327,8 +327,7 @@
     "reviewAddPhoto": "Adaugă alta",
     "phone": {
       "qrTitle": "Ai poza pe telefon?",
-      "qrHint": "Scanează codul, fă poza și apare aici.",
-      "qrWaiting": "Aștept poza",
+      "qrHint": "Scanează codul, încarcă poza și va apărea aici.",
       "qrAlt": "Cod QR pentru trimiterea pozei de pe telefon",
       "qrExpires": "Expiră în {time}",
       "qrArrived": "Poza a ajuns!",

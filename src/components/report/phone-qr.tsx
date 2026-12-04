@@ -183,17 +183,6 @@ export function PhoneQr({ free, onAdd }: { free: number; onAdd: (photo: Prepared
             </div>
           )}
 
-          {/* Canalul e deschis: semnul viu că pagina așteaptă poza. */}
-          {url && !expired && !failed && !arrived && (
-            <span className="bg-background text-foreground border-border absolute -bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold whitespace-nowrap shadow-sm">
-              <span className="relative flex size-2" aria-hidden="true">
-                <span className="bg-primary absolute inline-flex size-full animate-ping rounded-full opacity-75 motion-reduce:animate-none" />
-                <span className="bg-primary relative inline-flex size-2 rounded-full" />
-              </span>
-              {receiving > 0 ? t.report.photosPreparing : t.report.phone.qrWaiting}
-            </span>
-          )}
-
           {arrived && (
             <div
               role="status"
@@ -207,7 +196,7 @@ export function PhoneQr({ free, onAdd }: { free: number; onAdd: (photo: Prepared
       )}
 
       {!full && (
-        <div className="mt-1 flex w-48 flex-col items-center gap-2" aria-live="polite">
+        <div className="flex w-48 flex-col items-center gap-2" aria-live="polite">
           {expired || failed ? (
             <p className="text-muted-foreground text-sm font-medium">
               {failed ? t.report.phone.qrFailed : t.report.phone.qrExpired}
