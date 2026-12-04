@@ -333,6 +333,7 @@
       "qrArrived": "Poza a ajuns!",
       "qrFull": "Ai adăugat 2 poze, cât încap într-o sesizare.",
       "qrExpired": "Codul a expirat.",
+      "qrSpent": "Codul a trimis deja 2 poze.",
       "qrRenew": "Cod nou",
       "qrFailed": "Codul nu a putut fi creat.",
       "received": "Poza de pe telefon a ajuns.",

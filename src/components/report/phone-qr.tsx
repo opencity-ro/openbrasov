@@ -16,7 +16,7 @@ import {
   type PhonePhotoMessage,
 } from "@/lib/report/phone";
 import { startPhoneLink } from "@/lib/report/phone-actions";
-import type { PreparedPhoto } from "@/lib/report/photo";
+import { MAX_PHOTOS, type PreparedPhoto } from "@/lib/report/photo";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
@@ -44,17 +44,22 @@ export function PhoneQr({ free, onAdd }: { free: number; onAdd: (photo: Prepared
   const [receiving, setReceiving] = useState(0);
   const [arrived, setArrived] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  // Câte poze au sosit prin linkul de acum; serverul primește cel mult două.
+  const [used, setUsed] = useState(0);
   // Locurile libere, citite în clipa în care sosește poza, nu când s-a deschis canalul.
   const freeRef = useRef(free);
   useEffect(() => {
-    freeRef.current = free - receiving;
-  }, [free, receiving]);
+    freeRef.current = free;
+  }, [free]);
+  // Pozele în drum spre pagină: își țin locul din clipa în care sunt anunțate.
+  const pending = useRef(0);
 
   const request = useCallback(
     () =>
       startPhoneLink()
         .then((next) => {
           setLink(next);
+          setUsed(0);
           setNow(Date.now());
         })
         .catch(() => setFailed(true)),
@@ -73,7 +78,10 @@ export function PhoneQr({ free, onAdd }: { free: number; onAdd: (photo: Prepared
   }, [request]);
 
   const left = link ? link.expiresAt - now : LINK_MS;
-  const expired = link !== null && left <= 0;
+  // Un link care și-a trimis cele două poze nu mai primește altele: dacă s-a
+  // eliberat un loc (o poză ștearsă), e nevoie de un cod nou.
+  const spent = used >= MAX_PHOTOS;
+  const expired = link !== null && (left <= 0 || spent);
 
   useEffect(() => {
     if (!link || expired) return;
@@ -91,6 +99,14 @@ export function PhoneQr({ free, onAdd }: { free: number; onAdd: (photo: Prepared
     if (!link) return;
     const supabase = createClient();
     const take = async ({ name, width, height, location }: PhonePhotoMessage) => {
+      setUsed((value) => value + 1);
+      // Locul se rezervă pe loc, înainte de orice așteptare: două poze sosite
+      // deodată nu pot lua același loc liber.
+      if (freeRef.current - pending.current <= 0) {
+        toast.info(t.report.photosLimit);
+        return;
+      }
+      pending.current += 1;
       setReceiving((value) => value + 1);
       try {
         const response = await fetch(
@@ -98,15 +114,12 @@ export function PhoneQr({ free, onAdd }: { free: number; onAdd: (photo: Prepared
         );
         if (!response.ok) throw new Error(String(response.status));
         const blob = await response.blob();
-        if (freeRef.current <= 0) {
-          toast.info(t.report.photosLimit);
-          return;
-        }
         onAdd({ id: name, blob, url: URL.createObjectURL(blob), width, height, location });
         setArrived(true);
       } catch {
         toast.error(t.report.phone.receiveFailed);
       } finally {
+        pending.current -= 1;
         setReceiving((value) => value - 1);
       }
     };
@@ -199,7 +212,11 @@ export function PhoneQr({ free, onAdd }: { free: number; onAdd: (photo: Prepared
         <div className="flex w-48 flex-col items-center gap-2" aria-live="polite">
           {expired || failed ? (
             <p className="text-muted-foreground text-sm font-medium">
-              {failed ? t.report.phone.qrFailed : t.report.phone.qrExpired}
+              {failed
+                ? t.report.phone.qrFailed
+                : spent
+                  ? t.report.phone.qrSpent
+                  : t.report.phone.qrExpired}
             </p>
           ) : (
             <>

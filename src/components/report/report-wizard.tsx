@@ -15,7 +15,7 @@ import {
   type ReportPlace,
   type ReportStep as Step,
 } from "@/lib/report/draft";
-import type { PreparedPhoto } from "@/lib/report/photo";
+import { MAX_PHOTOS, type PreparedPhoto } from "@/lib/report/photo";
 
 import { ConsentStep } from "./consent-step";
 import { PhotosStep } from "./photos-step";
@@ -113,7 +113,12 @@ export function ReportWizard() {
   useEffect(() => () => current.current.forEach((photo) => URL.revokeObjectURL(photo.url)), []);
 
   const addPhoto = useCallback((photo: PreparedPhoto) => {
-    setPhotos((list) => [...list, photo]);
+    // Ultima plasă: oricât de repede ar sosi pozele, în sesizare încap cel mult două.
+    setPhotos((list) => {
+      if (list.length < MAX_PHOTOS) return [...list, photo];
+      URL.revokeObjectURL(photo.url);
+      return list;
+    });
   }, []);
   const removePhoto = useCallback((photo: PreparedPhoto) => {
     URL.revokeObjectURL(photo.url);

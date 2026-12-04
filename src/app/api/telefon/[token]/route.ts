@@ -5,7 +5,8 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { fingerprint } from "@/lib/auth/login-code";
 import { PHONE_PHOTO_EVENT, phoneChannel, type PhonePhotoMessage } from "@/lib/report/phone";
-import { readPhoneLink } from "@/lib/report/phone-link";
+import { phoneLinkKey, readPhoneLink } from "@/lib/report/phone-link";
+import { MAX_PHOTOS } from "@/lib/report/photo";
 import { requestIp } from "@/lib/server/request-ip";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -93,13 +94,35 @@ export async function POST(request: NextRequest, { params }: Params) {
     .eq("ip_hash", ipHash)
     .gte("created_at", new Date(Date.now() - 3600_000).toISOString());
   if ((count ?? 0) >= PER_IP_PER_HOUR) return fail(429);
-  await admin.from("phone_photo_uploads").insert({ ip_hash: ipHash });
+
+  // Locul pe link se ia înainte de orice altceva: rândul nou primește un număr
+  // crescător, deci din două poze trimise deodată trece doar cea care a ajuns prima.
+  const linkHash = phoneLinkKey(link.id);
+  const { data: row } = await admin
+    .from("phone_photo_uploads")
+    .insert({ ip_hash: ipHash, link_hash: linkHash })
+    .select("id")
+    .single<{ id: number }>();
+  if (!row) return fail(500);
+  // Poza care nu ajunge pe calculator nu ține locul ocupat.
+  const release = () => admin.from("phone_photo_uploads").delete().eq("id", row.id);
+
+  const { count: before } = await admin
+    .from("phone_photo_uploads")
+    .select("id", { count: "exact", head: true })
+    .eq("link_hash", linkHash)
+    .lte("id", row.id);
+  if ((before ?? 0) > MAX_PHOTOS) {
+    await release();
+    return fail(409);
+  }
   await sweep(admin).catch(() => {});
 
   const name = `${link.id}-${randomUUID()}.${TYPES[type]}`;
   const { error } = await admin.storage.from(BUCKET).upload(name, bytes, { contentType: type });
   if (error) {
     console.error("Poza de pe telefon nu a putut fi salvată:", error.message);
+    await release();
     return fail(500);
   }
 
@@ -110,6 +133,7 @@ export async function POST(request: NextRequest, { params }: Params) {
   if (!sent.success) {
     console.error("Calculatorul nu a putut fi anunțat:", sent.error);
     await admin.storage.from(BUCKET).remove([name]);
+    await release();
     return fail(502);
   }
   return NextResponse.json({ ok: true }, { headers: NO_STORE });

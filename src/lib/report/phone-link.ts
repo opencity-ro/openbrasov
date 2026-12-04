@@ -3,6 +3,7 @@ import "server-only";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 
 import { fingerprint } from "@/lib/auth/login-code";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 import { PHONE_LINK_MINUTES } from "./phone";
 
@@ -39,4 +40,16 @@ export function readPhoneLink(
   const actual = Buffer.from(signature);
   if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) return null;
   return { id, expiresAt };
+}
+
+/** Amprenta linkului în evidența încărcărilor: partea lui secretă nu ajunge în bază. */
+export const phoneLinkKey = (id: string) => fingerprint("phone-upload", id);
+
+/** Câte poze au plecat deja prin link. */
+export async function phoneLinkUploads(id: string): Promise<number> {
+  const { count } = await createAdminClient()
+    .from("phone_photo_uploads")
+    .select("id", { count: "exact", head: true })
+    .eq("link_hash", phoneLinkKey(id));
+  return count ?? 0;
 }

@@ -38,7 +38,7 @@ let started: number | null = null;
 /** Pozele transformate o dată, ținute minte: altfel fiecare salvare le-ar recodifica. */
 const encoded = new Map<string, string>();
 
-function toDataUrl(blob: Blob): Promise<string> {
+export function toDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));
