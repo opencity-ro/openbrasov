@@ -1,13 +1,15 @@
 "use client";
 
-import { Loader2, RefreshCw } from "lucide-react";
+import { CheckCircle2, ImageIcon, RefreshCw, Smartphone, Timer } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { t } from "@/lib/messages";
 import {
+  PHONE_LINK_MINUTES,
   PHONE_PHOTO_EVENT,
   phoneChannel,
   phoneLinkId,
@@ -16,8 +18,15 @@ import {
 import { startPhoneLink } from "@/lib/report/phone-actions";
 import type { PreparedPhoto } from "@/lib/report/photo";
 import { createClient } from "@/lib/supabase/client";
+import { cn } from "@/lib/utils";
 
 type Link = { token: string; expiresAt: number };
+
+const LINK_MS = PHONE_LINK_MINUTES * 60_000;
+/** Ultimul minut se vede altfel: e momentul să scanezi sau să ceri cod nou. */
+const HURRY_MS = 60_000;
+/** Cât rămâne pe cod semnul că poza a sosit. */
+const ARRIVED_MS = 2500;
 
 const clock = (ms: number) => {
   const seconds = Math.max(0, Math.ceil(ms / 1000));
@@ -33,6 +42,7 @@ export function PhoneQr({ free, onAdd }: { free: number; onAdd: (photo: Prepared
   const [link, setLink] = useState<Link | null>(null);
   const [failed, setFailed] = useState(false);
   const [receiving, setReceiving] = useState(0);
+  const [arrived, setArrived] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   // Locurile libere, citite în clipa în care sosește poza, nu când s-a deschis canalul.
   const freeRef = useRef(free);
@@ -62,13 +72,20 @@ export function PhoneQr({ free, onAdd }: { free: number; onAdd: (photo: Prepared
     if (window.matchMedia("(pointer: fine)").matches) void request();
   }, [request]);
 
-  const expired = link !== null && now >= link.expiresAt;
+  const left = link ? link.expiresAt - now : LINK_MS;
+  const expired = link !== null && left <= 0;
 
   useEffect(() => {
     if (!link || expired) return;
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, [link, expired]);
+
+  useEffect(() => {
+    if (!arrived) return;
+    const timer = setTimeout(() => setArrived(false), ARRIVED_MS);
+    return () => clearTimeout(timer);
+  }, [arrived]);
 
   useEffect(() => {
     if (!link) return;
@@ -86,7 +103,7 @@ export function PhoneQr({ free, onAdd }: { free: number; onAdd: (photo: Prepared
           return;
         }
         onAdd({ id: name, blob, url: URL.createObjectURL(blob), width, height, location });
-        toast.success(t.report.phone.received);
+        setArrived(true);
       } catch {
         toast.error(t.report.phone.receiveFailed);
       } finally {
@@ -104,57 +121,114 @@ export function PhoneQr({ free, onAdd }: { free: number; onAdd: (photo: Prepared
     };
   }, [link, onAdd]);
 
+  const full = free <= 0 && receiving === 0;
+  const hurry = !expired && left <= HURRY_MS;
   const url =
     link && typeof window !== "undefined"
       ? `${window.location.origin}/sesizare/telefon/${link.token}`
       : null;
 
   return (
-    <div className="border-border bg-card hidden items-center gap-5 rounded-2xl border p-4 pointer-fine:flex">
-      <div className="grid size-28 shrink-0 place-items-center rounded-xl bg-white p-1.5">
-        {url && !expired ? (
-          <QRCodeSVG
-            value={url}
-            size={100}
-            marginSize={0}
-            title={t.report.phone.qrAlt}
-            className="size-full"
-          />
-        ) : (
-          <Loader2
-            className={expired || failed ? "hidden" : "size-6 animate-spin text-neutral-400"}
-            aria-hidden="true"
-          />
-        )}
+    <aside
+      aria-label={t.report.phone.qrTitle}
+      className="border-border bg-muted/40 hidden flex-col items-center gap-4 rounded-2xl border p-5 text-center pointer-fine:flex"
+    >
+      <div className="flex flex-col items-center gap-1.5">
+        <p className="flex items-center gap-2 font-semibold">
+          <Smartphone className="text-primary size-5" aria-hidden="true" />
+          {t.report.phone.qrTitle}
+        </p>
+        <p className="text-muted-foreground text-sm leading-relaxed text-balance">
+          {t.report.phone.qrHint}
+        </p>
       </div>
-      <div className="flex min-w-0 flex-col gap-1.5">
-        <p className="font-semibold">{t.report.phone.qrTitle}</p>
-        <p className="text-muted-foreground text-sm leading-relaxed">{t.report.phone.qrHint}</p>
-        <div className="flex min-h-9 items-center gap-3 text-sm" aria-live="polite">
-          {receiving > 0 ? (
-            <span className="text-primary flex items-center gap-2 font-medium">
-              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-              {t.report.photosPreparing}
-            </span>
-          ) : expired || failed ? (
-            <>
-              <span className="text-muted-foreground">
-                {failed ? t.report.phone.qrFailed : t.report.phone.qrExpired}
-              </span>
-              <Button type="button" variant="outline" size="sm" onClick={renew}>
+
+      {full ? (
+        <div className="bg-background flex size-48 flex-col items-center justify-center gap-3 rounded-2xl p-5">
+          <ImageIcon className="text-primary size-8" aria-hidden="true" />
+          <p className="text-muted-foreground text-sm">{t.report.phone.qrFull}</p>
+        </div>
+      ) : (
+        <div className="relative">
+          <div
+            className={cn(
+              "ring-primary/15 grid size-48 place-items-center rounded-2xl bg-white p-3 shadow-sm ring-4 transition-[filter,opacity] duration-300 motion-reduce:transition-none",
+              (expired || failed) && "opacity-40 blur-[3px]",
+            )}
+          >
+            {url ? (
+              <QRCodeSVG
+                value={url}
+                size={168}
+                level="H"
+                marginSize={0}
+                fgColor="#0b2a18"
+                title={t.report.phone.qrAlt}
+                // Sigla în mijloc: codul are destulă corecție de erori cât să se citească prin ea.
+                imageSettings={{ src: "/logo.svg", width: 40, height: 40, excavate: true }}
+                className="size-full"
+              />
+            ) : (
+              <Skeleton className="size-full rounded-lg" />
+            )}
+          </div>
+
+          {(expired || failed) && (
+            <div className="absolute inset-0 grid place-items-center">
+              <Button type="button" size="lg" onClick={renew} className="shadow-md">
                 <RefreshCw aria-hidden="true" />
                 {t.report.phone.qrRenew}
               </Button>
-            </>
-          ) : (
-            link && (
-              <span className="text-muted-foreground tabular-nums">
-                {t.report.phone.qrExpires.replace("{time}", clock(link.expiresAt - now))}
-              </span>
-            )
+            </div>
+          )}
+
+          {arrived && (
+            <div
+              role="status"
+              className="bg-background/90 animate-in fade-in zoom-in-95 absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-2xl duration-200 motion-reduce:animate-none"
+            >
+              <CheckCircle2 className="text-primary size-12" aria-hidden="true" />
+              <p className="font-semibold">{t.report.phone.qrArrived}</p>
+            </div>
           )}
         </div>
-      </div>
-    </div>
+      )}
+
+      {!full && (
+        <div className="flex w-48 flex-col items-center gap-2" aria-live="polite">
+          {expired || failed ? (
+            <p className="text-muted-foreground text-sm font-medium">
+              {failed ? t.report.phone.qrFailed : t.report.phone.qrExpired}
+            </p>
+          ) : (
+            <>
+              <p
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold tabular-nums transition-colors",
+                  hurry
+                    ? "bg-[color-mix(in_oklab,var(--brand-orange)_12%,transparent)] text-[var(--brand-orange)]"
+                    : "bg-primary/10 text-primary",
+                )}
+              >
+                <Timer className="size-4" aria-hidden="true" />
+                {receiving > 0
+                  ? t.report.photosPreparing
+                  : t.report.phone.qrExpires.replace("{time}", clock(left))}
+              </p>
+              {/* Timpul rămas, ca o bară care se golește. */}
+              <span className="bg-muted h-1 w-full overflow-hidden rounded-full" aria-hidden="true">
+                <span
+                  className={cn(
+                    "block h-full origin-left rounded-full transition-transform duration-1000 ease-linear motion-reduce:transition-none",
+                    hurry ? "bg-[var(--brand-orange)]" : "bg-primary",
+                  )}
+                  style={{ transform: `scaleX(${Math.max(0, Math.min(1, left / LINK_MS))})` }}
+                />
+              </span>
+            </>
+          )}
+        </div>
+      )}
+    </aside>
   );
 }

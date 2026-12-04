@@ -89,7 +89,7 @@ export function ReviewStep({
             return (
               <li
                 key={photo.id}
-                className="group relative aspect-square sm:size-[clamp(14rem,calc(100dvh-44rem),28rem)]"
+                className="group relative aspect-square sm:size-[clamp(14rem,calc(100dvh-48rem),28rem)]"
               >
                 <button
                   type="button"
@@ -150,7 +150,7 @@ export function ReviewStep({
           {Array.from({ length: preparing }, (_, index) => (
             <li
               key={`preparing-${index}`}
-              className="bg-muted grid aspect-square place-items-center rounded-2xl sm:size-[clamp(14rem,calc(100dvh-44rem),28rem)]"
+              className="bg-muted grid aspect-square place-items-center rounded-2xl sm:size-[clamp(14rem,calc(100dvh-48rem),28rem)]"
               role="status"
             >
               <Loader2 className="text-muted-foreground size-6 animate-spin" aria-hidden="true" />
@@ -159,7 +159,7 @@ export function ReviewStep({
           ))}
 
           {photos.length === 0 && preparing === 0 && (
-            <li className="aspect-square sm:size-[clamp(14rem,calc(100dvh-44rem),28rem)]">
+            <li className="aspect-square sm:size-[clamp(14rem,calc(100dvh-48rem),28rem)]">
               <button
                 type="button"
                 onClick={openGallery}
