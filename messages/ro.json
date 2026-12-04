@@ -278,6 +278,7 @@
       "review": "Verificare"
     },
     "stepOf": "Pasul {n} din {total}",
+    "progress": "{percent}% gata",
     "back": "Înapoi",
     "next": "Continuă",
     "consentTitle": "Înainte de prima sesizare",
@@ -325,8 +326,9 @@
     "reviewRemovePhoto": "Șterge poza",
     "reviewAddPhoto": "Adaugă alta",
     "phone": {
-      "qrTitle": "Trimite poza de pe telefon",
-      "qrHint": "Scanează codul cu camera telefonului, fă poza și o vezi aici în câteva secunde.",
+      "qrTitle": "Ai poza pe telefon?",
+      "qrHint": "Scanează codul, fă poza și apare aici.",
+      "qrWaiting": "Aștept poza",
       "qrAlt": "Cod QR pentru trimiterea pozei de pe telefon",
       "qrExpires": "Expiră în {time}",
       "qrArrived": "Poza a ajuns!",

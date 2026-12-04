@@ -16,34 +16,48 @@ import {
   type ReportStep as Step,
 } from "@/lib/report/draft";
 import type { PreparedPhoto } from "@/lib/report/photo";
-import { cn } from "@/lib/utils";
 
 import { ConsentStep } from "./consent-step";
 import { PhotosStep } from "./photos-step";
 import { PlaceStep } from "./place-step";
 import { ReviewStep } from "./review-step";
 
-/** Unde ești în sesizare: numărul pasului și câte o bară pentru fiecare. */
-function Progress({ step }: { step: Step }) {
+/**
+ * Unde ești în sesizare: pasul și cât e gata. Câte o treime pentru poze, loc și
+ * verificare; culoarea trece din portocaliu (gol) în verde (totul gata).
+ */
+function Progress({ step, done }: { step: Step; done: number }) {
   const index = STEPS.indexOf(step);
+  const percent = Math.round((done / STEPS.length) * 100);
+  const color = `color-mix(in oklab, var(--primary) ${percent}%, var(--brand-orange))`;
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-muted-foreground text-sm font-medium">
-        {t.report.stepOf.replace("{n}", String(index + 1)).replace("{total}", String(STEPS.length))}
-        {" · "}
-        <span className="text-foreground">{t.report.steps[step]}</span>
-      </p>
-      <ol className="grid grid-cols-3 gap-1.5" aria-hidden="true">
-        {STEPS.map((item, position) => (
-          <li
-            key={item}
-            className={cn(
-              "h-1.5 rounded-full transition-colors",
-              position <= index ? "bg-primary" : "bg-muted",
-            )}
-          />
-        ))}
-      </ol>
+      <div className="flex items-baseline justify-between gap-3 text-sm font-medium">
+        <p className="text-muted-foreground">
+          {t.report.stepOf
+            .replace("{n}", String(index + 1))
+            .replace("{total}", String(STEPS.length))}
+          {" · "}
+          <span className="text-foreground">{t.report.steps[step]}</span>
+        </p>
+        <p className="font-semibold tabular-nums transition-colors duration-500" style={{ color }}>
+          {t.report.progress.replace("{percent}", String(percent))}
+        </p>
+      </div>
+      <div
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+        aria-label={t.report.progress.replace("{percent}", String(percent))}
+        className="bg-muted h-2 overflow-hidden rounded-full"
+      >
+        <div
+          className="h-full origin-left rounded-full transition-[transform,background-color] duration-500 ease-out motion-reduce:transition-none"
+          // Un rest mic rămâne vizibil și la 0%, ca bara să arate de unde pleacă.
+          style={{ transform: `scaleX(${Math.max(0.04, percent / 100)})`, backgroundColor: color }}
+        />
+      </div>
     </div>
   );
 }
@@ -124,7 +138,10 @@ export function ReportWizard() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-6">
-      <Progress step={step} />
+      <Progress
+        step={step}
+        done={[photos.length > 0, place !== null, step === "review"].filter(Boolean).length}
+      />
 
       {step === "photos" && (
         <>

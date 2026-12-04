@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, ImageIcon, RefreshCw, Smartphone, Timer } from "lucide-react";
+import { CheckCircle2, ImageIcon, RefreshCw, Timer } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -131,16 +131,17 @@ export function PhoneQr({ free, onAdd }: { free: number; onAdd: (photo: Prepared
   return (
     <aside
       aria-label={t.report.phone.qrTitle}
-      className="border-border bg-muted/40 hidden flex-col items-center gap-4 rounded-2xl border p-5 text-center pointer-fine:flex"
+      className="border-primary/20 from-primary/10 to-muted/30 hidden flex-col items-center gap-5 rounded-3xl border bg-gradient-to-b p-5 text-center pointer-fine:flex"
     >
-      <div className="flex flex-col items-center gap-1.5">
-        <p className="flex items-center gap-2 font-semibold">
-          <Smartphone className="text-primary size-5" aria-hidden="true" />
-          {t.report.phone.qrTitle}
-        </p>
-        <p className="text-muted-foreground text-sm leading-relaxed text-balance">
-          {t.report.phone.qrHint}
-        </p>
+      <div className="flex flex-col items-center gap-2">
+        <span
+          className="bg-background grid size-12 place-items-center rounded-2xl text-2xl shadow-sm"
+          aria-hidden="true"
+        >
+          📱
+        </span>
+        <p className="font-heading text-lg leading-tight font-bold">{t.report.phone.qrTitle}</p>
+        <p className="text-muted-foreground text-sm text-balance">{t.report.phone.qrHint}</p>
       </div>
 
       {full ? (
@@ -152,7 +153,7 @@ export function PhoneQr({ free, onAdd }: { free: number; onAdd: (photo: Prepared
         <div className="relative">
           <div
             className={cn(
-              "ring-primary/15 grid size-48 place-items-center rounded-2xl bg-white p-3 shadow-sm ring-4 transition-[filter,opacity] duration-300 motion-reduce:transition-none",
+              "ring-primary/25 grid size-48 place-items-center rounded-2xl bg-white p-3 shadow-lg ring-4 transition-[filter,opacity,transform] duration-300 hover:scale-[1.02] motion-reduce:transition-none",
               (expired || failed) && "opacity-40 blur-[3px]",
             )}
           >
@@ -182,6 +183,17 @@ export function PhoneQr({ free, onAdd }: { free: number; onAdd: (photo: Prepared
             </div>
           )}
 
+          {/* Canalul e deschis: semnul viu că pagina așteaptă poza. */}
+          {url && !expired && !failed && !arrived && (
+            <span className="bg-background text-foreground border-border absolute -bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold whitespace-nowrap shadow-sm">
+              <span className="relative flex size-2" aria-hidden="true">
+                <span className="bg-primary absolute inline-flex size-full animate-ping rounded-full opacity-75 motion-reduce:animate-none" />
+                <span className="bg-primary relative inline-flex size-2 rounded-full" />
+              </span>
+              {receiving > 0 ? t.report.photosPreparing : t.report.phone.qrWaiting}
+            </span>
+          )}
+
           {arrived && (
             <div
               role="status"
@@ -195,7 +207,7 @@ export function PhoneQr({ free, onAdd }: { free: number; onAdd: (photo: Prepared
       )}
 
       {!full && (
-        <div className="flex w-48 flex-col items-center gap-2" aria-live="polite">
+        <div className="mt-1 flex w-48 flex-col items-center gap-2" aria-live="polite">
           {expired || failed ? (
             <p className="text-muted-foreground text-sm font-medium">
               {failed ? t.report.phone.qrFailed : t.report.phone.qrExpired}
@@ -211,9 +223,7 @@ export function PhoneQr({ free, onAdd }: { free: number; onAdd: (photo: Prepared
                 )}
               >
                 <Timer className="size-4" aria-hidden="true" />
-                {receiving > 0
-                  ? t.report.photosPreparing
-                  : t.report.phone.qrExpires.replace("{time}", clock(left))}
+                {t.report.phone.qrExpires.replace("{time}", clock(left))}
               </p>
               {/* Timpul rămas, ca o bară care se golește. */}
               <span className="bg-muted h-1 w-full overflow-hidden rounded-full" aria-hidden="true">

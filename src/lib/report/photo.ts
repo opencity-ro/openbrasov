@@ -91,7 +91,10 @@ export async function preparePhoto(file: File): Promise<PreparedPhoto> {
   if (!blob) throw new PhotoError("unreadable");
 
   return {
-    id: crypto.randomUUID(),
+    // `crypto.randomUUID` lipsește pe http (de ex. adresa locală din rețea); `getRandomValues` merge oriunde.
+    id: Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+      byte.toString(16).padStart(2, "0"),
+    ).join(""),
     blob,
     url: URL.createObjectURL(blob),
     width,

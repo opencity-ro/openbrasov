@@ -31,7 +31,7 @@ export function PhotosStep({
 
   return (
     // Pe calculator, codul QR stă în dreapta pozelor, ca un al doilea drum până la ele.
-    <div className="flex flex-col gap-6 pointer-fine:lg:grid pointer-fine:lg:grid-cols-[minmax(0,1fr)_16rem] pointer-fine:lg:items-start pointer-fine:lg:gap-8">
+    <div className="flex flex-col gap-6 pointer-fine:lg:grid pointer-fine:lg:grid-cols-[minmax(0,1fr)_16rem] pointer-fine:lg:items-center pointer-fine:lg:gap-8">
       <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
           <h1 className="font-heading text-3xl font-bold">{t.report.photosTitle}</h1>
