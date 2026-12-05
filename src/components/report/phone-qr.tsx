@@ -182,11 +182,11 @@ export function PhoneQr({ free, onAdd }: { free: number; onAdd: (photo: Prepared
   return (
     <aside
       aria-label={t.report.phone.qrTitle}
-      className="border-primary/20 from-primary/10 to-muted/30 hidden flex-col items-center gap-5 rounded-3xl border bg-gradient-to-b p-5 text-center pointer-fine:flex"
+      className="border-primary/20 from-primary/10 to-muted/30 hidden flex-col items-center gap-4 rounded-3xl border bg-gradient-to-b p-4 text-center pointer-fine:flex"
     >
-      <div className="flex flex-col items-center gap-2">
+      <div className="flex flex-col items-center gap-1.5">
         <span
-          className="bg-background grid size-12 place-items-center rounded-2xl text-2xl shadow-sm"
+          className="bg-background grid size-10 place-items-center rounded-xl text-xl shadow-sm"
           aria-hidden="true"
         >
           📱
@@ -196,7 +196,7 @@ export function PhoneQr({ free, onAdd }: { free: number; onAdd: (photo: Prepared
       </div>
 
       {full ? (
-        <div className="bg-background flex size-48 flex-col items-center justify-center gap-3 rounded-2xl p-5">
+        <div className="bg-background flex size-44 flex-col items-center justify-center gap-3 rounded-2xl p-5">
           <ImageIcon className="text-primary size-8" aria-hidden="true" />
           <p className="text-muted-foreground text-sm">{t.report.phone.qrFull}</p>
         </div>
@@ -204,20 +204,20 @@ export function PhoneQr({ free, onAdd }: { free: number; onAdd: (photo: Prepared
         <div className="relative">
           <div
             className={cn(
-              "ring-primary/25 grid size-48 place-items-center rounded-2xl bg-white p-3 shadow-lg ring-4 transition-[filter,opacity,transform] duration-300 hover:scale-[1.02] motion-reduce:transition-none",
+              "ring-primary/25 grid size-44 place-items-center rounded-2xl bg-white p-3 shadow-lg ring-4 transition-[filter,opacity,transform] duration-300 hover:scale-[1.02] motion-reduce:transition-none",
               (expired || failed) && "opacity-40 blur-[3px]",
             )}
           >
             {url ? (
               <QRCodeSVG
                 value={url}
-                size={168}
+                size={152}
                 level="H"
                 marginSize={0}
                 fgColor="#0b2a18"
                 title={t.report.phone.qrAlt}
                 // Sigla în mijloc: codul are destulă corecție de erori cât să se citească prin ea.
-                imageSettings={{ src: "/logo.svg", width: 40, height: 40, excavate: true }}
+                imageSettings={{ src: "/logo.svg", width: 36, height: 36, excavate: true }}
                 className="size-full"
               />
             ) : (
@@ -247,7 +247,7 @@ export function PhoneQr({ free, onAdd }: { free: number; onAdd: (photo: Prepared
       )}
 
       {!full && (
-        <div className="flex w-48 flex-col items-center gap-2" aria-live="polite">
+        <div className="flex w-44 flex-col items-center gap-2" aria-live="polite">
           {expired || failed ? (
             <p className="text-muted-foreground text-sm font-medium">
               {failed
