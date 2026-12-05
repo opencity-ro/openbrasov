@@ -113,7 +113,7 @@ export function ReportWizard() {
   useEffect(() => () => current.current.forEach((photo) => URL.revokeObjectURL(photo.url)), []);
 
   const addPhoto = useCallback((photo: PreparedPhoto) => {
-    // Ultima plasă: oricât de repede ar sosi pozele, în sesizare încap cel mult două.
+    // Ultima plasă: oricât de repede ar sosi pozele, în sesizare nu intră mai multe decât încap.
     setPhotos((list) => {
       if (list.length < MAX_PHOTOS) return [...list, photo];
       URL.revokeObjectURL(photo.url);

@@ -97,7 +97,7 @@ export async function POST(request: NextRequest, { params }: Params) {
   if ((count ?? 0) >= PER_IP_PER_HOUR) return fail(429);
 
   // Locul pe link se ia înainte de orice altceva: rândul nou primește un număr
-  // crescător, deci din două poze trimise deodată trece doar cea care a ajuns prima.
+  // crescător, deci din pozele trimise deodată trec doar primele, cât încap.
   const linkHash = phoneLinkKey(link.id);
   const { data: row } = await admin
     .from("phone_photo_uploads")

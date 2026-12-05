@@ -263,7 +263,7 @@ export function PhoneUpload({
     setSent((list) => list.filter((item) => item.id !== photo.id));
     if (response?.status === 410) setExpired(true);
     else if (response?.status === 409) {
-      // Linkul a trimis deja două poze (de exemplu, din altă filă): restul locurilor
+      // Linkul și-a trimis deja pozele (de exemplu, din altă filă): restul locurilor
       // sunt ale pozelor de acolo.
       const here = latest.current.filter((item) => item.id !== photo.id).length;
       setEarlier(Math.max(0, MAX_PHOTOS - here));
@@ -297,7 +297,7 @@ export function PhoneUpload({
 
   const delivered = earlier + sent.filter((item) => item.status === "sent").length;
   const underway = sent.length - (delivered - earlier) + preparing;
-  // Fără loc: fie linkul și-a trimis cele două poze, fie sesizarea de pe calculator e plină.
+  // Fără loc: fie linkul și-a trimis poza, fie sesizarea de pe calculator e plină.
   const blocked = restored && free <= 0 && underway === 0;
   const note = !blocked
     ? delivered > 0
@@ -306,7 +306,7 @@ export function PhoneUpload({
     : delivered >= MAX_PHOTOS
       ? t.report.phone.full
       : t.report.phone.desktopFull;
-  const tile = "relative aspect-square w-[calc(50%-0.375rem)]";
+  const tile = "relative aspect-square w-full max-w-64";
 
   return (
     <div className="flex flex-col items-center gap-6 text-center">
@@ -323,7 +323,7 @@ export function PhoneUpload({
       ) : (
         <>
           {/*
-            O poză stă în mijloc; a doua intră lângă ea, iar prima alunecă la stânga.
+            Poza stă în mijloc, mare cât să se vadă bine.
           */}
           <ul className="flex w-full justify-center gap-3">
             <AnimatePresence initial={false}>
@@ -332,12 +332,12 @@ export function PhoneUpload({
                   key={`earlier-${index}`}
                   layout={!still}
                   className={cn(tile, "bg-primary/10 grid place-items-center rounded-2xl")}
-                  aria-label={t.report.phone.photoAlt.replace("{n}", String(index + 1))}
+                  aria-label={t.report.phone.photoAlt}
                 >
                   <CheckCircle2 className="text-primary size-10" aria-hidden="true" />
                 </motion.li>
               ))}
-              {sent.map((item, index) => (
+              {sent.map((item) => (
                 <motion.li
                   key={item.id}
                   layout={!still}
@@ -349,7 +349,7 @@ export function PhoneUpload({
                   {/* eslint-disable-next-line @next/next/no-img-element -- adresă locală, fără optimizare */}
                   <img
                     src={item.url}
-                    alt={t.report.phone.photoAlt.replace("{n}", String(earlier + index + 1))}
+                    alt={t.report.phone.photoAlt}
                     className={cn(
                       "border-border size-full rounded-2xl border object-cover transition-opacity",
                       item.status !== "sent" && "opacity-60",

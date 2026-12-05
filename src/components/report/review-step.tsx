@@ -18,9 +18,9 @@ const PREVIEW_ZOOM = 16.5;
 
 /**
  * Verificarea, de sus în jos: locul pe o hartă mică (apăsată, te duce înapoi la
- * alegerea locului), adresa, apoi pozele. Pe o poză, un clic (pe telefon) sau
- * trecerea cu mouse-ul (pe calculator) arată ce poți face cu ea: s-o ștergi sau
- * să mai adaugi una, cât timp sunt mai puțin de două.
+ * alegerea locului), adresa, apoi poza. Pe poză, un clic (pe telefon) sau
+ * trecerea cu mouse-ul (pe calculator) arată ce poți face cu ea: s-o ștergi și
+ * să alegi alta.
  */
 export function ReviewStep({
   photos,
@@ -35,7 +35,7 @@ export function ReviewStep({
   onRemove: (photo: PreparedPhoto) => void;
   onEditPlace: () => void;
 }) {
-  const { inputs, preparing, free, openGallery } = usePhotoAdder({ count: photos.length, onAdd });
+  const { inputs, preparing, openGallery } = usePhotoAdder({ count: photos.length, onAdd });
   // Poza deschisă cu un clic, pe telefon; pe calculator ajunge trecerea cu mouse-ul.
   const [open, setOpen] = useState<string | null>(null);
 
@@ -83,8 +83,8 @@ export function ReviewStep({
           Pe ecran lat, pozele cresc cât încape până la butoane: înălțimea ecranului
           minus restul paginii, între 14 și 28 rem. Pe ecran mic e loc de scroll.
         */}
-        <ul className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
-          {photos.map((photo, index) => {
+        <ul className="grid gap-3 sm:flex sm:flex-wrap">
+          {photos.map((photo) => {
             const active = open === photo.id;
             return (
               <li
@@ -95,7 +95,7 @@ export function ReviewStep({
                   type="button"
                   onClick={() => setOpen(active ? null : photo.id)}
                   aria-expanded={active}
-                  aria-label={t.report.photosAlt.replace("{n}", String(index + 1))}
+                  aria-label={t.report.photosAlt}
                   className="focus-visible:ring-ring/50 block size-full rounded-2xl outline-none focus-visible:ring-3"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element -- adresă locală, fără optimizare */}
@@ -126,22 +126,6 @@ export function ReviewStep({
                     <Trash2 aria-hidden="true" />
                     {t.report.reviewRemovePhoto}
                   </Button>
-                  {free > 0 && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="lg"
-                      // Pe o poză, butoanele au fundal plin, ca să se citească pe orice imagine.
-                      className="bg-background dark:bg-background hover:bg-muted dark:hover:bg-muted w-full max-w-40 text-sm"
-                      onClick={() => {
-                        setOpen(null);
-                        openGallery();
-                      }}
-                    >
-                      <ImagePlus aria-hidden="true" />
-                      {t.report.reviewAddPhoto}
-                    </Button>
-                  )}
                 </div>
               </li>
             );

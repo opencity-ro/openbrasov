@@ -10,10 +10,10 @@ import { PhoneQr } from "./phone-qr";
 import { usePhotoAdder } from "./use-photo-adder";
 
 /**
- * Pozele sesizării: două locuri, cu poza lor sau goale, iar dedesubt cele două
- * feluri de a adăuga: camera, deschisă direct (doar pe telefon), și galeria.
- * Pozele se pregătesc pe loc (optimizate, fără date sensibile); cât lucrează,
- * locul lor arată un indicator.
+ * Poza sesizării: un singur loc, cu poza sau gol, iar dedesubt cele două
+ * feluri de a o adăuga: camera, deschisă direct (doar pe telefon), și galeria.
+ * Poza se pregătește pe loc (optimizată, fără date sensibile); cât lucrează,
+ * locul ei arată un indicator.
  */
 export function PhotosStep({
   photos,
@@ -40,19 +40,19 @@ export function PhotosStep({
 
         {inputs}
 
-        <ul className="grid grid-cols-2 gap-3">
-          {photos.map((photo, index) => (
-            <li key={photo.id} className="relative aspect-square sm:aspect-[4/3]">
+        <ul className="grid gap-3">
+          {photos.map((photo) => (
+            <li key={photo.id} className="relative aspect-[4/3] sm:aspect-[2/1]">
               {/* eslint-disable-next-line @next/next/no-img-element -- adresă locală, fără optimizare */}
               <img
                 src={photo.url}
-                alt={t.report.photosAlt.replace("{n}", String(index + 1))}
+                alt={t.report.photosAlt}
                 className="border-border size-full rounded-2xl border object-cover"
               />
               <button
                 type="button"
                 onClick={() => onRemove(photo)}
-                aria-label={t.report.photosRemove.replace("{n}", String(index + 1))}
+                aria-label={t.report.photosRemove}
                 className="focus-visible:ring-ring/50 absolute -top-2 -right-2 grid size-9 place-items-center rounded-full outline-none focus-visible:ring-3"
               >
                 <span className="bg-foreground text-background grid size-7 place-items-center rounded-full shadow-md">
@@ -65,7 +65,7 @@ export function PhotosStep({
           {Array.from({ length: preparing }, (_, index) => (
             <li
               key={`preparing-${index}`}
-              className="bg-muted grid aspect-square place-items-center rounded-2xl sm:aspect-[4/3]"
+              className="bg-muted grid aspect-[4/3] place-items-center rounded-2xl sm:aspect-[2/1]"
               role="status"
             >
               <Loader2 className="text-muted-foreground size-6 animate-spin" aria-hidden="true" />
@@ -74,7 +74,7 @@ export function PhotosStep({
           ))}
 
           {Array.from({ length: Math.max(0, free) }, (_, index) => (
-            <li key={`empty-${index}`} className="aspect-square sm:aspect-[4/3]">
+            <li key={`empty-${index}`} className="aspect-[4/3] sm:aspect-[2/1]">
               {/* Locul gol deschide galeria: e cea mai mare țintă de pe ecran. */}
               <button
                 type="button"
@@ -86,7 +86,7 @@ export function PhotosStep({
                   <ImagePlus className="size-6" aria-hidden="true" />
                 </span>
                 <span className="text-muted-foreground text-sm font-medium">
-                  {t.report.photoSlot.replace("{n}", String(photos.length + preparing + index + 1))}
+                  {t.report.photoSlot}
                 </span>
               </button>
             </li>

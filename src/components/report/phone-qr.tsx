@@ -50,7 +50,7 @@ export function PhoneQr({ free, onAdd }: { free: number; onAdd: (photo: Prepared
   const [receiving, setReceiving] = useState(0);
   const [arrived, setArrived] = useState(false);
   const [now, setNow] = useState(() => Date.now());
-  // Câte poze au intrat în sesizare prin linkul de acum; serverul primește cel mult două.
+  // Câte poze au intrat în sesizare prin linkul de acum; serverul primește cel mult `MAX_PHOTOS`.
   const [used, setUsed] = useState(0);
   // Locurile libere, citite în clipa în care sosește poza, nu când s-a deschis canalul.
   const freeRef = useRef(free);
@@ -84,7 +84,7 @@ export function PhoneQr({ free, onAdd }: { free: number; onAdd: (photo: Prepared
   }, [request]);
 
   const left = link ? link.expiresAt - now : LINK_MS;
-  // Un link care și-a trimis cele două poze nu mai primește altele: dacă s-a
+  // Un link care și-a trimis pozele nu mai primește altele: dacă s-a
   // eliberat un loc (o poză ștearsă), e nevoie de un cod nou.
   const spent = used >= MAX_PHOTOS;
   const expired = link !== null && (left <= 0 || spent);
