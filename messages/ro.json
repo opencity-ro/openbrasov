@@ -288,7 +288,7 @@
     "consentIdentity": "Numele și adresa ta de email, pentru că sesizarea e trimisă în numele tău.",
     "consentHome": "Adresa ta de domiciliu, cerută de lege pentru petiții. Rămâne doar pe telefonul tău.",
     "consentWarningTitle": "Important",
-    "consentWarning": "Emailul către instituție pleacă din căsuța ta de email și conține numele și adresa ta de email. Fără ele, legea nu obligă instituția să răspundă.",
+    "consentWarning": "Emailul către instituție pleacă din căsuța ta de email și trebuie să conțină numele și adresa ta de email. Fără ele, legea nu obligă instituția să răspundă.",
     "consentCheck": "Am citit și sunt de acord cu {terms} și cu {privacy}.",
     "consentTerms": "Termenii",
     "consentPrivacy": "Politica de confidențialitate",
