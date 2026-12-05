@@ -282,7 +282,11 @@ export function PlaceStep({
 
       <PlaceSearch near={view?.place.point ?? null} onPick={pick} />
 
-      <div className="border-border relative min-h-[22rem] flex-1 overflow-hidden rounded-2xl border sm:min-h-64">
+      {/*
+        Pe telefon harta ia tot ce rămâne din ecran. Pe ecran lat cardul e cât
+        conținutul, deci harta are înălțimea ei: ecranul minus restul pasului.
+      */}
+      <div className="border-border relative min-h-[22rem] flex-1 overflow-hidden rounded-2xl border sm:h-[clamp(16rem,calc(100dvh-31rem),34rem)] sm:min-h-0 sm:flex-none">
         <BrasovMap className="absolute inset-0">
           <CenterTracker start={start} goTo={goTo} onView={onView} />
         </BrasovMap>
