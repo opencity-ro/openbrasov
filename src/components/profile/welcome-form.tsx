@@ -29,7 +29,7 @@ const initialState: WelcomeState = { status: "idle" };
 function SubmitButton() {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" size="xl" className="w-full" disabled={pending}>
+    <Button type="submit" size="xl" className="w-full sm:w-auto sm:self-start" disabled={pending}>
       {t.welcome[pending ? "submitting" : "submit"]}
       {pending ? (
         <Loader2 className="animate-spin" aria-hidden="true" />

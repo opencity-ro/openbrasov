@@ -282,7 +282,11 @@ export function PlaceStep({
 
       <PlaceSearch near={view?.place.point ?? null} onPick={pick} />
 
-      <div className="border-border relative min-h-[22rem] flex-1 overflow-hidden rounded-2xl border sm:min-h-64">
+      {/*
+        Pe telefon harta ia tot ce rămâne din ecran. Pe ecran lat cardul e cât
+        conținutul, deci harta are înălțimea ei: ecranul minus restul pasului.
+      */}
+      <div className="border-border relative min-h-[22rem] flex-1 overflow-hidden rounded-2xl border sm:h-[clamp(15rem,calc(100dvh-33rem),34rem)] sm:min-h-0 sm:flex-none">
         <BrasovMap className="absolute inset-0">
           <CenterTracker start={start} goTo={goTo} onView={onView} />
         </BrasovMap>
@@ -298,8 +302,9 @@ export function PlaceStep({
         <span className="bg-foreground/60 pointer-events-none absolute top-1/2 left-1/2 z-10 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full" />
       </div>
 
-      <div className="border-border bg-card flex flex-col gap-3 rounded-2xl border p-4">
-        <div className="flex min-h-6 items-start gap-2" aria-live="polite">
+      {/* Pe ecran lat locul ales și butoanele stau pe același rând, ca harta să aibă loc. */}
+      <div className="border-border bg-card flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center sm:py-3">
+        <div className="flex min-h-6 items-start gap-2 sm:min-w-0 sm:flex-1" aria-live="polite">
           <MapPin className="text-primary mt-0.5 size-5 shrink-0" aria-hidden="true" />
           {!view ? (
             <Skeleton className="h-5 w-48" />
@@ -325,7 +330,7 @@ export function PlaceStep({
           </Button>
         )}
 
-        <div className="flex gap-2">
+        <div className="flex shrink-0 gap-2">
           <Button type="button" variant="outline" size="xl" className="text-sm" onClick={onBack}>
             <ArrowLeft aria-hidden="true" />
             {t.report.back}
@@ -333,7 +338,7 @@ export function PlaceStep({
           <Button
             type="button"
             size="xl"
-            className="flex-1 text-sm"
+            className="flex-1 text-sm sm:flex-none"
             disabled={!ready}
             onClick={() => view && onConfirm(view.place)}
           >

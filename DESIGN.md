@@ -1,6 +1,6 @@
 ---
 name: open-brasov-design
-description: "Limbajul vizual al platformei: cerneală neutră ca ancoră, verde ca singura culoare de voltaj, portocaliu doar pentru acțiune, albastru și galben numai pe date. Outfit pe tot site-ul, de la titlu la buton. Suprafețe separate prin linii de un punct, nu prin umbre. Avem și temă deschisă, fiindcă oamenii deschid aplicația afară, în soare."
+description: "Limbajul vizual al platformei: prietenos, colorat și vizual, dar profesionist. Cerneală neutră ca ancoră, verde ca marcă, portocaliu pentru acțiune și pentru ce nu e gata, nuanțe ușoare din paletă pe panourile care ajută omul. Outfit pe tot site-ul, de la titlu la buton. Suprafețe separate prin linii de un punct, nu prin umbre. Avem și temă deschisă, fiindcă oamenii deschid aplicația afară, în soare."
 
 brand:
   ink: "#14171a"
@@ -64,6 +64,7 @@ Pânză aproape neagră, o singură culoare de voltaj, ierarhie făcută din tre
 
 - **Ambele teme sunt de rang egal.** Suntem un serviciu public pe care cineva îl deschide în stradă, cu soarele în ecran, deci tema deschisă se proiectează odată cu cea închisă.
 - **Două culori cromatice, nu una.** Verdele e marca, portocaliul e acțiunea. Restul culorilor din aplicație sunt date, nu identitate.
+- **Prietenos, colorat, vizual, dar profesionist.** Omul trebuie să înțeleagă din privire, nu din citit: o imagine, o iconiță într-un cerc colorat, o culoare care se schimbă, un semn că ceva e viu. Textele sunt scurte și la obiect („apare aici", nu „o vezi aici în câteva secunde"). Culoarea și mișcarea spun ceva; niciuna nu e pusă doar ca să umple.
 
 ## Culorile
 
@@ -89,6 +90,15 @@ Celelalte două culori din paletă poartă **date, nu marcă**, și au fiecare u
 
 Niciuna nu devine culoare de fundal de secțiune, de buton principal sau de navigație. Dacă într-o zi una dintre ele ajunge să decoreze, înseamnă că a încetat să mai însemne ceva.
 
+### Culoarea care ajută
+
+Pe lângă rolurile de mai sus, paleta dă viață interfeței în câteva feluri, mereu cu un motiv:
+
+- **Nuanțe ușoare (10-15%)** ale verdelui sau portocaliului pe panourile care ajută omul: un drum alternativ (codul QR), o explicație, o stare goală. Panoul poate avea un degrade ușor în aceeași culoare (de la nuanță la suprafață), cu bordura în aceeași culoare la 20%.
+- **Progresul se colorează**: din portocaliu (gol, mai e de lucru) în verde (gata), amestecat cu `color-mix(in oklab, …)`, cu procentul scris lângă.
+- **Iconițele stau în cercuri sau pătrate rotunjite colorate** (`bg-primary/10 text-primary`), nu goale pe pânză.
+- **Semne vii**: un punct care pulsează când pagina chiar așteaptă ceva (o poză de pe telefon, o sesizare nouă).
+
 ## Literele
 
 Două familii, cu meserii care nu se suprapun.
@@ -103,7 +113,9 @@ Două familii, cu meserii care nu se suprapun.
 - Colțuri: **8px** pe controale, **16px** pe carduri. Pilula completă apare în două locuri și numai acolo: eticheta mică dintr-un buton și degetul barei de derulare, adică forme care nu sunt nici control, nici card.
 - Separarea se face cu **linii de un punct** și cu trepte de suprafață, nu cu umbre. Pe o pânză aproape neagră umbra nu se vede, iar pe cea deschisă îngroașă interfața degeaba.
 - Treptele de suprafață pe întuneric: pânza `#14171a` → cardul `#1a1e22` → suprafața a doua `#202429`. Nu se sare o treaptă.
-- Singurele umbre din sistem sunt ale obiectelor care chiar stau deasupra altora: semnele de pe hartă și butonul așezat peste ea.
+- Umbrele moi (cu deplasare și estompare, `shadow-sm`…`shadow-lg`) sunt pentru obiectele care chiar stau deasupra sau pe care pui mâna: semnele de pe hartă, butonul de peste ea, codul QR, cardul sesizării peste harta estompată, insignele care plutesc peste o margine.
+- Panourile mari care țin un întreg pas pot avea colțuri de **24px**.
+- Butoanele sunt **cât conținutul lor**, nu cât rândul: pe ecran lat, niciun buton nu se întinde pe toată lățimea cardului (`w-full sm:w-auto sm:self-start`, iar într-un rând `flex-1 sm:flex-none`). Doar pe telefon, unde degetul are nevoie de țintă mare, butonul principal poate lua tot rândul.
 
 ## Harta desenată
 
@@ -125,9 +137,9 @@ Orice mișcare respectă `prefers-reduced-motion`; cu ea pornită, conținutul a
 
 ## Ce nu facem
 
-- Fără degradeuri atmosferice, fără aureole colorate, fără sticlă mată.
+- Fără degradeuri atmosferice, fără aureole colorate fără deplasare, fără sticlă mată ca decor. Degradeul ușor dintr-o singură culoare, pe un panou care ajută, e permis (vezi „Culoarea care ajută").
 - Fără verde ca fundal de secțiune.
 - Fără capturi de ecran false construite din `div`-uri.
 - Fără cifre inventate: nu scriem numere de sesizări sau de utilizatori până nu sunt reale.
-- Fără emoji ca iconițe de interfață. Iconițele hărții sunt alt lucru: acolo imaginile sunt chiar conținutul.
+- Fără emoji în locul iconițelor funcționale (butoane, meniuri, stări). Un emoji e permis ca accent prietenos în capul unui panou (unul singur, `aria-hidden`, într-un pătrat rotunjit), ca 📱 la trimiterea de pe telefon. Iconițele hărții sunt alt lucru: acolo imaginile sunt chiar conținutul.
 - Fără etichetă mică de categorie deasupra fiecărui titlu de secțiune. Titlul se susține singur.

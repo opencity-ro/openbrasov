@@ -18,6 +18,7 @@ import { checkCode } from "@/lib/forms/code";
 import { checkEmail } from "@/lib/forms/email";
 import { codeError, emailError } from "@/lib/forms/messages";
 import { t } from "@/lib/messages";
+import { requestIp } from "@/lib/server/request-ip";
 import { SITE_URL } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 
@@ -52,13 +53,6 @@ async function authOrigin(): Promise<string> {
   if (process.env.NODE_ENV !== "production") allowed.add("http://localhost:4300");
 
   return requested && allowed.has(requested) ? requested : new URL(SITE_URL).origin;
-}
-
-/** Adresa IP a cererii, pentru limite. Vercel o pune prima în `x-forwarded-for`. */
-async function requestIp(): Promise<string | null> {
-  const headerList = await headers();
-  const forwarded = headerList.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return forwarded || headerList.get("x-real-ip") || null;
 }
 
 /** Trimite emailul cu codul și linkul. Aceeași acțiune servește și „Solicită un cod nou". */

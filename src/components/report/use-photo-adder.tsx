@@ -14,8 +14,8 @@ const ERRORS = {
 
 /**
  * Adăugarea pozelor, aceeași pe pasul cu pozele și pe verificare: două câmpuri
- * ascunse (galeria și camera din spate), pregătirea fiecărei poze și limita de
- * două. `inputs` se pune o dată în pagină; butoanele cheamă `openGallery` sau
+ * ascunse (galeria și camera din spate), pregătirea fiecărei poze și limita
+ * `MAX_PHOTOS`. `inputs` se pune o dată în pagină; butoanele cheamă `openGallery` sau
  * `openCamera`.
  */
 export function usePhotoAdder({
@@ -51,7 +51,7 @@ export function usePhotoAdder({
   const inputs = (
     <>
       {[
-        { ref: galleryRef, capture: undefined, multiple: true },
+        { ref: galleryRef, capture: undefined, multiple: MAX_PHOTOS > 1 },
         { ref: cameraRef, capture: "environment" as const, multiple: false },
       ].map(({ ref, capture, multiple }) => (
         <input

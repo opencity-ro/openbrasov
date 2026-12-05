@@ -87,10 +87,15 @@ export function ConsentStep({ onAccept }: { onAccept: () => void }) {
       </label>
 
       <div className="flex flex-col gap-3">
-        <Button size="xl" className="w-full" disabled={!agreed} onClick={onAccept}>
+        <Button
+          size="xl"
+          className="w-full sm:w-auto sm:self-start"
+          disabled={!agreed}
+          onClick={onAccept}
+        >
           {t.report.consentAccept}
         </Button>
-        <p className="text-muted-foreground text-center text-xs leading-relaxed">
+        <p className="text-muted-foreground text-center text-xs leading-relaxed sm:text-left">
           {t.report.consentDelete}
         </p>
       </div>
