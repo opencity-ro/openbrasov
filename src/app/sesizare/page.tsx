@@ -22,7 +22,7 @@ export default function NewReportPage() {
         <ReportBackdrop />
         <main
           id="continut"
-          className="mx-auto flex min-h-[calc(100dvh-4rem-1px)] w-full max-w-2xl flex-col px-4 pt-6 sm:max-w-5xl sm:justify-center sm:px-6 sm:py-8"
+          className="mx-auto flex min-h-[calc(100dvh-4rem-1px)] w-full max-w-2xl flex-col px-4 pt-6 sm:max-w-5xl sm:justify-center sm:px-6 sm:py-6"
         >
           {/*
             Pe ecran lat, sesizarea stă pe un card deasupra hărții, cât conținutul
