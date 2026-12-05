@@ -333,7 +333,7 @@ export function PlaceStep({
           <Button
             type="button"
             size="xl"
-            className="flex-1 text-sm"
+            className="flex-1 text-sm sm:flex-none"
             disabled={!ready}
             onClick={() => view && onConfirm(view.place)}
           >

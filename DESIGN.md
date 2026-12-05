@@ -115,6 +115,7 @@ Două familii, cu meserii care nu se suprapun.
 - Treptele de suprafață pe întuneric: pânza `#14171a` → cardul `#1a1e22` → suprafața a doua `#202429`. Nu se sare o treaptă.
 - Umbrele moi (cu deplasare și estompare, `shadow-sm`…`shadow-lg`) sunt pentru obiectele care chiar stau deasupra sau pe care pui mâna: semnele de pe hartă, butonul de peste ea, codul QR, cardul sesizării peste harta estompată, insignele care plutesc peste o margine.
 - Panourile mari care țin un întreg pas pot avea colțuri de **24px**.
+- Butoanele sunt **cât conținutul lor**, nu cât rândul: pe ecran lat, niciun buton nu se întinde pe toată lățimea cardului (`w-full sm:w-auto sm:self-start`, iar într-un rând `flex-1 sm:flex-none`). Doar pe telefon, unde degetul are nevoie de țintă mare, butonul principal poate lua tot rândul.
 
 ## Harta desenată
 

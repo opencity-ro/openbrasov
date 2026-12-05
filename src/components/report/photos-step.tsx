@@ -100,7 +100,7 @@ export function PhotosStep({
               type="button"
               variant="outline"
               size="xl"
-              className="hidden flex-1 text-sm pointer-coarse:inline-flex"
+              className="hidden flex-1 text-sm sm:flex-none pointer-coarse:inline-flex"
               onClick={openCamera}
             >
               <Camera aria-hidden="true" />
@@ -110,7 +110,7 @@ export function PhotosStep({
               type="button"
               variant="outline"
               size="xl"
-              className="flex-1 text-sm"
+              className="flex-1 text-sm sm:flex-none"
               onClick={openGallery}
             >
               <ImagePlus aria-hidden="true" />
