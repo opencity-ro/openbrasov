@@ -1,8 +1,16 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Image as ImageIcon, MapPin } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Image as ImageIcon,
+  Loader2,
+  LocateFixed,
+  MapPin,
+} from "lucide-react";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 
 import { BrasovMap } from "@/components/map/brasov-map";
 import { useMapInstance } from "@/components/map/map-context";
@@ -262,6 +270,27 @@ export function PlaceStep({
   const inside = view ? inServiceArea(view.place.point) : true;
   const ready = view !== null && precise && inside;
 
+  // Locul tău, dintr-o singură citire: harta zboară acolo, pinul rămâne în mijloc.
+  const [locating, setLocating] = useState(false);
+  const locate = () => {
+    const fail = (denied: boolean) => {
+      setLocating(false);
+      toast.error(denied ? t.map.locationDenied : t.map.locationUnavailable, {
+        description: denied ? t.map.locationDeniedHint : t.map.locationUnavailableHint,
+      });
+    };
+    if (!("geolocation" in navigator)) return fail(false);
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setLocating(false);
+        setGoTo({ point: { latitude: coords.latitude, longitude: coords.longitude }, zoom: 18 });
+      },
+      (error) => fail(error.code === error.PERMISSION_DENIED),
+      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 30_000 },
+    );
+  };
+
   const pick = useCallback((result: PlaceResult) => {
     setGoTo({
       point: { latitude: result.latitude, longitude: result.longitude },
@@ -280,14 +309,34 @@ export function PlaceStep({
         </p>
       </div>
 
-      <PlaceSearch near={view?.place.point ?? null} onPick={pick} />
+      <div className="flex gap-2">
+        <div className="min-w-0 flex-1">
+          <PlaceSearch near={view?.place.point ?? null} onPick={pick} />
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="xl"
+          className="shrink-0 text-sm"
+          disabled={locating}
+          aria-busy={locating}
+          onClick={locate}
+        >
+          {locating ? (
+            <Loader2 className="animate-spin" aria-hidden="true" />
+          ) : (
+            <LocateFixed aria-hidden="true" />
+          )}
+          {/* Pe telefonul îngust rămâne doar semnul; numele îl spune eticheta. */}
+          <span className="sr-only sm:not-sr-only">{t.report.locateMe}</span>
+        </Button>
+      </div>
 
       {/*
-        Pe telefon harta ia tot ce rămâne din ecran. Pe ecran lat cardul e cât
-        conținutul, deci harta are înălțimea ei: ecranul minus restul pasului.
+        Harta ia tot ce rămâne din card (pe telefon, din ecran).
       */}
-      <div className="border-border relative min-h-[22rem] flex-1 overflow-hidden rounded-2xl border sm:h-[clamp(15rem,calc(100dvh-33rem),34rem)] sm:min-h-0 sm:flex-none">
-        <BrasovMap className="absolute inset-0">
+      <div className="border-border relative min-h-[22rem] flex-1 overflow-hidden rounded-2xl border sm:min-h-56">
+        <BrasovMap className="absolute inset-0" locate={false}>
           <CenterTracker start={start} goTo={goTo} onView={onView} />
         </BrasovMap>
 

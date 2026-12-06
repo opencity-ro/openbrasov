@@ -10,6 +10,7 @@ import type { ReportPlace } from "@/lib/report/draft";
 import type { PreparedPhoto } from "@/lib/report/photo";
 import { cn } from "@/lib/utils";
 
+import { PhotoView } from "./photo-view";
 import { PlaceLabel } from "./place-step";
 import { usePhotoAdder } from "./use-photo-adder";
 
@@ -37,23 +38,24 @@ export function ReviewStep({
 }) {
   const { inputs, preparing, openGallery } = usePhotoAdder({ count: photos.length, onAdd });
   // Poza deschisă cu un clic, pe telefon; pe calculator ajunge trecerea cu mouse-ul.
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const photo = photos[0];
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-h-0 flex-1 flex-col gap-6">
       <h1 className="font-heading text-3xl font-bold">{t.report.reviewTitle}</h1>
       {inputs}
 
-      {/* Pe ecran lat, locul și poza stau alături, de aceeași înălțime: tot pasul încape pe ecran. */}
-      <div className="grid gap-6 sm:grid-cols-2">
-        <section className="flex flex-col gap-3">
+      {/* Pe ecran lat, locul și poza stau alături, de aceeași înălțime, cât rămâne din card. */}
+      <div className="grid flex-1 gap-6 sm:min-h-0 sm:grid-cols-2">
+        <section className="flex min-h-0 flex-col gap-3">
           <h2 className="text-muted-foreground text-sm font-medium">{t.report.reviewPlace}</h2>
-          <div className="border-border bg-card overflow-hidden rounded-2xl border">
+          <div className="border-border bg-card flex flex-1 flex-col overflow-hidden rounded-2xl border">
             <button
               type="button"
               onClick={onEditPlace}
               aria-label={t.report.reviewChangePlace}
-              className="group focus-visible:ring-ring/50 relative block aspect-[2/1] w-full outline-none focus-visible:ring-3 focus-visible:ring-inset sm:aspect-auto sm:h-52"
+              className="group focus-visible:ring-ring/50 relative block aspect-[2/1] w-full outline-none focus-visible:ring-3 focus-visible:ring-inset sm:aspect-auto sm:min-h-44 sm:flex-1"
             >
               <BrasovMap
                 className="pointer-events-none absolute inset-0"
@@ -79,84 +81,65 @@ export function ReviewStep({
           </div>
         </section>
 
-        <section className="flex flex-col gap-3">
+        <section className="flex min-h-0 flex-col gap-3">
           <h2 className="text-muted-foreground text-sm font-medium">{t.report.reviewPhotos}</h2>
-          <ul className="grid flex-1 gap-3">
-            {photos.map((photo) => {
-              const active = open === photo.id;
-              return (
-                <li
-                  key={photo.id}
-                  className="group relative aspect-square sm:aspect-auto sm:min-h-52"
+          <div className="group relative aspect-[4/3] sm:aspect-auto sm:min-h-44 sm:flex-1">
+            {photo ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setOpen(!open)}
+                  aria-expanded={open}
+                  aria-label={t.report.photosAlt}
+                  className="focus-visible:ring-ring/50 absolute inset-0 rounded-2xl outline-none focus-visible:ring-3"
                 >
-                  <button
+                  <PhotoView src={photo.url} alt="" />
+                </button>
+                <div
+                  className={cn(
+                    "absolute inset-0 flex items-center justify-center rounded-2xl bg-black/55 p-3 backdrop-blur-[2px] transition-opacity duration-150",
+                    open
+                      ? "opacity-100"
+                      : "pointer-events-none opacity-0 pointer-fine:group-hover:pointer-events-auto pointer-fine:group-hover:opacity-100",
+                  )}
+                >
+                  <Button
                     type="button"
-                    onClick={() => setOpen(active ? null : photo.id)}
-                    aria-expanded={active}
-                    aria-label={t.report.photosAlt}
-                    className="focus-visible:ring-ring/50 block size-full rounded-2xl outline-none focus-visible:ring-3"
+                    variant="outline"
+                    size="lg"
+                    // Pe poză, butonul are fundal plin, ca să se citească pe orice imagine.
+                    className="text-destructive hover:text-destructive bg-background dark:bg-background hover:bg-muted dark:hover:bg-muted text-sm"
+                    onClick={() => {
+                      setOpen(false);
+                      onRemove(photo);
+                    }}
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element -- adresă locală, fără optimizare */}
-                    <img
-                      src={photo.url}
-                      alt=""
-                      className="border-border size-full rounded-2xl border object-cover"
-                    />
-                  </button>
-                  <div
-                    className={cn(
-                      "absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-2xl bg-black/55 p-3 backdrop-blur-[2px] transition-opacity duration-150",
-                      active
-                        ? "opacity-100"
-                        : "pointer-events-none opacity-0 pointer-fine:group-hover:pointer-events-auto pointer-fine:group-hover:opacity-100",
-                    )}
-                  >
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="lg"
-                      className="text-destructive hover:text-destructive bg-background dark:bg-background hover:bg-muted dark:hover:bg-muted w-full max-w-40 text-sm"
-                      onClick={() => {
-                        setOpen(null);
-                        onRemove(photo);
-                      }}
-                    >
-                      <Trash2 aria-hidden="true" />
-                      {t.report.reviewRemovePhoto}
-                    </Button>
-                  </div>
-                </li>
-              );
-            })}
-
-            {Array.from({ length: preparing }, (_, index) => (
-              <li
-                key={`preparing-${index}`}
-                className="bg-muted grid aspect-square place-items-center rounded-2xl sm:aspect-auto sm:min-h-52"
+                    <Trash2 aria-hidden="true" />
+                    {t.report.reviewRemovePhoto}
+                  </Button>
+                </div>
+              </>
+            ) : preparing > 0 ? (
+              <div
+                className="bg-muted absolute inset-0 grid place-items-center rounded-2xl"
                 role="status"
               >
                 <Loader2 className="text-muted-foreground size-6 animate-spin" aria-hidden="true" />
                 <span className="sr-only">{t.report.photosPreparing}</span>
-              </li>
-            ))}
-
-            {photos.length === 0 && preparing === 0 && (
-              <li className="aspect-square sm:aspect-auto sm:min-h-52">
-                <button
-                  type="button"
-                  onClick={openGallery}
-                  className="border-border bg-muted/30 hover:border-primary/60 hover:bg-primary/5 group/add flex size-full flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed transition-colors"
-                >
-                  <span className="bg-primary/10 text-primary grid size-12 place-items-center rounded-full">
-                    <ImagePlus className="size-6" aria-hidden="true" />
-                  </span>
-                  <span className="text-muted-foreground text-sm font-medium">
-                    {t.report.photosGallery}
-                  </span>
-                </button>
-              </li>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={openGallery}
+                className="border-border bg-muted/30 hover:border-primary/60 hover:bg-primary/5 focus-visible:ring-ring/50 absolute inset-0 flex flex-col items-center justify-center gap-2.5 rounded-2xl border-2 border-dashed transition-colors outline-none focus-visible:ring-3"
+              >
+                <span className="bg-primary/10 text-primary grid size-11 place-items-center rounded-full">
+                  <ImagePlus className="size-5" aria-hidden="true" />
+                </span>
+                <span className="text-sm font-semibold">{t.report.photoSlot}</span>
+              </button>
             )}
-          </ul>
+          </div>
         </section>
       </div>
     </div>
