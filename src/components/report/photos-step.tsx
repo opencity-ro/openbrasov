@@ -39,8 +39,9 @@ export function PhotosStep({
 
   const photo = photos[0];
   // Același loc, gol sau cu poza: pe telefon lat cât ecranul, pe calculator cât
-  // rămâne din card, ca pasul să aibă aceeași mărime ca ceilalți.
-  const slot = "relative aspect-[4/3] sm:aspect-auto sm:min-h-48 sm:flex-1";
+  // rămâne din card, dar niciodată mai mic decât o poză bine vizibilă; poza de
+  // context de dedesubt nu ia din el, pasul se derulează în card.
+  const slot = "relative aspect-[4/3] sm:aspect-auto sm:min-h-[22rem] sm:flex-1";
 
   return (
     // Pe calculator, codul QR stă în dreapta pozei, ca un al doilea drum până la ea.
