@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.0](https://github.com/opencity-ro/openbrasov/compare/v0.19.0...v0.20.0) (2026-12-07)
+
+
+### Funcționalități
+
+* **report:** send photos from the phone via QR code ([#84](https://github.com/opencity-ro/openbrasov/issues/84)) ([867a5d6](https://github.com/opencity-ro/openbrasov/commit/867a5d6c8a50c739e4ff11fde0e33875ce2268ee))
+
 ## [0.19.0](https://github.com/opencity-ro/openbrasov/compare/v0.18.0...v0.19.0) (2026-12-03)
 
 
