@@ -8,23 +8,29 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { inServiceArea } from "@/lib/geo/area";
 import { t } from "@/lib/messages";
 import { saveConsent, useConsent } from "@/lib/report/consent";
+import { detailsProblem, SURE_CONFIDENCE } from "@/lib/report/details";
 import {
+  EMPTY_DETAILS,
   loadDraft,
   REPORT_STEPS as STEPS,
   saveDraft,
+  type ReportDetails,
   type ReportPlace,
   type ReportStep as Step,
+  type ReportText,
 } from "@/lib/report/draft";
 import { MAX_PHOTOS, type PreparedPhoto } from "@/lib/report/photo";
+import { REPORT_CATEGORIES } from "@/lib/reports/categories";
 
 import { ConsentStep } from "./consent-step";
+import { DetailsStep, guessIsSure } from "./details-step";
 import { PhotosStep } from "./photos-step";
 import { PlaceStep } from "./place-step";
 import { ReviewStep } from "./review-step";
 
 /**
- * Unde ești în sesizare: pasul și cât e gata. Câte o treime pentru poze, loc și
- * verificare; culoarea trece din portocaliu (gol) în verde (totul gata).
+ * Unde ești în sesizare: pasul și cât e gata. Câte un sfert pentru poze,
+ * detalii, loc și verificare; culoarea trece din portocaliu (gol) în verde (totul gata).
  */
 function Progress({ step, done }: { step: Step; done: number }) {
   const index = STEPS.indexOf(step);
@@ -81,7 +87,11 @@ export function ReportWizard() {
   const [step, setStep] = useState<Step>("photos");
   const [photos, setPhotos] = useState<PreparedPhoto[]>([]);
   const [place, setPlace] = useState<ReportPlace | null>(null);
+  const [details, setDetails] = useState<ReportDetails>(EMPTY_DETAILS);
+  const [text, setText] = useState<ReportText | null>(null);
   const [restored, setRestored] = useState(false);
+  // Ce lipsește la detalii; se arată abia după ce omul a încercat să meargă mai departe.
+  const [tried, setTried] = useState(false);
 
   // La deschidere: sesizarea lăsată în filă, dacă există.
   useEffect(() => {
@@ -92,6 +102,8 @@ export function ReportWizard() {
         setStep(draft.step);
         setPhotos(draft.photos);
         setPlace(draft.place);
+        setDetails(draft.details);
+        setText(draft.text);
       }
       setRestored(true);
     });
@@ -102,8 +114,82 @@ export function ReportWizard() {
 
   // După fiecare schimbare, sesizarea se ține minte din nou.
   useEffect(() => {
-    if (restored) void saveDraft({ step, photos, place });
-  }, [restored, step, photos, place]);
+    if (restored) void saveDraft({ step, photos, place, details, text });
+  }, [restored, step, photos, place, details, text]);
+
+  // Categoria se ghicește din prima poză, cât omul e încă la poze. O singură
+  // dată pe poză; propunerea nu schimbă o categorie aleasă de om.
+  const first = photos[0] ?? null;
+  const guessing = restored && first !== null && details.guess?.photoId !== first.id;
+  useEffect(() => {
+    if (!guessing || !first) return;
+    let live = true;
+    const form = new FormData();
+    form.append("photo", first.blob);
+    void fetch("/api/sesizare/categorie", { method: "POST", body: form })
+      .then((response) => (response.ok ? response.json() : null))
+      .catch(() => null)
+      .then((answer: { category?: unknown; confidence?: unknown } | null) => {
+        if (!live) return;
+        const category = REPORT_CATEGORIES.find((key) => key === answer?.category) ?? null;
+        const confidence = Number(answer?.confidence) || 0;
+        setDetails((current) => {
+          // Doar o propunere sigură completează categoria; altfel o alege omul.
+          const proposed = confidence >= SURE_CONFIDENCE ? category : null;
+          const next = current.picked ? current.category : (proposed ?? current.category);
+          return {
+            ...current,
+            guess: { photoId: first.id, category, confidence },
+            category: next,
+            checks: next === current.category ? current.checks : [],
+          };
+        });
+      });
+    return () => {
+      live = false;
+    };
+  }, [guessing, first]);
+
+  // Textul sesizării se scrie când ajungi la verificare și din nou doar dacă
+  // s-a schimbat ceva din ce intră în el (categoria, bifele, descrierea, locul).
+  const source =
+    details.category && place
+      ? JSON.stringify([details.category, details.checks, details.description.trim(), place])
+      : null;
+  const writing = step === "review" && source !== null && text?.source !== source;
+  useEffect(() => {
+    if (!writing || !source || !details.category || !place) return;
+    let live = true;
+    const form = new FormData();
+    form.append("category", details.category);
+    for (const check of details.checks) form.append("detail", check);
+    form.append("description", details.description.trim());
+    form.append("latitude", String(place.point.latitude));
+    form.append("longitude", String(place.point.longitude));
+    if (place.spot) form.append("spot", place.spot);
+    void fetch("/api/sesizare/text", { method: "POST", body: form })
+      .then((response) => (response.ok ? response.json() : null))
+      .catch(() => null)
+      .then((answer: { text?: unknown } | null) => {
+        if (!live) return;
+        const value = typeof answer?.text === "string" ? answer.text : "";
+        setText({ value, source, failed: !value });
+      });
+    return () => {
+      live = false;
+    };
+    // `source` cuprinde tot ce intră în cerere.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [writing, source]);
+
+  const problem = !details.category
+    ? ("category" as const)
+    : detailsProblem({
+        category: details.category,
+        details: details.checks,
+        description: details.description,
+        sure: guessIsSure(details),
+      });
 
   // Pozele locale se eliberează când pleci din pagină.
   const current = useRef(photos);
@@ -145,7 +231,14 @@ export function ReportWizard() {
     <div className="flex min-h-0 flex-1 flex-col gap-6">
       <Progress
         step={step}
-        done={[photos.length > 0, place !== null, step === "review"].filter(Boolean).length}
+        done={
+          [
+            photos.length > 0,
+            details.category !== null && problem === null,
+            place !== null,
+            step === "review",
+          ].filter(Boolean).length
+        }
       />
 
       {step === "photos" && (
@@ -156,7 +249,46 @@ export function ReportWizard() {
               size="xl"
               className="flex-1 text-sm sm:flex-none"
               disabled={photos.length === 0}
-              onClick={() => setStep("place")}
+              onClick={() => setStep("details")}
+            >
+              {t.report.next}
+              <ArrowRight aria-hidden="true" />
+            </Button>
+          </Actions>
+        </>
+      )}
+
+      {step === "details" && (
+        <>
+          <DetailsStep
+            details={details}
+            guessing={guessing}
+            problem={tried ? problem : null}
+            onChange={setDetails}
+          />
+          <Actions>
+            <Button
+              variant="outline"
+              size="xl"
+              className="text-sm"
+              onClick={() => setStep("photos")}
+            >
+              <ArrowLeft aria-hidden="true" />
+              {t.report.back}
+            </Button>
+            <Button
+              size="xl"
+              className="flex-1 text-sm sm:flex-none"
+              onClick={() => {
+                setTried(true);
+                if (problem === null) return setStep("place");
+                // Prima problemă primește focusul, după ce apare marcată.
+                requestAnimationFrame(() =>
+                  document
+                    .querySelector<HTMLElement>("[data-invalid], [aria-invalid='true']")
+                    ?.focus(),
+                );
+              }}
             >
               {t.report.next}
               <ArrowRight aria-hidden="true" />
@@ -169,7 +301,7 @@ export function ReportWizard() {
         <PlaceStep
           place={place}
           photoPlace={photoPlace}
-          onBack={() => setStep("photos")}
+          onBack={() => setStep("details")}
           onConfirm={(chosen) => {
             setPlace(chosen);
             setStep("review");
@@ -177,7 +309,7 @@ export function ReportWizard() {
         />
       )}
 
-      {step === "review" && place && (
+      {step === "review" && place && details.category && (
         <>
           <ReviewStep
             photos={photos}
@@ -185,6 +317,10 @@ export function ReportWizard() {
             onAdd={addPhoto}
             onRemove={removePhoto}
             onEditPlace={() => setStep("place")}
+            category={details.category}
+            text={writing ? null : text}
+            onText={(value) => source && setText({ value, source })}
+            onRewrite={() => setText(null)}
           />
           <Actions>
             <Button

@@ -1,13 +1,27 @@
 "use client";
 
-import { ImagePlus, Loader2, MapPin, Pencil, Trash2 } from "lucide-react";
-import { useState } from "react";
+import {
+  AlertCircle,
+  ImagePlus,
+  Landmark,
+  Loader2,
+  MapPin,
+  Pencil,
+  RefreshCw,
+  Scale,
+  Trash2,
+} from "lucide-react";
+import { useId, useState } from "react";
 
 import { BrasovMap } from "@/components/map/brasov-map";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
 import { t } from "@/lib/messages";
-import type { ReportPlace } from "@/lib/report/draft";
+import type { ReportPlace, ReportText } from "@/lib/report/draft";
 import type { PreparedPhoto } from "@/lib/report/photo";
+import type { ReportCategory } from "@/lib/reports/categories";
+import { citationText, legalBasis, recipients } from "@/lib/reports/routing";
 import { cn } from "@/lib/utils";
 
 import { PhotoView } from "./photo-view";
@@ -18,7 +32,7 @@ import { usePhotoAdder } from "./use-photo-adder";
 const PREVIEW_ZOOM = 16.5;
 
 /**
- * Verificarea, de sus în jos: locul pe o hartă mică (apăsată, te duce înapoi la
+ * Verificarea, de sus în jos: textul sesizării, apoi locul pe o hartă mică (apăsată, te duce înapoi la
  * alegerea locului), adresa, apoi poza. Pe poză, un clic (pe telefon) sau
  * trecerea cu mouse-ul (pe calculator) arată ce poți face cu ea: s-o ștergi și
  * să alegi alta.
@@ -29,12 +43,21 @@ export function ReviewStep({
   onAdd,
   onRemove,
   onEditPlace,
+  category,
+  text,
+  onText,
+  onRewrite,
 }: {
   photos: PreparedPhoto[];
   place: ReportPlace;
   onAdd: (photo: PreparedPhoto) => void;
   onRemove: (photo: PreparedPhoto) => void;
   onEditPlace: () => void;
+  category: ReportCategory;
+  /** `null` cât se scrie. */
+  text: ReportText | null;
+  onText: (value: string) => void;
+  onRewrite: () => void;
 }) {
   const { inputs, preparing, openGallery } = usePhotoAdder({ count: photos.length, onAdd });
   // Poza deschisă cu un clic, pe telefon; pe calculator ajunge trecerea cu mouse-ul.
@@ -46,8 +69,10 @@ export function ReviewStep({
       <h1 className="font-heading text-3xl font-bold">{t.report.reviewTitle}</h1>
       {inputs}
 
-      {/* Pe ecran lat, locul și poza stau alături, de aceeași înălțime, cât rămâne din card. */}
-      <div className="grid flex-1 gap-6 sm:min-h-0 sm:grid-cols-2">
+      <ReportTextField text={text} onText={onText} onRewrite={onRewrite} />
+
+      {/* Pe ecran lat, locul și poza stau alături, de aceeași înălțime. */}
+      <div className="grid gap-6 sm:h-64 sm:grid-cols-2">
         <section className="flex min-h-0 flex-col gap-3">
           <h2 className="text-muted-foreground text-sm font-medium">{t.report.reviewPlace}</h2>
           <div className="border-border bg-card flex flex-1 flex-col overflow-hidden rounded-2xl border">
@@ -142,6 +167,123 @@ export function ReviewStep({
           </div>
         </section>
       </div>
+
+      <Routing category={category} />
     </div>
+  );
+}
+
+/** Textul sesizării: schelet cât se scrie, apoi un câmp în care omul îl poate modifica. */
+function ReportTextField({
+  text,
+  onText,
+  onRewrite,
+}: {
+  text: ReportText | null;
+  onText: (value: string) => void;
+  onRewrite: () => void;
+}) {
+  const title = useId();
+  const hint = useId();
+  return (
+    <section className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-muted-foreground text-sm font-medium" id={title}>
+          {t.report.reviewText}
+        </h2>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={text === null}
+          onClick={onRewrite}
+        >
+          <RefreshCw aria-hidden="true" />
+          {t.report.reviewTextRetry}
+        </Button>
+      </div>
+      {text === null ? (
+        <div
+          role="status"
+          className="border-border flex min-h-48 flex-col gap-3 rounded-xl border p-4"
+        >
+          <p className="text-primary flex items-center gap-2 text-sm font-medium">
+            <span className="relative flex size-2">
+              <span className="bg-primary absolute inline-flex size-full animate-ping rounded-full opacity-60 motion-reduce:hidden" />
+              <span className="bg-primary relative inline-flex size-2 rounded-full" />
+            </span>
+            {t.report.reviewWriting}
+          </p>
+          <Skeleton className="h-4 w-11/12" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-4/5" />
+          <Skeleton className="mt-2 h-4 w-full" />
+          <Skeleton className="h-4 w-2/3" />
+        </div>
+      ) : text.failed ? (
+        <p
+          role="alert"
+          className="border-destructive/25 bg-destructive/5 flex min-h-48 items-center justify-center gap-2 rounded-xl border p-4 text-sm font-medium"
+        >
+          <AlertCircle className="text-destructive size-4 shrink-0" aria-hidden="true" />
+          {t.report.reviewTextFailed}
+        </p>
+      ) : (
+        <>
+          <Textarea
+            name="text"
+            autoComplete="off"
+            value={text.value}
+            aria-labelledby={title}
+            aria-describedby={hint}
+            className="min-h-48 sm:text-base"
+            onChange={(event) => onText(event.target.value)}
+          />
+          <p id={hint} className="text-muted-foreground text-sm">
+            {t.report.reviewTextHint}
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** Cui pleacă sesizarea și pe ce lege se sprijină: din tabelul nostru, nu de la AI. */
+function Routing({ category }: { category: ReportCategory }) {
+  return (
+    <section className="border-border bg-muted/40 grid gap-5 rounded-2xl border p-4 sm:grid-cols-2 sm:p-5">
+      <div className="flex flex-col gap-2.5">
+        <h2 className="flex items-center gap-2 text-sm font-semibold">
+          <span className="bg-primary/10 text-primary grid size-7 place-items-center rounded-full">
+            <Landmark className="size-3.5" aria-hidden="true" />
+          </span>
+          {t.report.reviewRecipients}
+        </h2>
+        <ul className="flex flex-col gap-1.5 text-sm">
+          {recipients(category).map((institution) => (
+            <li key={institution.email} className="flex flex-col">
+              <span className="font-medium">{institution.name}</span>
+              <span className="text-muted-foreground break-all">{institution.email}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="flex flex-col gap-2.5">
+        <h2 className="flex items-center gap-2 text-sm font-semibold">
+          <span className="bg-primary/10 text-primary grid size-7 place-items-center rounded-full">
+            <Scale className="size-3.5" aria-hidden="true" />
+          </span>
+          {t.report.reviewBasis}
+        </h2>
+        <ul className="flex flex-col gap-1.5 text-sm">
+          {legalBasis(category).map((citation) => (
+            <li key={citationText(citation)} className="flex flex-col">
+              <span className="font-medium">{citationText(citation)}</span>
+              <span className="text-muted-foreground">{citation.note}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
   );
 }
