@@ -1,0 +1,40 @@
+name: Legi
+
+# Legile citate în sesizări se schimbă prin acte noi. O dată pe săptămână se
+# compară data ultimei forme consolidate de pe legislatie.just.ro cu cea din
+# src/lib/reports/laws.json; pentru fiecare lege modificată se deschide un
+# issue, ca articolele citate să fie recitite și data actualizată.
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+
+      - run: node scripts/check-laws.mjs > changes.tsv
+
+      - name: Deschide câte un issue pe lege modificată
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          while IFS=$'\t' read -r law ours portal url; do
+            title="Lege modificată: $law ($portal)"
+            if [ -n "$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[].number')" ]; then
+              echo "Există deja: $title"
+              continue
+            fi
+            gh issue create --title "$title" --body "$(printf '%s\n\n- Data noastră: %s\n- Data de pe portal: %s\n- Textul consolidat: %s\n\nDe recitit articolele din `src/lib/reports/routing.ts` care citează această lege, apoi de actualizat `consolidated` în `src/lib/reports/laws.json`.' "$law" "$ours" "$portal" "$url")"
+          done < changes.tsv
