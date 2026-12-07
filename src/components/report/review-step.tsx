@@ -111,8 +111,9 @@ export function ReviewStep({
             {categoryLabel(category)}
           </p>
 
-          <div className="border-border grid gap-4 border-t pt-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+          <div className="border-border grid grid-cols-2 gap-4 border-t pt-4">
             <PhotoRow
+              stacked
               photo={photos[0] ?? null}
               title={t.report.reviewMainPhoto}
               onAdd={onAdd}
@@ -120,6 +121,7 @@ export function ReviewStep({
             />
             {context && (
               <PhotoRow
+                stacked
                 photo={context}
                 title={t.report.photosContextLabel}
                 onAdd={onContext}
@@ -226,17 +228,11 @@ function Recipients({ category }: { category: ReportCategory }) {
         <Landmark className="size-4" aria-hidden="true" />
         {t.report.reviewRecipients}
       </h2>
-      <ul className="flex flex-col gap-1">
+      <ul className="divide-primary/15 flex flex-col divide-y">
         {list.map((institution) => (
-          <li key={institution.email} className="font-semibold">
-            {institution.name}
-          </li>
-        ))}
-      </ul>
-      <ul className="border-primary/15 text-muted-foreground flex flex-col gap-0.5 border-t pt-3 text-sm">
-        {list.map((institution) => (
-          <li key={institution.email} className="break-all">
-            {institution.email}
+          <li key={institution.email} className="flex flex-col gap-0.5 py-3 first:pt-0 last:pb-0">
+            <span className="font-semibold">{institution.name}</span>
+            <span className="text-muted-foreground text-sm break-all">{institution.email}</span>
           </li>
         ))}
       </ul>

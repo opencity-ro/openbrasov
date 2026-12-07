@@ -5,33 +5,37 @@ import { ImagePlus, Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { t } from "@/lib/messages";
 import type { PreparedPhoto } from "@/lib/report/photo";
+import { cn } from "@/lib/utils";
 
 import { PhotoView } from "./photo-view";
 import { usePhotoAdder } from "./use-photo-adder";
 
 /**
- * O poză pe un rând: miniatura în stânga, iar în dreapta ce e și butonul care
- * o șterge sau, dacă lipsește, o alege din galerie.
+ * O poză cu numele ei și butonul care o șterge sau, dacă lipsește, o alege din
+ * galerie. Pe un rând (miniatura în stânga) sau, cu `stacked`, una sub alta:
+ * poza cât lățimea, apoi numele și butonul.
  */
 export function PhotoRow({
   photo,
   title,
   hint,
+  stacked = false,
   onAdd,
   onRemove,
 }: {
   photo: PreparedPhoto | null;
   title: string;
   hint?: string;
+  stacked?: boolean;
   onAdd: (photo: PreparedPhoto) => void;
   onRemove: (photo: PreparedPhoto) => void;
 }) {
   const { inputs, preparing, openGallery } = usePhotoAdder({ count: photo ? 1 : 0, onAdd });
 
   return (
-    <div className="flex items-center gap-3">
+    <div className={cn("flex gap-3", stacked ? "flex-col" : "items-center")}>
       {inputs}
-      <div className="relative aspect-[4/3] w-24 shrink-0">
+      <div className={cn("relative aspect-[4/3] shrink-0", stacked ? "w-full" : "w-24")}>
         {photo ? (
           <PhotoView src={photo.url} alt={title} className="rounded-xl" />
         ) : (
