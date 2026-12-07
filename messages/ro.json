@@ -204,6 +204,7 @@
   "categories": {
     "pothole": "Groapă în carosabil",
     "sidewalk": "Alei și trotuare",
+    "snow_ice": "Zăpadă și gheață neîndepărtate",
     "street_lighting": "Iluminat public defect",
     "water_or_heating": "Avarie apă sau termoficare",
     "green_space": "Spații verzi",
@@ -312,8 +313,6 @@
     "placeFromPhoto": "Folosește locul din poză",
     "placePin": "Locul sesizării",
     "reviewTitle": "Verifică sesizarea",
-    "reviewPhotos": "Poza",
-    "reviewPlace": "Locul",
     "photosCamera": "Fă o poză",
     "photosGallery": "Adaugă din galerie",
     "photosPrivacyTitle": "Poza ta e protejată",
@@ -326,6 +325,9 @@
     "photoSlot": "Alege poza",
     "reviewChangePlace": "Schimbă locul",
     "reviewRemovePhoto": "Șterge poza",
+    "reviewSummary": "Ce trimiți",
+    "reviewPhotoAttached": "Poza e atașată",
+    "reviewPhotoMissing": "Fără poză",
     "phone": {
       "qrTitle": "Ai poza pe telefon?",
       "qrHint": "Scanează codul, încarcă poza și va apărea aici.",
@@ -382,7 +384,6 @@
     "reviewTextRetry": "Generează din nou",
     "reviewTextFailed": "Nu am putut scrie textul acum.",
     "reviewRecipients": "Pleacă la",
-    "reviewBasis": "Temeiul legal",
     "reviewEmergency": "Dacă e un pericol chiar acum, sună la 112.",
     "details": {
       "pothole": [
@@ -391,6 +392,13 @@
         "Asfalt surpat sau crăpat",
         "Capac de canal lipsă sau denivelat",
         "Apă adunată în groapă"
+      ],
+      "snow_ice": [
+        "Stradă nedeszăpezită",
+        "Trotuar acoperit de zăpadă",
+        "Gheață sau polei, fără material antiderapant",
+        "Zăpadă strânsă peste trecere sau stație",
+        "Țurțuri periculoși deasupra trotuarului"
       ],
       "sidewalk": [
         "Plăci sparte sau lipsă",
@@ -605,6 +613,7 @@
     "requests": {
       "pothole": "dispuneți repararea carosabilului în acest loc",
       "sidewalk": "dispuneți repararea trotuarului în acest loc",
+      "snow_ice": "dispuneți deszăpezirea și combaterea poleiului în acest loc",
       "street_lighting": "dispuneți remedierea iluminatului public în această zonă",
       "water_or_heating": "dispuneți remedierea defecțiunii",
       "green_space": "dispuneți întreținerea spațiului verde și îndepărtarea elementelor periculoase",
@@ -648,6 +657,7 @@
     "categoryKeywords": {
       "pothole": "drum, stradă, șosea, asfalt, carosabil, gropi, crăpături, capac, canal, băltoacă",
       "sidewalk": "trotuar, alee, pavaj, dale, borduri, pietoni, împiedicat",
+      "snow_ice": "zăpadă, înzăpezit, nedeszăpezit, deszăpezire, nins, ninsoare, nămeți, gheață, polei, alunecos, țurțuri, iarnă, drum, stradă, trotuar",
       "street_lighting": "lumină, bec, stâlp, întuneric, beznă, felinar, iluminat, noaptea",
       "water_or_heating": "apă, țeavă, conductă, termoficare, căldură, calorifer, abur, canalizare, inundație, miros urât, scurgere",
       "green_space": "iarbă, copac, pom, arbore, crengi, cosit, gazon, tufișuri, verdeață",

@@ -89,6 +89,8 @@ function vocabularyOf(category: ReportCategory): string[] {
  * partea din cuvintele căutate care se regăsesc la ea. Un cuvânt se regăsește
  * după început („gro” → „groapă”) sau după rădăcină („gropi” → „groapă”), ca
  * „miros urât” să ducă la gunoi și canalizare, iar „drum” la gropi și marcaje.
+ * „Altceva” rămâne mereu în listă, la coadă, ca o căutare fără rezultat să aibă
+ * totuși unde ajunge.
  */
 export function categoryMatch(category: ReportCategory, search: string): number {
   const asked = words(search).filter((word) => !SMALL.has(word));
@@ -99,5 +101,9 @@ export function categoryMatch(category: ReportCategory, search: string): number 
       (item) => item.startsWith(word) || (word.length >= 4 && item.startsWith(word.slice(0, 4))),
     ),
   );
-  return found.length / asked.length;
+  const score = found.length / asked.length;
+  return category === "other" ? Math.max(score, LAST) : score;
 }
+
+/** Cel mai mic scor peste zero: ține „Altceva” în listă, sub tot ce s-a găsit. */
+const LAST = 0.001;

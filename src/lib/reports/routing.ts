@@ -118,6 +118,16 @@ export const CATEGORY_ROUTES: Record<ReportCategory, Route> = {
     to: ["primaria"],
     basis: [cite("OG 43/1997", "art. 38 alin. (1)", "localitatea întreține trotuarele și aleile")],
   },
+  snow_ice: {
+    to: ["primaria"],
+    basis: [
+      cite(
+        "Legea 101/2006",
+        "art. 2 alin. (3)",
+        "curățarea zăpezii și combaterea poleiului de pe căile publice țin de salubrizare",
+      ),
+    ],
+  },
   street_lighting: {
     to: ["primaria"],
     basis: [

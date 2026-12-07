@@ -36,6 +36,7 @@ const DOMAINS: { key: keyof typeof t.home.categoryGroups; items: ReportCategory[
     items: [
       "pothole",
       "sidewalk",
+      "snow_ice",
       "crosswalk_marking",
       "road_marking",
       "traffic_light",

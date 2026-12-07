@@ -3,6 +3,7 @@ import { t } from "@/lib/messages";
 export const REPORT_CATEGORIES = [
   "pothole",
   "sidewalk",
+  "snow_ice",
   "street_lighting",
   "water_or_heating",
   "green_space",
@@ -76,6 +77,7 @@ export const statusColor: Record<ReportStatus, string> = {
  */
 export const categoryColor: Record<ReportCategory, string> = {
   pothole: "#1e40af",
+  snow_ice: "#0369a1",
   crosswalk_marking: "#2563eb",
   road_marking: "#3b82f6",
   traffic_light: "#f97316",
