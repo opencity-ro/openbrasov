@@ -2,6 +2,7 @@
 
 import { ArrowLeft, ArrowRight, Loader2, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -161,6 +162,11 @@ export function ReportWizard() {
   // dată pe poză; propunerea nu schimbă o categorie aleasă de om.
   const first = photos[0] ?? null;
   const guessing = restored && first !== null && details.guess?.photoId !== first.id;
+  // Pentru toast: dacă omul a ales deja singur, nu-i mai cerem să aleagă.
+  const picked = useRef(details.picked);
+  useEffect(() => {
+    picked.current = details.picked;
+  }, [details.picked]);
   useEffect(() => {
     if (!guessing || !first) return;
     let live = true;
@@ -173,9 +179,10 @@ export function ReportWizard() {
         if (!live) return;
         const category = REPORT_CATEGORIES.find((key) => key === answer?.category) ?? null;
         const confidence = Number(answer?.confidence) || 0;
+        // Doar o propunere sigură completează categoria; altfel o alege omul.
+        const proposed = confidence >= SURE_CONFIDENCE ? category : null;
+        if (!proposed && !picked.current) toast.info(t.report.detailsUnsure);
         setDetails((current) => {
-          // Doar o propunere sigură completează categoria; altfel o alege omul.
-          const proposed = confidence >= SURE_CONFIDENCE ? category : null;
           const next = current.picked ? current.category : (proposed ?? current.category);
           return {
             ...current,
@@ -378,11 +385,11 @@ export function ReportWizard() {
               onRemove={removePhoto}
               onReplace={replacePhoto}
               onContext={changeContext}
+              analyzing={guessing}
               category={
                 <CategoryField
                   details={details}
-                  guessing={guessing}
-                  invalid={photoTried && !guessing && !details.category}
+                  invalid={photoTried && !details.category}
                   onChange={(next) => {
                     // La altă categorie, greșelile se arată din nou abia după „Continuă”.
                     if (next.category !== details.category) setTried(false);
@@ -400,6 +407,7 @@ export function ReportWizard() {
                 onClick={() => {
                   setPhotoTried(true);
                   if (details.category) return setStep("details");
+                  toast.error(t.report.detailsCategoryNeeded);
                   requestAnimationFrame(() =>
                     document.querySelector<HTMLElement>("[data-invalid]")?.focus(),
                   );

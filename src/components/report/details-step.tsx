@@ -52,42 +52,16 @@ export function guessIsSure({ category, guess }: ReportDetails): boolean {
   return category !== null && guess?.category === category && guess.confidence >= SURE_CONFIDENCE;
 }
 
-/** Ce scrie sub titlu: ce face sau ce a găsit AI-ul. */
-function GuessStatus({ guessing, details }: { guessing: boolean; details: ReportDetails }) {
-  const sure = guessIsSure(details);
-  const status = guessing
-    ? { Icon: Loader2, text: t.report.detailsLooking }
-    : sure && !details.picked
-      ? { Icon: Sparkles, text: t.report.detailsGuessed }
-      : details.category
-        ? null
-        : { Icon: AlertCircle, text: t.report.detailsUnsure };
-  if (!status) return null;
-  const { Icon, text } = status;
-  return (
-    <p
-      className="text-muted-foreground flex min-h-6 items-center gap-2 leading-relaxed"
-      aria-live="polite"
-    >
-      <span className="bg-primary/10 text-primary grid size-6 shrink-0 place-items-center rounded-full">
-        <Icon className={cn("size-3.5", guessing && "animate-spin")} aria-hidden="true" />
-      </span>
-      {text}
-    </p>
-  );
-}
-
 /** Categoria, dintr-o listă în care se poate căuta. */
 function CategoryPicker({
-  id,
   value,
-  guessing,
+  suggested,
   invalid,
   onPick,
 }: {
-  id: string;
   value: ReportCategory | null;
-  guessing: boolean;
+  /** Categoria vine de la AI, nu a ales-o omul. */
+  suggested: boolean;
   invalid: boolean;
   onPick: (category: ReportCategory) => void;
 }) {
@@ -96,10 +70,17 @@ function CategoryPicker({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button
-          id={id}
           type="button"
           data-invalid={invalid || undefined}
-          className="border-input bg-background hover:border-primary/50 focus-visible:border-ring focus-visible:ring-ring/50 data-invalid:border-destructive data-invalid:ring-destructive/20 dark:bg-input/30 flex h-12 w-full items-center gap-3 rounded-xl border px-3.5 text-left text-base transition-colors outline-none focus-visible:ring-3 data-invalid:ring-3 sm:max-w-md"
+          aria-label={
+            value
+              ? `${t.report.detailsCategory}: ${categoryLabel(value)}. ${t.report.detailsCategoryChange}`
+              : t.report.detailsCategoryPick
+          }
+          className={cn(
+            "border-border bg-background/95 hover:bg-background focus-visible:ring-ring/50 data-invalid:border-destructive data-invalid:ring-destructive/30 flex h-11 max-w-full items-center gap-2.5 rounded-full border px-4 text-left text-sm font-semibold shadow-lg backdrop-blur transition-colors outline-none focus-visible:ring-3 data-invalid:ring-3",
+            !value && "text-primary",
+          )}
         >
           {value ? (
             <>
@@ -108,21 +89,18 @@ function CategoryPicker({
                 style={{ backgroundColor: categoryColor[value] }}
                 aria-hidden="true"
               />
-              <span className="min-w-0 flex-1 truncate font-medium">{categoryLabel(value)}</span>
+              <span className="min-w-0 truncate">{categoryLabel(value)}</span>
+              {suggested && (
+                <Sparkles className="text-primary size-4 shrink-0" aria-hidden="true" />
+              )}
             </>
           ) : (
-            <span className="text-muted-foreground flex min-w-0 flex-1 items-center gap-2">
-              {guessing && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-              {t.report.detailsCategoryPick}
-            </span>
+            t.report.detailsCategoryPick
           )}
           <ChevronsUpDown className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
         </button>
       </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        className="w-(--radix-popover-trigger-width) min-w-72 rounded-xl p-2"
-      >
+      <PopoverContent align="start" className="w-80 max-w-[calc(100vw-2rem)] rounded-xl p-2">
         <Command
           // Și după context: „drum” găsește gropile, „miros urât” gunoiul.
           filter={(category, search) => categoryMatch(category as ReportCategory, search)}
@@ -156,33 +134,33 @@ function CategoryPicker({
 }
 
 /**
- * Categoria, sub poză, la pasul 1: propusă din poză când AI-ul e sigur, altfel
+ * Categoria, pe poză, la pasul 1: propusă din poză când AI-ul e sigur, altfel
  * aleasă de om. Schimbarea ei golește bifele, care țin de categorie.
  */
 export function CategoryField({
   details,
-  guessing,
   invalid,
   onChange,
 }: {
   details: ReportDetails;
-  guessing: boolean;
   /** Omul a vrut să meargă mai departe fără categorie. */
   invalid: boolean;
   onChange: (details: ReportDetails) => void;
 }) {
-  const id = useId();
   const { category, checks } = details;
   return (
-    <div className="flex flex-col gap-2">
-      <Label htmlFor={id} className="text-base font-semibold">
-        {t.report.detailsCategory}
-      </Label>
-      <GuessStatus guessing={guessing} details={details} />
+    <div className="absolute inset-x-3 bottom-3 z-10 flex flex-col items-start gap-2">
+      {category && CATEGORY_ROUTES[category].emergency && (
+        <p className="bg-background/95 text-foreground flex items-center gap-2 rounded-full py-1.5 pr-3.5 pl-1.5 text-sm font-medium shadow-lg backdrop-blur">
+          <span className="bg-destructive/10 text-destructive grid size-7 shrink-0 place-items-center rounded-full">
+            <Phone className="size-3.5" aria-hidden="true" />
+          </span>
+          {t.report.reviewEmergency}
+        </p>
+      )}
       <CategoryPicker
-        id={id}
         value={category}
-        guessing={guessing}
+        suggested={guessIsSure(details) && !details.picked}
         invalid={invalid}
         onPick={(next) =>
           onChange({
@@ -193,20 +171,6 @@ export function CategoryField({
           })
         }
       />
-      {invalid && (
-        <p role="alert" className="text-destructive flex items-center gap-1.5 text-sm font-medium">
-          <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
-          {t.report.detailsCategoryNeeded}
-        </p>
-      )}
-      {category && CATEGORY_ROUTES[category].emergency && (
-        <p className="border-destructive/25 bg-destructive/5 text-foreground flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-sm font-medium sm:max-w-md">
-          <span className="bg-destructive/10 text-destructive grid size-7 shrink-0 place-items-center rounded-full">
-            <Phone className="size-3.5" aria-hidden="true" />
-          </span>
-          {t.report.reviewEmergency}
-        </p>
-      )}
     </div>
   );
 }

@@ -1,7 +1,9 @@
 "use client";
 
-import { Camera, ImagePlus, Loader2, ShieldCheck, X } from "lucide-react";
+import { Camera, ImagePlus, ShieldCheck, X } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
+import { LogoLoader } from "@/components/brand/logo-loader";
 import { Button } from "@/components/ui/button";
 import { t } from "@/lib/messages";
 import { MAX_PHOTOS, type PreparedPhoto } from "@/lib/report/photo";
@@ -24,6 +26,7 @@ export function PhotosStep({
   onRemove,
   onReplace,
   onContext,
+  analyzing,
   category,
 }: {
   photos: PreparedPhoto[];
@@ -32,7 +35,9 @@ export function PhotosStep({
   onAdd: (photo: PreparedPhoto) => void;
   onRemove: (photo: PreparedPhoto) => void;
   onReplace: (photo: PreparedPhoto) => void;
-  /** Categoria, propusă din poză; apare sub ea după ce poza e pusă. */
+  /** AI-ul se uită la poză ca să recunoască problema. */
+  analyzing: boolean;
+  /** Categoria, propusă din poză; stă pe poză după ce AI-ul a terminat. */
   category: React.ReactNode;
 }) {
   const { inputs, preparing, free, openGallery, openCamera } = usePhotoAdder({
@@ -61,6 +66,10 @@ export function PhotosStep({
           {photo ? (
             <>
               <PhotoView src={photo.url} alt={t.report.photosAlt} />
+              <AnimatePresence>
+                {analyzing && <Working label={t.report.photosAnalyzing} scan />}
+              </AnimatePresence>
+              {!analyzing && category}
               <button
                 type="button"
                 onClick={() => onRemove(photo)}
@@ -73,13 +82,7 @@ export function PhotosStep({
               </button>
             </>
           ) : preparing > 0 ? (
-            <div
-              className="bg-muted absolute inset-0 grid place-items-center rounded-2xl"
-              role="status"
-            >
-              <Loader2 className="text-muted-foreground size-6 animate-spin" aria-hidden="true" />
-              <span className="sr-only">{t.report.photosPreparing}</span>
-            </div>
+            <Working label={t.report.photosPreparing} />
           ) : (
             // Locul gol deschide galeria. Pe calculator e singurul drum (în afară de
             // cod), deci se poate atinge și din tastatură.
@@ -122,8 +125,6 @@ export function PhotosStep({
           </div>
         )}
 
-        {photo && category}
-
         {/* A doua poză arată locul de mai departe; categoria se alege doar din prima. */}
         <div className="border-border rounded-2xl border p-3">
           <PhotoRow
@@ -151,5 +152,35 @@ export function PhotosStep({
         <PhoneQr free={MAX_PHOTOS} onAdd={onReplace} />
       </div>
     </div>
+  );
+}
+
+/**
+ * Cât se pregătește sau se analizează poza: semnul nostru care lucrează și ce
+ * se întâmplă, în cuvinte. La analiză, o lumină trece și peste poză, de sus în jos.
+ */
+function Working({ label, scan = false }: { label: string; scan?: boolean }) {
+  const still = useReducedMotion();
+  return (
+    <motion.div
+      role="status"
+      className="bg-background/75 absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 overflow-hidden rounded-2xl backdrop-blur-[3px]"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0, transition: { duration: 0.2 } }}
+      transition={{ duration: 0.3, ease: "easeOut" }}
+    >
+      {scan && !still && (
+        <motion.span
+          aria-hidden="true"
+          className="via-primary/15 to-primary/30 border-primary/40 pointer-events-none absolute inset-x-0 top-0 h-1/3 border-b bg-gradient-to-b from-transparent"
+          initial={{ y: "-100%" }}
+          animate={{ y: "300%" }}
+          transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
+        />
+      )}
+      <LogoLoader size={72} />
+      <p className="text-foreground relative text-sm font-semibold">{label}</p>
+    </motion.div>
   );
 }
