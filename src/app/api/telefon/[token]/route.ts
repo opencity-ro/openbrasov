@@ -4,7 +4,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { fingerprint } from "@/lib/auth/login-code";
-import { PHONE_PHOTO_EVENT, phoneChannel, type PhonePhotoMessage } from "@/lib/report/phone";
+import {
+  PHONE_PHOTO_EVENT,
+  phoneChannel,
+  type PhonePhotoMessage,
+  type PhonePhotoState,
+} from "@/lib/report/phone";
 import { phoneLinkKey, readPhoneLink } from "@/lib/report/phone-link";
 import { MAX_PHOTOS } from "@/lib/report/photo";
 import { PHOTO_TYPES, readPhoto } from "@/lib/server/photo-upload";
@@ -140,6 +145,25 @@ export async function GET(request: NextRequest, context: Params) {
   if (!photo) return fail(404);
 
   const admin = createAdminClient();
+  // `?stare`: telefonul întreabă ce s-a întâmplat cu poza, pentru când mesajul
+  // calculatorului nu ajunge (telefonul tocmai s-a întors din cameră și canalul
+  // lui încă se reconectează). Poza încă la noi: n-a luat-o nimeni. Luată, ea
+  // dispare, dar locul ei de pe link rămâne; refuzată, pleacă și locul.
+  if (request.nextUrl.searchParams.has("stare")) {
+    const { data: files } = await admin.storage
+      .from(BUCKET)
+      .list("", { search: photo.name, limit: 1 });
+    let state: PhonePhotoState = "waiting";
+    if (!files?.some((file) => file.name === photo.name)) {
+      const { count } = await admin
+        .from("phone_photo_uploads")
+        .select("id", { count: "exact", head: true })
+        .eq("link_hash", phoneLinkKey(photo.link.id));
+      state = count ? "taken" : "refused";
+    }
+    return NextResponse.json({ state }, { headers: NO_STORE });
+  }
+
   const { data } = await admin.storage.from(BUCKET).download(photo.name);
   if (!data) return fail(404);
   await admin.storage.from(BUCKET).remove([photo.name]);

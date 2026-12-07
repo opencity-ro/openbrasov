@@ -30,6 +30,9 @@ export type PhoneRoomMessage = { free: number };
  */
 export type PhoneReplyMessage = { name: string; reason?: "full" | "failed" };
 
+/** Ce s-a întâmplat cu o poză trimisă, întrebat direct la server. */
+export type PhonePhotoState = "waiting" | "taken" | "refused";
+
 /** Ce află calculatorul despre poza sosită; poza însăși o ia separat, o singură dată. */
 export type PhonePhotoMessage = {
   name: string;

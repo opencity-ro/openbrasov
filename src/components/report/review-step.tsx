@@ -32,7 +32,7 @@ import { usePhotoAdder } from "./use-photo-adder";
 const PREVIEW_ZOOM = 16.5;
 
 /**
- * Verificarea: textul sesizării și cui pleacă, apoi locul pe o hartă mică (apăsată, te duce înapoi la
+ * Verificarea: locul sus, ca o bandă, apoi textul sesizării, cui pleacă și poza (apăsată, te duce înapoi la
  * alegerea locului), adresa, apoi poza. Pe poză, un clic (pe telefon) sau
  * trecerea cu mouse-ul (pe calculator) arată ce poți face cu ea: s-o ștergi și
  * să alegi alta.
@@ -69,9 +69,51 @@ export function ReviewStep({
       <h1 className="font-heading text-3xl font-bold">{t.report.reviewTitle}</h1>
       {inputs}
 
+      {/* Locul, primul: o bandă lată și joasă, cu harta în stânga și adresa în dreapta. */}
+      <section
+        aria-label={t.report.reviewPlace}
+        className="border-border bg-card flex flex-col overflow-hidden rounded-2xl border sm:flex-row"
+      >
+        <div className="relative h-32 w-full shrink-0 sm:h-auto sm:min-h-32 sm:w-2/5">
+          <BrasovMap
+            className="pointer-events-none absolute inset-0"
+            start={{ ...place.point, zoom: PREVIEW_ZOOM }}
+            still
+          />
+          <span className="pointer-events-none absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-full">
+            <MapPin
+              className="fill-primary text-background size-9 drop-shadow-md"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
+          </span>
+        </div>
+        <div className="flex flex-1 flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-4 sm:p-5">
+          <div className="flex min-w-0 flex-1 items-start gap-2.5">
+            <span className="bg-primary/10 text-primary grid size-8 shrink-0 place-items-center rounded-full">
+              <MapPin className="size-4" aria-hidden="true" />
+            </span>
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <h2 className="text-muted-foreground text-sm font-medium">{t.report.reviewPlace}</h2>
+              <PlaceLabel place={place} inline />
+            </div>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            className="self-start sm:self-center"
+            onClick={onEditPlace}
+          >
+            <Pencil aria-hidden="true" />
+            {t.report.reviewChangePlace}
+          </Button>
+        </div>
+      </section>
+
       {/*
-        Pe calculator, textul și cui pleacă stau în stânga, iar locul și poza,
-        mai mici, într-o coloană în dreapta. Pe telefon, totul unul sub altul.
+        Pe calculator, textul și cui pleacă stau în stânga, iar poza, mai mică,
+        în dreapta. Pe telefon, totul unul sub altul.
       */}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_17rem]">
         <div className="flex min-w-0 flex-col gap-6">
@@ -79,40 +121,7 @@ export function ReviewStep({
           <Routing category={category} />
         </div>
 
-        <div className="grid content-start gap-6 sm:grid-cols-2 lg:grid-cols-1">
-          <section className="flex min-h-0 flex-col gap-3">
-            <h2 className="text-muted-foreground text-sm font-medium">{t.report.reviewPlace}</h2>
-            <div className="border-border bg-card flex flex-1 flex-col overflow-hidden rounded-2xl border">
-              <button
-                type="button"
-                onClick={onEditPlace}
-                aria-label={t.report.reviewChangePlace}
-                className="group focus-visible:ring-ring/50 relative block aspect-[16/10] w-full outline-none focus-visible:ring-3 focus-visible:ring-inset"
-              >
-                <BrasovMap
-                  className="pointer-events-none absolute inset-0"
-                  start={{ ...place.point, zoom: PREVIEW_ZOOM }}
-                  still
-                />
-                <span className="pointer-events-none absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-full">
-                  <MapPin
-                    className="fill-primary text-background size-10 drop-shadow-md"
-                    strokeWidth={1.5}
-                    aria-hidden="true"
-                  />
-                </span>
-                <span className="bg-background/90 text-foreground border-border absolute right-3 bottom-3 z-10 flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold shadow-sm backdrop-blur transition-transform group-hover:scale-105">
-                  <Pencil className="size-3.5" aria-hidden="true" />
-                  {t.report.reviewChangePlace}
-                </span>
-              </button>
-              <div className="border-border flex items-start gap-2 border-t p-4">
-                <MapPin className="text-primary mt-0.5 size-5 shrink-0" aria-hidden="true" />
-                <PlaceLabel place={place} inline />
-              </div>
-            </div>
-          </section>
-
+        <div className="flex flex-col gap-6">
           <section className="flex min-h-0 flex-col gap-3">
             <h2 className="text-muted-foreground text-sm font-medium">{t.report.reviewPhotos}</h2>
             <div className="group relative aspect-[4/3]">

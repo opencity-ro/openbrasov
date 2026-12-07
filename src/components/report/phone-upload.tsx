@@ -16,6 +16,7 @@ import {
   PHONE_TAKEN_EVENT,
   phoneChannel,
   phoneLinkId,
+  type PhonePhotoState,
   type PhoneReplyMessage,
   type PhoneRoomMessage,
 } from "@/lib/report/phone";
@@ -44,6 +45,8 @@ const refusal = (reason: PhoneReplyMessage["reason"]) =>
 
 /** Cât așteptăm confirmarea calculatorului; peste atât, poza nu a ajuns. */
 const ANSWER_MS = 20_000;
+/** Cât de des întrebăm serverul de poza care așteaptă răspuns. */
+const POLL_MS = 1000;
 
 /**
  * Pozele trimise rămân în filă (`sessionStorage`), ca un refresh sau camera care
@@ -190,6 +193,40 @@ export function PhoneUpload({
       void supabase.removeChannel(channel);
     };
   }, [expired, token, drop]);
+
+  // Răspunsul calculatorului vine pe canal, dar canalul telefonului se poate
+  // reconecta tocmai atunci (după cameră); întrebăm și serverul, din secundă în
+  // secundă, ca poza să apară trimisă imediat ce calculatorul a luat-o.
+  const waitingNames = sent
+    .filter((item) => item.status === "waiting" && item.name)
+    .map((item) => item.name)
+    .join("|");
+  useEffect(() => {
+    if (!waitingNames) return;
+    let busy = false;
+    const timer = setInterval(() => {
+      if (busy) return;
+      busy = true;
+      void Promise.all(
+        waitingNames.split("|").map(async (name) => {
+          const answer = await fetch(`${address(name)}&stare`, { cache: "no-store" })
+            .then((response) => (response.ok ? response.json() : null))
+            .catch(() => null);
+          const state = (answer as { state?: PhonePhotoState } | null)?.state;
+          const item = latest.current.find((other) => other.name === name);
+          if (!item || item.status !== "waiting") return;
+          if (state === "taken") {
+            setSent((list) =>
+              list.map((other) => (other.name === name ? { ...other, status: "sent" } : other)),
+            );
+          } else if (state === "refused") drop(item, refusal("failed"));
+        }),
+      ).finally(() => {
+        busy = false;
+      });
+    }, POLL_MS);
+    return () => clearInterval(timer);
+  }, [waitingNames, address, drop]);
 
   // Poza pe care calculatorul n-a confirmat-o la timp se retrage de la server.
   useEffect(() => {
