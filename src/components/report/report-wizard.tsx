@@ -39,7 +39,9 @@ function Progress({ step, done }: { step: Step; done: number }) {
   const percent = Math.round(((index + Math.min(1, Math.max(0, done))) / STEPS.length) * 100);
   const color = `color-mix(in oklab, var(--primary) ${percent}%, var(--brand-orange))`;
   return (
-    <div className="bg-background/95 sm:bg-card/95 sticky top-[calc(4rem+1px)] z-10 -mx-4 -mt-6 flex flex-col gap-2 px-4 pt-4 pb-3 backdrop-blur sm:-mx-8 sm:-mt-8 sm:rounded-t-3xl sm:px-8 sm:pt-8">
+    // Pe telefon se derulează pagina, deci bara stă lipită sub antet; pe ecran lat
+    // se derulează doar cardul, iar bara rămâne oricum deasupra lui.
+    <div className="bg-background/95 sticky top-[calc(4rem+1px)] z-10 -mx-4 -mt-6 flex flex-col gap-2 px-4 pt-4 pb-3 backdrop-blur sm:static sm:m-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
       <div className="flex items-baseline justify-between gap-3 text-sm font-medium">
         <p className="text-muted-foreground">
           {t.report.stepOf
@@ -73,7 +75,7 @@ function Progress({ step, done }: { step: Step; done: number }) {
 /** Bara de jos cu butoanele: pe telefon rămâne la îndemână, lipită de marginea ecranului. */
 function Actions({ children }: { children: React.ReactNode }) {
   return (
-    <div className="bg-background/95 border-border sticky bottom-0 -mx-4 mt-auto flex gap-2 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:pb-0 sm:backdrop-blur-none">
+    <div className="bg-background/95 border-border sm:bg-card sticky bottom-0 -mx-4 mt-auto flex gap-2 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:mx-0 sm:border-0 sm:px-0 sm:pb-0 sm:backdrop-blur-none">
       {children}
     </div>
   );
@@ -92,6 +94,11 @@ export function ReportWizard() {
   const [details, setDetails] = useState<ReportDetails>(EMPTY_DETAILS);
   const [text, setText] = useState<ReportText | null>(null);
   const [restored, setRestored] = useState(false);
+  // La fiecare pas nou, derularea din card pornește de sus.
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    scroller.current?.scrollTo({ top: 0 });
+  }, [step]);
   // Ce lipsește la detalii; se arată abia după ce omul a încercat să meargă mai departe.
   const [tried, setTried] = useState(false);
 
@@ -251,109 +258,119 @@ export function ReportWizard() {
         }
       />
 
-      {step === "photos" && (
-        <>
-          <PhotosStep
-            photos={photos}
-            onAdd={addPhoto}
-            onRemove={removePhoto}
-            onReplace={replacePhoto}
-          />
-          <Actions>
-            <Button
-              size="xl"
-              className="flex-1 text-sm sm:flex-none"
-              disabled={photos.length === 0}
-              onClick={() => setStep("details")}
-            >
-              {t.report.next}
-              <ArrowRight aria-hidden="true" />
-            </Button>
-          </Actions>
-        </>
-      )}
+      {/*
+        Pe ecran lat, cardul are mereu aceeași înălțime: ce nu încape se derulează
+        aici, în card, sub bara de progres, cu butoanele lipite jos. Bara de
+        derulare stă în marginea cardului, nu peste conținut.
+      */}
+      <div
+        ref={scroller}
+        className="scroll-area flex min-h-0 flex-1 flex-col gap-6 sm:-mr-6 sm:-ml-2 sm:overflow-y-auto sm:pr-6 sm:pl-2"
+      >
+        {step === "photos" && (
+          <>
+            <PhotosStep
+              photos={photos}
+              onAdd={addPhoto}
+              onRemove={removePhoto}
+              onReplace={replacePhoto}
+            />
+            <Actions>
+              <Button
+                size="xl"
+                className="flex-1 text-sm sm:flex-none"
+                disabled={photos.length === 0}
+                onClick={() => setStep("details")}
+              >
+                {t.report.next}
+                <ArrowRight aria-hidden="true" />
+              </Button>
+            </Actions>
+          </>
+        )}
 
-      {step === "details" && (
-        <>
-          <DetailsStep
-            details={details}
-            guessing={guessing}
-            problem={tried ? problem : null}
-            onChange={(next) => {
-              // La altă categorie, greșelile se arată din nou abia după „Continuă”.
-              if (next.category !== details.category) setTried(false);
-              setDetails(next);
+        {step === "details" && (
+          <>
+            <DetailsStep
+              details={details}
+              guessing={guessing}
+              problem={tried ? problem : null}
+              onChange={(next) => {
+                // La altă categorie, greșelile se arată din nou abia după „Continuă”.
+                if (next.category !== details.category) setTried(false);
+                setDetails(next);
+              }}
+            />
+            <Actions>
+              <Button
+                variant="outline"
+                size="xl"
+                className="text-sm"
+                onClick={() => setStep("photos")}
+              >
+                <ArrowLeft aria-hidden="true" />
+                {t.report.back}
+              </Button>
+              <Button
+                size="xl"
+                className="flex-1 text-sm sm:flex-none"
+                onClick={() => {
+                  setTried(true);
+                  if (problem === null) return setStep("place");
+                  // Prima problemă primește focusul, după ce apare marcată.
+                  requestAnimationFrame(() =>
+                    document
+                      .querySelector<HTMLElement>("[data-invalid], [aria-invalid='true']")
+                      ?.focus(),
+                  );
+                }}
+              >
+                {t.report.next}
+                <ArrowRight aria-hidden="true" />
+              </Button>
+            </Actions>
+          </>
+        )}
+
+        {step === "place" && (
+          <PlaceStep
+            place={place}
+            photoPlace={photoPlace}
+            onBack={() => setStep("details")}
+            onConfirm={(chosen) => {
+              setPlace(chosen);
+              setStep("review");
             }}
           />
-          <Actions>
-            <Button
-              variant="outline"
-              size="xl"
-              className="text-sm"
-              onClick={() => setStep("photos")}
-            >
-              <ArrowLeft aria-hidden="true" />
-              {t.report.back}
-            </Button>
-            <Button
-              size="xl"
-              className="flex-1 text-sm sm:flex-none"
-              onClick={() => {
-                setTried(true);
-                if (problem === null) return setStep("place");
-                // Prima problemă primește focusul, după ce apare marcată.
-                requestAnimationFrame(() =>
-                  document
-                    .querySelector<HTMLElement>("[data-invalid], [aria-invalid='true']")
-                    ?.focus(),
-                );
-              }}
-            >
-              {t.report.next}
-              <ArrowRight aria-hidden="true" />
-            </Button>
-          </Actions>
-        </>
-      )}
+        )}
 
-      {step === "place" && (
-        <PlaceStep
-          place={place}
-          photoPlace={photoPlace}
-          onBack={() => setStep("details")}
-          onConfirm={(chosen) => {
-            setPlace(chosen);
-            setStep("review");
-          }}
-        />
-      )}
-
-      {step === "review" && place && details.category && (
-        <>
-          <ReviewStep
-            photos={photos}
-            place={place}
-            onAdd={addPhoto}
-            onRemove={removePhoto}
-            onEditPlace={() => setStep("place")}
-            category={details.category}
-            text={writing ? null : text}
-            onText={(value) => source && setText({ value, source })}
-            onRewrite={() => setText(null)}
-          />
-          <Actions>
-            <Button
-              variant="outline"
-              size="xl"
-              className="text-sm"
-              onClick={() => setStep("place")}
-            >
-              <ArrowLeft aria-hidden="true" />
-              {t.report.back}
-            </Button>
-          </Actions>
-        </>
-      )}
+        {step === "review" && place && details.category && (
+          <>
+            <ReviewStep
+              photos={photos}
+              place={place}
+              onAdd={addPhoto}
+              onRemove={removePhoto}
+              onEditPlace={() => setStep("place")}
+              category={details.category}
+              text={writing ? null : text}
+              onText={(value) => source && setText({ value, source })}
+              onRewrite={() => setText(null)}
+            />
+            <Actions>
+              <Button
+                variant="outline"
+                size="xl"
+                className="text-sm"
+                onClick={() => setStep("place")}
+              >
+                <ArrowLeft aria-hidden="true" />
+                {t.report.back}
+              </Button>
+            </Actions>
+          </>
+        )}
+      </div>
     </div>
   );
 }

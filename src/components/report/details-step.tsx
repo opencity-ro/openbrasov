@@ -175,7 +175,7 @@ export function DetailsStep({
         : t.report.detailsDescriptionOptional;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-6">
+    <div className="flex flex-1 flex-col gap-6">
       <div className="flex flex-col gap-1.5">
         <h1 className="font-heading text-3xl font-bold">{t.report.detailsTitle}</h1>
         <GuessStatus guessing={guessing} details={details} />
