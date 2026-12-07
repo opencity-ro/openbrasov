@@ -171,13 +171,16 @@ function Working({ label, scan = false }: { label: string; scan?: boolean }) {
       transition={{ duration: 0.3, ease: "easeOut" }}
     >
       {scan && !still && (
+        // Un strat cât poza coboară de sus până jos; lumina e marginea lui de jos.
         <motion.span
           aria-hidden="true"
-          className="via-primary/15 to-primary/30 border-primary/40 pointer-events-none absolute inset-x-0 top-0 h-1/3 border-b bg-gradient-to-b from-transparent"
+          className="pointer-events-none absolute inset-0 flex flex-col justify-end"
           initial={{ y: "-100%" }}
-          animate={{ y: "300%" }}
+          animate={{ y: "100%" }}
           transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
-        />
+        >
+          <span className="to-primary/20 border-primary/60 h-20 border-b bg-gradient-to-b from-transparent" />
+        </motion.span>
       )}
       <LogoLoader size={72} />
       <p className="text-foreground relative text-sm font-semibold">{label}</p>

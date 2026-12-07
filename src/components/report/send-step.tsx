@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { TURNSTILE_FIELD } from "@/lib/auth/turnstile-field";
 import { t } from "@/lib/messages";
 import type { ReportPlace, SentReport } from "@/lib/report/draft";
@@ -227,6 +228,8 @@ export function SendBar({
   const turnstile = useRef<TurnstileInstance>(null);
   const [proof, setProof] = useState<string | null>(null);
   const [needsClick, setNeedsClick] = useState(false);
+  /** Pe telefon, aplicațiile stau într-un panou de jos, ca bara să aibă un rând. */
+  const [picking, setPicking] = useState(false);
   const waitingForProof = Boolean(TURNSTILE_SITE_KEY) && !proof;
 
   const send = async (choice: SendChoice) => {
@@ -285,6 +288,25 @@ export function SendBar({
     onSent(sent, web && !tab ? "manual" : choice);
   };
 
+  const apps = (inSheet: boolean) =>
+    CHOICES.map((choice) => (
+      <Button
+        key={choice}
+        variant="outline"
+        size="xl"
+        className={inSheet ? "justify-start text-sm" : "text-sm"}
+        disabled={busy || waitingForProof}
+        onClick={() => {
+          // Fila aplicației se deschide tot în click-ul ăsta, înainte să se închidă panoul.
+          void send(choice);
+          setPicking(false);
+        }}
+      >
+        <AppMark app={choice} />
+        {t.report.send.apps[choice]}
+      </Button>
+    ));
+
   return (
     <>
       {TURNSTILE_SITE_KEY && (
@@ -324,30 +346,42 @@ export function SendBar({
               role={error ? "alert" : undefined}
               className={
                 error
-                  ? "text-destructive text-sm leading-snug font-medium"
+                  ? "text-destructive hidden text-sm leading-snug font-medium sm:block"
                   : "text-muted-foreground hidden text-sm leading-snug lg:block"
               }
             >
               {error ?? (busy ? t.report.send.preparing : t.report.send.barHint)}
             </p>
+            <Button
+              size="xl"
+              className="ml-auto text-sm sm:hidden"
+              disabled={busy || waitingForProof}
+              onClick={() => setPicking(true)}
+            >
+              <Send aria-hidden="true" />
+              {busy ? t.report.send.preparing : t.report.send.sendButton}
+            </Button>
           </div>
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-            {CHOICES.map((choice) => (
-              <Button
-                key={choice}
-                variant="outline"
-                size="xl"
-                className="text-sm"
-                disabled={busy || waitingForProof}
-                onClick={() => void send(choice)}
-              >
-                <AppMark app={choice} />
-                {t.report.send.apps[choice]}
-              </Button>
-            ))}
-          </div>
+          {error && (
+            <p role="alert" className="text-destructive text-sm leading-snug font-medium sm:hidden">
+              {error}
+            </p>
+          )}
+          <div className="hidden gap-2 sm:flex sm:flex-wrap">{apps(false)}</div>
         </div>
       </Actions>
+      <Sheet open={picking} onOpenChange={setPicking}>
+        <SheetContent
+          side="bottom"
+          className="gap-4 px-4 pt-5 pb-[calc(env(safe-area-inset-bottom)+1rem)]"
+        >
+          <div className="flex flex-col gap-1 pr-12">
+            <SheetTitle>{t.report.send.sheetTitle}</SheetTitle>
+            <SheetDescription>{t.report.send.barHint}</SheetDescription>
+          </div>
+          <div className="flex flex-col gap-2">{apps(true)}</div>
+        </SheetContent>
+      </Sheet>
     </>
   );
 }

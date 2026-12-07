@@ -158,15 +158,15 @@ export function ReportWizard() {
     }
   }, [restored, step, photos, context, place, details, problemText, text, sent]);
 
-  // Categoria se ghicește din prima poză, cât omul e încă la poze. O singură
-  // dată pe poză; propunerea nu schimbă o categorie aleasă de om.
+  // Categoria se ghicește din prima poză, o singură dată pe poză. La pasul 1,
+  // o poză nouă aduce categoria ei: cea de la poza dinainte nu rămâne. Mai
+  // târziu (o poză schimbată la verificare), categoria aleasă de om rămâne.
   const first = photos[0] ?? null;
   const guessing = restored && first !== null && details.guess?.photoId !== first.id;
-  // Pentru toast: dacă omul a ales deja singur, nu-i mai cerem să aleagă.
-  const picked = useRef(details.picked);
+  const onPhotos = useRef(step === "photos");
   useEffect(() => {
-    picked.current = details.picked;
-  }, [details.picked]);
+    onPhotos.current = step === "photos";
+  }, [step]);
   useEffect(() => {
     if (!guessing || !first) return;
     let live = true;
@@ -181,13 +181,19 @@ export function ReportWizard() {
         const confidence = Number(answer?.confidence) || 0;
         // Doar o propunere sigură completează categoria; altfel o alege omul.
         const proposed = confidence >= SURE_CONFIDENCE ? category : null;
-        if (!proposed && !picked.current) toast.info(t.report.detailsUnsure);
+        const fresh = onPhotos.current;
+        if (fresh && !proposed) toast.info(t.report.detailsUnsure);
         setDetails((current) => {
-          const next = current.picked ? current.category : (proposed ?? current.category);
+          const next = fresh
+            ? proposed
+            : current.picked
+              ? current.category
+              : (proposed ?? current.category);
           return {
             ...current,
             guess: { photoId: first.id, category, confidence },
             category: next,
+            picked: fresh ? false : current.picked,
             checks: next === current.category ? current.checks : [],
           };
         });
@@ -402,8 +408,8 @@ export function ReportWizard() {
               <Button
                 size="xl"
                 className="flex-1 text-sm sm:flex-none"
-                // Cât se uită AI-ul la poză se așteaptă, dacă omul n-a ales deja singur.
-                disabled={photos.length === 0 || (guessing && !details.category)}
+                // Cât se uită AI-ul la poză se așteaptă: categoria vine din ea.
+                disabled={photos.length === 0 || guessing}
                 onClick={() => {
                   setPhotoTried(true);
                   if (details.category) return setStep("details");
@@ -449,8 +455,8 @@ export function ReportWizard() {
                 className="flex-1 text-sm sm:flex-none"
                 disabled={writingProblem || (paragraph !== null && !paragraph.value.trim())}
                 onClick={() => {
-                  setTried(true);
                   if (problem !== null) {
+                    setTried(true);
                     // Prima problemă primește focusul, după ce apare marcată.
                     return requestAnimationFrame(() =>
                       document.querySelector<HTMLElement>("[aria-invalid='true']")?.focus(),

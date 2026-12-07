@@ -756,6 +756,8 @@
         "manual": "Altă aplicație"
       },
       "preparing": "Se pregătește…",
+      "sendButton": "Trimite emailul",
+      "sheetTitle": "Trimite din",
       "failed": "Nu am putut pregăti sesizarea. Mai încearcă o dată.",
       "limit": "Ai pregătit multe sesizări azi. Mai încearcă peste o oră.",
       "bot": "Nu am putut verifica că ești om. Reîncarcă pagina și mai încearcă.",
