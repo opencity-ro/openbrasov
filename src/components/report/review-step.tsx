@@ -32,8 +32,8 @@ import { usePhotoAdder } from "./use-photo-adder";
 const PREVIEW_ZOOM = 16.5;
 
 /**
- * Verificarea: locul sus, ca o bandă, apoi textul sesizării, cui pleacă și poza (apăsată, te duce înapoi la
- * alegerea locului), adresa, apoi poza. Pe poză, un clic (pe telefon) sau
+ * Verificarea: locul sus, ca o bandă, apoi textul sesizării, cui pleacă și
+ * poza. Pe poză, un clic (pe telefon) sau
  * trecerea cu mouse-ul (pe calculator) arată ce poți face cu ea: s-o ștergi și
  * să alegi alta.
  */
