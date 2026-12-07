@@ -1,5 +1,5 @@
 import { t } from "@/lib/messages";
-import type { ReportCategory } from "@/lib/reports/categories";
+import { categoryLabel, type ReportCategory } from "@/lib/reports/categories";
 
 /**
  * Detaliile sesizării: ce bifează omul și ce scrie. Aceleași reguli în pagină și
@@ -43,4 +43,61 @@ export function detailsProblem({
   if (category === "other" && length < DESCRIPTION_MIN) return "description";
   if (!sure && details.length === 0 && length < DESCRIPTION_MIN) return "detailsOrDescription";
   return null;
+}
+
+/** Fără diacritice și cu litere mici, ca „urat” să găsească „urât”. */
+const plain = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+/** Cuvintele mici dintr-o căutare („de”, „pe”, „la”) nu spun nimic despre categorie. */
+const SMALL = new Set([
+  "de",
+  "la",
+  "pe",
+  "in",
+  "si",
+  "cu",
+  "un",
+  "o",
+  "e",
+  "nu",
+  "ca",
+  "din",
+  "mai",
+]);
+
+const words = (text: string) => plain(text).match(/[a-z0-9]+/g) ?? [];
+
+/** Toate cuvintele după care se găsește o categorie: numele, cuvintele-cheie și bifele ei. */
+const vocabulary = new Map<ReportCategory, string[]>();
+function vocabularyOf(category: ReportCategory): string[] {
+  let list = vocabulary.get(category);
+  if (!list) {
+    list = words(
+      [
+        categoryLabel(category),
+        t.report.categoryKeywords[category],
+        ...detailOptions(category),
+      ].join(" "),
+    );
+    vocabulary.set(category, list);
+  }
+  return list;
+}
+
+/**
+ * Cât de bine se potrivește o căutare cu o categorie, între 0 (deloc) și 1:
+ * partea din cuvintele căutate care se regăsesc la ea. Un cuvânt se regăsește
+ * după început („gro” → „groapă”) sau după rădăcină („gropi” → „groapă”), ca
+ * „miros urât” să ducă la gunoi și canalizare, iar „drum” la gropi și marcaje.
+ */
+export function categoryMatch(category: ReportCategory, search: string): number {
+  const asked = words(search).filter((word) => !SMALL.has(word));
+  if (asked.length === 0) return 1;
+  const known = vocabularyOf(category);
+  const found = asked.filter((word) =>
+    known.some(
+      (item) => item.startsWith(word) || (word.length >= 4 && item.startsWith(word.slice(0, 4))),
+    ),
+  );
+  return found.length / asked.length;
 }

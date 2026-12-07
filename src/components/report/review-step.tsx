@@ -32,7 +32,7 @@ import { usePhotoAdder } from "./use-photo-adder";
 const PREVIEW_ZOOM = 16.5;
 
 /**
- * Verificarea, de sus în jos: textul sesizării, apoi locul pe o hartă mică (apăsată, te duce înapoi la
+ * Verificarea: textul sesizării și cui pleacă, apoi locul pe o hartă mică (apăsată, te duce înapoi la
  * alegerea locului), adresa, apoi poza. Pe poză, un clic (pe telefon) sau
  * trecerea cu mouse-ul (pe calculator) arată ce poți face cu ea: s-o ștergi și
  * să alegi alta.
@@ -69,106 +69,115 @@ export function ReviewStep({
       <h1 className="font-heading text-3xl font-bold">{t.report.reviewTitle}</h1>
       {inputs}
 
-      <ReportTextField text={text} onText={onText} onRewrite={onRewrite} />
+      {/*
+        Pe calculator, textul și cui pleacă stau în stânga, iar locul și poza,
+        mai mici, într-o coloană în dreapta. Pe telefon, totul unul sub altul.
+      */}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_17rem]">
+        <div className="flex min-w-0 flex-col gap-6">
+          <ReportTextField text={text} onText={onText} onRewrite={onRewrite} />
+          <Routing category={category} />
+        </div>
 
-      {/* Pe ecran lat, locul și poza stau alături, de aceeași înălțime. */}
-      <div className="grid gap-6 sm:h-64 sm:grid-cols-2">
-        <section className="flex min-h-0 flex-col gap-3">
-          <h2 className="text-muted-foreground text-sm font-medium">{t.report.reviewPlace}</h2>
-          <div className="border-border bg-card flex flex-1 flex-col overflow-hidden rounded-2xl border">
-            <button
-              type="button"
-              onClick={onEditPlace}
-              aria-label={t.report.reviewChangePlace}
-              className="group focus-visible:ring-ring/50 relative block aspect-[2/1] w-full outline-none focus-visible:ring-3 focus-visible:ring-inset sm:aspect-auto sm:min-h-44 sm:flex-1"
-            >
-              <BrasovMap
-                className="pointer-events-none absolute inset-0"
-                start={{ ...place.point, zoom: PREVIEW_ZOOM }}
-                still
-              />
-              <span className="pointer-events-none absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-full">
-                <MapPin
-                  className="fill-primary text-background size-10 drop-shadow-md"
-                  strokeWidth={1.5}
-                  aria-hidden="true"
-                />
-              </span>
-              <span className="bg-background/90 text-foreground border-border absolute right-3 bottom-3 z-10 flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold shadow-sm backdrop-blur transition-transform group-hover:scale-105">
-                <Pencil className="size-3.5" aria-hidden="true" />
-                {t.report.reviewChangePlace}
-              </span>
-            </button>
-            <div className="border-border flex items-start gap-2 border-t p-4">
-              <MapPin className="text-primary mt-0.5 size-5 shrink-0" aria-hidden="true" />
-              <PlaceLabel place={place} inline />
-            </div>
-          </div>
-        </section>
-
-        <section className="flex min-h-0 flex-col gap-3">
-          <h2 className="text-muted-foreground text-sm font-medium">{t.report.reviewPhotos}</h2>
-          <div className="group relative aspect-[4/3] sm:aspect-auto sm:min-h-44 sm:flex-1">
-            {photo ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setOpen(!open)}
-                  aria-expanded={open}
-                  aria-label={t.report.photosAlt}
-                  className="focus-visible:ring-ring/50 absolute inset-0 rounded-2xl outline-none focus-visible:ring-3"
-                >
-                  <PhotoView src={photo.url} alt="" />
-                </button>
-                <div
-                  className={cn(
-                    "absolute inset-0 flex items-center justify-center rounded-2xl bg-black/55 p-3 backdrop-blur-[2px] transition-opacity duration-150",
-                    open
-                      ? "opacity-100"
-                      : "pointer-events-none opacity-0 pointer-fine:group-hover:pointer-events-auto pointer-fine:group-hover:opacity-100",
-                  )}
-                >
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="lg"
-                    // Pe poză, butonul are fundal plin, ca să se citească pe orice imagine.
-                    className="text-destructive hover:text-destructive bg-background dark:bg-background hover:bg-muted dark:hover:bg-muted text-sm"
-                    onClick={() => {
-                      setOpen(false);
-                      onRemove(photo);
-                    }}
-                  >
-                    <Trash2 aria-hidden="true" />
-                    {t.report.reviewRemovePhoto}
-                  </Button>
-                </div>
-              </>
-            ) : preparing > 0 ? (
-              <div
-                className="bg-muted absolute inset-0 grid place-items-center rounded-2xl"
-                role="status"
-              >
-                <Loader2 className="text-muted-foreground size-6 animate-spin" aria-hidden="true" />
-                <span className="sr-only">{t.report.photosPreparing}</span>
-              </div>
-            ) : (
+        <div className="grid content-start gap-6 sm:grid-cols-2 lg:grid-cols-1">
+          <section className="flex min-h-0 flex-col gap-3">
+            <h2 className="text-muted-foreground text-sm font-medium">{t.report.reviewPlace}</h2>
+            <div className="border-border bg-card flex flex-1 flex-col overflow-hidden rounded-2xl border">
               <button
                 type="button"
-                onClick={openGallery}
-                className="border-border bg-muted/30 hover:border-primary/60 hover:bg-primary/5 focus-visible:ring-ring/50 absolute inset-0 flex flex-col items-center justify-center gap-2.5 rounded-2xl border-2 border-dashed transition-colors outline-none focus-visible:ring-3"
+                onClick={onEditPlace}
+                aria-label={t.report.reviewChangePlace}
+                className="group focus-visible:ring-ring/50 relative block aspect-[16/10] w-full outline-none focus-visible:ring-3 focus-visible:ring-inset"
               >
-                <span className="bg-primary/10 text-primary grid size-11 place-items-center rounded-full">
-                  <ImagePlus className="size-5" aria-hidden="true" />
+                <BrasovMap
+                  className="pointer-events-none absolute inset-0"
+                  start={{ ...place.point, zoom: PREVIEW_ZOOM }}
+                  still
+                />
+                <span className="pointer-events-none absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-full">
+                  <MapPin
+                    className="fill-primary text-background size-10 drop-shadow-md"
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
                 </span>
-                <span className="text-sm font-semibold">{t.report.photoSlot}</span>
+                <span className="bg-background/90 text-foreground border-border absolute right-3 bottom-3 z-10 flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold shadow-sm backdrop-blur transition-transform group-hover:scale-105">
+                  <Pencil className="size-3.5" aria-hidden="true" />
+                  {t.report.reviewChangePlace}
+                </span>
               </button>
-            )}
-          </div>
-        </section>
-      </div>
+              <div className="border-border flex items-start gap-2 border-t p-4">
+                <MapPin className="text-primary mt-0.5 size-5 shrink-0" aria-hidden="true" />
+                <PlaceLabel place={place} inline />
+              </div>
+            </div>
+          </section>
 
-      <Routing category={category} />
+          <section className="flex min-h-0 flex-col gap-3">
+            <h2 className="text-muted-foreground text-sm font-medium">{t.report.reviewPhotos}</h2>
+            <div className="group relative aspect-[4/3]">
+              {photo ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setOpen(!open)}
+                    aria-expanded={open}
+                    aria-label={t.report.photosAlt}
+                    className="focus-visible:ring-ring/50 absolute inset-0 rounded-2xl outline-none focus-visible:ring-3"
+                  >
+                    <PhotoView src={photo.url} alt="" />
+                  </button>
+                  <div
+                    className={cn(
+                      "absolute inset-0 flex items-center justify-center rounded-2xl bg-black/55 p-3 backdrop-blur-[2px] transition-opacity duration-150",
+                      open
+                        ? "opacity-100"
+                        : "pointer-events-none opacity-0 pointer-fine:group-hover:pointer-events-auto pointer-fine:group-hover:opacity-100",
+                    )}
+                  >
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="lg"
+                      // Pe poză, butonul are fundal plin, ca să se citească pe orice imagine.
+                      className="text-destructive hover:text-destructive bg-background dark:bg-background hover:bg-muted dark:hover:bg-muted text-sm"
+                      onClick={() => {
+                        setOpen(false);
+                        onRemove(photo);
+                      }}
+                    >
+                      <Trash2 aria-hidden="true" />
+                      {t.report.reviewRemovePhoto}
+                    </Button>
+                  </div>
+                </>
+              ) : preparing > 0 ? (
+                <div
+                  className="bg-muted absolute inset-0 grid place-items-center rounded-2xl"
+                  role="status"
+                >
+                  <Loader2
+                    className="text-muted-foreground size-6 animate-spin"
+                    aria-hidden="true"
+                  />
+                  <span className="sr-only">{t.report.photosPreparing}</span>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={openGallery}
+                  className="border-border bg-muted/30 hover:border-primary/60 hover:bg-primary/5 focus-visible:ring-ring/50 absolute inset-0 flex flex-col items-center justify-center gap-2.5 rounded-2xl border-2 border-dashed transition-colors outline-none focus-visible:ring-3"
+                >
+                  <span className="bg-primary/10 text-primary grid size-11 place-items-center rounded-full">
+                    <ImagePlus className="size-5" aria-hidden="true" />
+                  </span>
+                  <span className="text-sm font-semibold">{t.report.photoSlot}</span>
+                </button>
+              )}
+            </div>
+          </section>
+        </div>
+      </div>
     </div>
   );
 }
@@ -251,38 +260,41 @@ function ReportTextField({
 /** Cui pleacă sesizarea și pe ce lege se sprijină: din tabelul nostru, nu de la AI. */
 function Routing({ category }: { category: ReportCategory }) {
   return (
-    <section className="border-border bg-muted/40 grid gap-5 rounded-2xl border p-4 sm:grid-cols-2 sm:p-5">
-      <div className="flex flex-col gap-2.5">
-        <h2 className="flex items-center gap-2 text-sm font-semibold">
-          <span className="bg-primary/10 text-primary grid size-7 place-items-center rounded-full">
-            <Landmark className="size-3.5" aria-hidden="true" />
-          </span>
-          {t.report.reviewRecipients}
-        </h2>
-        <ul className="flex flex-col gap-1.5 text-sm">
-          {recipients(category).map((institution) => (
-            <li key={institution.email} className="flex flex-col">
-              <span className="font-medium">{institution.name}</span>
-              <span className="text-muted-foreground break-all">{institution.email}</span>
-            </li>
-          ))}
-        </ul>
+    <section className="border-border bg-muted/40 flex flex-col gap-4 rounded-2xl border p-4 sm:p-5">
+      <div className="flex items-start gap-3">
+        <span className="bg-primary/10 text-primary grid size-8 shrink-0 place-items-center rounded-full">
+          <Landmark className="size-4" aria-hidden="true" />
+        </span>
+        <div className="flex min-w-0 flex-col gap-1">
+          <h2 className="text-sm font-semibold">{t.report.reviewRecipients}</h2>
+          <ul className="flex flex-col gap-1 text-sm">
+            {recipients(category).map((institution) => (
+              <li key={institution.email} className="flex flex-wrap gap-x-2">
+                <span className="font-medium">{institution.name}</span>
+                <span className="text-muted-foreground break-all">{institution.email}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
-      <div className="flex flex-col gap-2.5">
-        <h2 className="flex items-center gap-2 text-sm font-semibold">
-          <span className="bg-primary/10 text-primary grid size-7 place-items-center rounded-full">
-            <Scale className="size-3.5" aria-hidden="true" />
-          </span>
-          {t.report.reviewBasis}
-        </h2>
-        <ul className="flex flex-col gap-1.5 text-sm">
-          {legalBasis(category).map((citation) => (
-            <li key={citationText(citation)} className="flex flex-col">
-              <span className="font-medium">{citationText(citation)}</span>
-              <span className="text-muted-foreground">{citation.note}</span>
-            </li>
-          ))}
-        </ul>
+
+      <div className="border-border border-t" />
+
+      <div className="flex items-start gap-3">
+        <span className="bg-primary/10 text-primary grid size-8 shrink-0 place-items-center rounded-full">
+          <Scale className="size-4" aria-hidden="true" />
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <h2 className="text-sm font-semibold">{t.report.reviewBasis}</h2>
+          <ul className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+            {legalBasis(category).map((citation) => (
+              <li key={citationText(citation)} className="flex flex-col">
+                <span className="font-medium">{citationText(citation)}</span>
+                <span className="text-muted-foreground">{citation.note}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </section>
   );

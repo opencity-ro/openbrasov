@@ -15,7 +15,12 @@ import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
 import { t } from "@/lib/messages";
-import { DESCRIPTION_MAX, detailOptions, SURE_CONFIDENCE } from "@/lib/report/details";
+import {
+  categoryMatch,
+  DESCRIPTION_MAX,
+  detailOptions,
+  SURE_CONFIDENCE,
+} from "@/lib/report/details";
 import type { ReportDetails } from "@/lib/report/draft";
 import {
   categoryColor,
@@ -25,9 +30,6 @@ import {
 } from "@/lib/reports/categories";
 import { CATEGORY_ROUTES } from "@/lib/reports/routing";
 import { cn } from "@/lib/utils";
-
-/** Fără diacritice și cu litere mici, ca „groapa” să găsească „Gropi în carosabil”. */
-const plain = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 /** Categoriile în ordine alfabetică, cu „Altceva” la coadă. */
 const CATEGORIES = [...REPORT_CATEGORIES].sort((a, b) =>
@@ -111,9 +113,8 @@ function CategoryPicker({
         className="w-(--radix-popover-trigger-width) min-w-72 rounded-xl p-2"
       >
         <Command
-          filter={(_value, search, keywords) =>
-            plain(keywords?.join(" ") ?? "").includes(plain(search)) ? 1 : 0
-          }
+          // Și după context: „drum” găsește gropile, „miros urât” gunoiul.
+          filter={(category, search) => categoryMatch(category as ReportCategory, search)}
         >
           <CommandInput placeholder={t.report.detailsCategorySearch} />
           <CommandList className="mt-2 max-h-72">
@@ -122,7 +123,6 @@ function CategoryPicker({
               <CommandItem
                 key={category}
                 value={category}
-                keywords={[categoryLabel(category)]}
                 onSelect={() => {
                   onPick(category);
                   setOpen(false);
@@ -274,7 +274,6 @@ export function DetailsStep({
           autoComplete="off"
           value={description}
           maxLength={DESCRIPTION_MAX}
-          placeholder={t.report.detailsDescriptionPlaceholder}
           aria-describedby={ids.hint}
           aria-invalid={descriptionProblem || undefined}
           onChange={(event) => onChange({ ...details, description: event.target.value })}

@@ -279,5 +279,6 @@ export function composeReport(input: ReportInput, problem: string | null): strin
     `${opening} ${place.replace("{place}", input.address)}`,
     problem ?? plainProblem(input),
     `${request.replace("{request}", t.report.requests[input.category])} ${photo}`,
-  ].join("\n\n");
+    // Un singur paragraf: rândurile goale vin abia cu adresarea și semnătura.
+  ].join(" ");
 }

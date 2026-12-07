@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, ImageIcon, RefreshCw, Timer } from "lucide-react";
+import { Check, CheckCircle2, RefreshCw, Timer } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -184,23 +184,29 @@ export function PhoneQr({ free, onAdd }: { free: number; onAdd: (photo: Prepared
       aria-label={t.report.phone.qrTitle}
       className="border-primary/20 from-primary/10 to-muted/30 hidden flex-col items-center gap-4 rounded-3xl border bg-gradient-to-b p-4 text-center pointer-fine:flex"
     >
-      <div className="flex flex-col items-center gap-1.5">
-        <span
-          className="bg-background grid size-10 place-items-center rounded-xl text-xl shadow-sm"
-          aria-hidden="true"
-        >
-          📱
-        </span>
-        <p className="font-heading text-lg leading-tight font-bold">{t.report.phone.qrTitle}</p>
-        <p className="text-muted-foreground text-sm text-balance">{t.report.phone.qrHint}</p>
+      {/* Cu poza pusă, codul nu mai are rost: panoul arată doar că e gata. */}
+      <div className="flex flex-col items-center gap-1.5" role={full ? "status" : undefined}>
+        {full ? (
+          <span className="bg-primary text-primary-foreground grid size-10 place-items-center rounded-full shadow-sm">
+            <Check className="size-5" strokeWidth={3} aria-hidden="true" />
+          </span>
+        ) : (
+          <span
+            className="bg-background grid size-10 place-items-center rounded-xl text-xl shadow-sm"
+            aria-hidden="true"
+          >
+            📱
+          </span>
+        )}
+        <p className="font-heading text-lg leading-tight font-bold">
+          {full ? t.report.phone.qrDoneTitle : t.report.phone.qrTitle}
+        </p>
+        <p className="text-muted-foreground text-sm text-balance">
+          {full ? t.report.phone.qrDoneHint : t.report.phone.qrHint}
+        </p>
       </div>
 
-      {full ? (
-        <div className="bg-background flex size-44 flex-col items-center justify-center gap-3 rounded-2xl p-5">
-          <ImageIcon className="text-primary size-8" aria-hidden="true" />
-          <p className="text-muted-foreground text-sm">{t.report.phone.qrFull}</p>
-        </div>
-      ) : (
+      {!full && (
         <div className="relative">
           <div
             className={cn(

@@ -29,15 +29,17 @@ import { PlaceStep } from "./place-step";
 import { ReviewStep } from "./review-step";
 
 /**
- * Unde ești în sesizare: pasul și cât e gata. Câte un sfert pentru poze,
- * detalii, loc și verificare; culoarea trece din portocaliu (gol) în verde (totul gata).
+ * Unde ești în sesizare: pasul și cât e gata. Fiecare pas are un sfert din bară,
+ * plin abia când pasul chiar e gata (poza pusă, detaliile complete, locul ales,
+ * textul scris), deci bara nu sare niciodată înaintea omului. Culoarea trece
+ * din portocaliu (gol) în verde (totul gata). Stă lipită sus cât derulezi.
  */
 function Progress({ step, done }: { step: Step; done: number }) {
   const index = STEPS.indexOf(step);
-  const percent = Math.round((done / STEPS.length) * 100);
+  const percent = Math.round(((index + Math.min(1, Math.max(0, done))) / STEPS.length) * 100);
   const color = `color-mix(in oklab, var(--primary) ${percent}%, var(--brand-orange))`;
   return (
-    <div className="flex flex-col gap-2">
+    <div className="bg-background/95 sm:bg-card/95 sticky top-[calc(4rem+1px)] z-10 -mx-4 -mt-6 flex flex-col gap-2 px-4 pt-4 pb-3 backdrop-blur sm:-mx-8 sm:-mt-8 sm:rounded-t-3xl sm:px-8 sm:pt-8">
       <div className="flex items-baseline justify-between gap-3 text-sm font-medium">
         <p className="text-muted-foreground">
           {t.report.stepOf
@@ -232,12 +234,13 @@ export function ReportWizard() {
       <Progress
         step={step}
         done={
-          [
-            photos.length > 0,
-            details.category !== null && problem === null,
-            place !== null,
-            step === "review",
-          ].filter(Boolean).length
+          {
+            photos: photos.length > 0 ? 1 : 0,
+            // Jumătate pentru categorie, restul când detaliile sunt complete.
+            details: (details.category ? 0.5 : 0) + (problem === null ? 0.5 : 0),
+            place: place ? 1 : 0,
+            review: text && !writing && !text.failed ? 1 : 0.5,
+          }[step]
         }
       />
 
@@ -264,7 +267,11 @@ export function ReportWizard() {
             details={details}
             guessing={guessing}
             problem={tried ? problem : null}
-            onChange={setDetails}
+            onChange={(next) => {
+              // La altă categorie, greșelile se arată din nou abia după „Continuă”.
+              if (next.category !== details.category) setTried(false);
+              setDetails(next);
+            }}
           />
           <Actions>
             <Button
