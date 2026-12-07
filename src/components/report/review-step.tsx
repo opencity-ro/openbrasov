@@ -54,80 +54,86 @@ export function ReviewStep({
     <div className="flex flex-1 flex-col gap-6">
       <h1 className="font-heading text-3xl font-bold">{t.report.reviewTitle}</h1>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-4">
-          <div className="border-border relative h-48 overflow-hidden rounded-2xl border sm:h-60">
-            <BrasovMap
-              className="pointer-events-none absolute inset-0"
-              start={{ ...place.point, zoom: PREVIEW_ZOOM }}
-              still
+      {/*
+        Pe calculator, două rânduri: harta lată cu cui pleacă alături, apoi ce
+        s-a ales lângă textul sesizării. Pe telefon, unul sub altul, cu adresa
+        imediat sub hartă.
+      */}
+      <div className="grid gap-6 lg:grid-cols-6">
+        <div className="border-border relative h-48 overflow-hidden rounded-2xl border sm:h-60 lg:col-span-4 lg:h-auto lg:min-h-60">
+          <BrasovMap
+            className="pointer-events-none absolute inset-0"
+            start={{ ...place.point, zoom: PREVIEW_ZOOM }}
+            still
+          />
+          <span className="pointer-events-none absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-full">
+            <MapPin
+              className="fill-primary text-background size-9 drop-shadow-md"
+              strokeWidth={1.5}
+              aria-hidden="true"
             />
-            <span className="pointer-events-none absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-full">
-              <MapPin
-                className="fill-primary text-background size-9 drop-shadow-md"
-                strokeWidth={1.5}
-                aria-hidden="true"
-              />
-            </span>
-          </div>
-
-          <section
-            aria-label={t.report.reviewSummary}
-            className="border-border bg-card flex flex-col gap-4 rounded-2xl border p-4 sm:p-5"
-          >
-            <p className="flex items-center gap-3 font-semibold">
-              <span
-                className="grid size-8 shrink-0 place-items-center rounded-full"
-                style={{ backgroundColor: `${categoryColor[category]}26` }}
-              >
-                <span
-                  className="size-3 rounded-full"
-                  style={{ backgroundColor: categoryColor[category] }}
-                />
-              </span>
-              {categoryLabel(category)}
-            </p>
-
-            <div className="flex items-start gap-3">
-              <span className="bg-primary/10 text-primary grid size-8 shrink-0 place-items-center rounded-full">
-                <MapPin className="size-4" aria-hidden="true" />
-              </span>
-              <div className="flex min-w-0 flex-1 flex-col gap-2 pt-1">
-                <PlaceLabel place={place} />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="self-start"
-                  onClick={onEditPlace}
-                >
-                  <Pencil aria-hidden="true" />
-                  {t.report.reviewChangePlace}
-                </Button>
-              </div>
-            </div>
-
-            <div className="border-border flex flex-col gap-4 border-t pt-4">
-              <PhotoRow
-                photo={photos[0] ?? null}
-                title={photos[0] ? t.report.reviewPhotoAttached : t.report.reviewPhotoMissing}
-                onAdd={onAdd}
-                onRemove={onRemove}
-              />
-              {context && (
-                <PhotoRow
-                  photo={context}
-                  title={t.report.photosContextLabel}
-                  onAdd={onContext}
-                  onRemove={() => onContext(null)}
-                />
-              )}
-            </div>
-          </section>
+          </span>
         </div>
 
-        <div className="flex min-w-0 flex-col gap-6">
+        <section
+          aria-label={t.report.reviewSummary}
+          className="border-border bg-card flex min-w-0 flex-col gap-4 rounded-2xl border p-4 sm:p-5 lg:col-span-3 lg:row-start-2"
+        >
+          <div className="flex items-start gap-3">
+            <span className="bg-primary/10 text-primary grid size-8 shrink-0 place-items-center rounded-full">
+              <MapPin className="size-4" aria-hidden="true" />
+            </span>
+            <div className="flex min-w-0 flex-1 flex-col gap-2 pt-1">
+              <PlaceLabel place={place} />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="self-start"
+                onClick={onEditPlace}
+              >
+                <Pencil aria-hidden="true" />
+                {t.report.reviewChangePlace}
+              </Button>
+            </div>
+          </div>
+
+          <p className="flex items-center gap-3 font-semibold">
+            <span
+              className="grid size-8 shrink-0 place-items-center rounded-full"
+              style={{ backgroundColor: `${categoryColor[category]}26` }}
+            >
+              <span
+                className="size-3 rounded-full"
+                style={{ backgroundColor: categoryColor[category] }}
+              />
+            </span>
+            {categoryLabel(category)}
+          </p>
+
+          <div className="border-border grid gap-4 border-t pt-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+            <PhotoRow
+              photo={photos[0] ?? null}
+              title={t.report.reviewMainPhoto}
+              onAdd={onAdd}
+              onRemove={onRemove}
+            />
+            {context && (
+              <PhotoRow
+                photo={context}
+                title={t.report.photosContextLabel}
+                onAdd={onContext}
+                onRemove={() => onContext(null)}
+              />
+            )}
+          </div>
+        </section>
+
+        <div className="min-w-0 lg:col-span-2 lg:col-start-5 lg:row-start-1">
           <Recipients category={category} />
+        </div>
+
+        <div className="min-w-0 lg:col-span-3 lg:col-start-4 lg:row-start-2">
           <ReportTextField text={text} onText={onText} onRewrite={onRewrite} />
         </div>
       </div>
@@ -215,7 +221,7 @@ function ReportTextField({
 function Recipients({ category }: { category: ReportCategory }) {
   const list = recipients(category);
   return (
-    <section className="border-primary/20 bg-primary/5 flex flex-col gap-3 rounded-2xl border p-4 sm:p-5">
+    <section className="border-primary/20 bg-primary/5 flex h-full flex-col gap-3 rounded-2xl border p-4 sm:p-5">
       <h2 className="text-primary flex items-center gap-2 text-sm font-semibold">
         <Landmark className="size-4" aria-hidden="true" />
         {t.report.reviewRecipients}

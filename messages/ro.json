@@ -331,8 +331,7 @@
     "reviewChangePlace": "Schimbă locul",
     "reviewRemovePhoto": "Șterge poza",
     "reviewSummary": "Ce trimiți",
-    "reviewPhotoAttached": "Poza e atașată",
-    "reviewPhotoMissing": "Fără poză",
+    "reviewMainPhoto": "Poza principală",
     "phone": {
       "qrTitle": "Ai poza pe telefon?",
       "qrHint": "Scanează codul, încarcă poza și va apărea aici.",
