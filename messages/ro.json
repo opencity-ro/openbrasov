@@ -205,6 +205,7 @@
     "pothole": "Groapă în carosabil",
     "sidewalk": "Alei și trotuare",
     "snow_ice": "Zăpadă și gheață",
+    "roadworks": "Lucrări și săpături pe drum",
     "street_lighting": "Iluminat public defect",
     "water_or_heating": "Avarie apă sau termoficare",
     "green_space": "Spații verzi",
@@ -224,6 +225,7 @@
     "vandalism": "Vandalism",
     "illegal_street_vending": "Comerț stradal neautorizat",
     "commercial_space": "Spații comerciale",
+    "unsafe_building": "Clădire periculoasă",
     "public_space_occupation": "Ocupare abuzivă a domeniului public",
     "illegal_construction": "Construcție fără autorizație",
     "air_quality": "Calitatea aerului",
@@ -401,49 +403,67 @@
         "Trotuar acoperit de zăpadă",
         "Gheață sau polei, fără material antiderapant",
         "Zăpadă strânsă peste trecere sau stație",
-        "Țurțuri periculoși deasupra trotuarului"
+        "Țurțuri periculoși deasupra trotuarului",
+        "Zăpadă care poate cădea de pe acoperiș"
+      ],
+      "roadworks": [
+        "Săpătură neastupată sau neîmprejmuită",
+        "Lucrări fără semnalizare",
+        "Asfalt sau pavaj nerefăcut după lucrări",
+        "Pietonii nu mai au pe unde trece",
+        "Lucrarea stă pe loc de mult timp"
       ],
       "sidewalk": [
         "Plăci sparte sau lipsă",
         "Denivelări de care te poți împiedica",
         "Bordură ruptă",
         "Gropi în trotuar",
-        "Trotuar blocat de materiale"
+        "Trotuar blocat de materiale",
+        "Pistă de biciclete stricată"
       ],
       "street_lighting": [
         "Un stâlp nu luminează",
         "Mai mulți stâlpi stinși pe stradă",
         "Becul pâlpâie",
         "Lumina stă aprinsă ziua",
-        "Stâlp sau cablu deteriorat"
+        "Stâlp sau cablu deteriorat",
+        "Cablu căzut sau cutie electrică deschisă"
       ],
       "water_or_heating": [
         "Țeavă spartă, curge apă",
         "Capac de cămin lipsă sau spart",
         "Canalizare înfundată",
         "Miros de canalizare",
-        "Iese abur sau apă caldă din pământ"
+        "Iese abur sau apă caldă din pământ",
+        "Gură de scurgere înfundată",
+        "Stradă inundată după ploaie",
+        "Hidrant spart"
       ],
       "green_space": [
         "Iarbă necosită",
         "Copac uscat sau înclinat periculos",
         "Crengi rupte",
         "Spațiu verde distrus",
-        "Arbuști care blochează trecerea"
+        "Arbuști care blochează trecerea",
+        "Copac căzut",
+        "Copaci tăiați sau toaletați abuziv"
       ],
       "park": [
         "Bancă ruptă",
         "Loc de joacă stricat",
         "Coșuri de gunoi pline",
         "Alei deteriorate",
-        "Iluminat stricat în parc"
+        "Iluminat stricat în parc",
+        "Fântână sau cișmea stricată",
+        "Toaletă publică murdară sau închisă"
       ],
       "illegal_parking_road": [
         "Mașină pe trecerea de pietoni",
         "Parcare pe dublu rând",
         "Parcare în stația de autobuz",
         "Blochează o intrare sau un garaj",
-        "Ocupă locul pentru persoane cu dizabilități"
+        "Ocupă locul pentru persoane cu dizabilități",
+        "Mașină pe pista de biciclete"
       ],
       "illegal_parking_sidewalk": [
         "Mașina ocupă tot trotuarul",
@@ -480,7 +500,8 @@
         "Marcajul s-a șters",
         "Lipsesc benzile",
         "Marcaj greșit sau confuz",
-        "Lipsesc marcajele locurilor de parcare"
+        "Lipsesc marcajele locurilor de parcare",
+        "Pistă de biciclete ștearsă"
       ],
       "traffic_light": [
         "Semaforul e stins",
@@ -507,7 +528,8 @@
         "Gunoiul nu a fost ridicat",
         "Container stricat sau lipsă",
         "Gunoi împrăștiat lângă containere",
-        "Miros puternic"
+        "Miros puternic",
+        "Container de reciclare plin"
       ],
       "unsanitary_land": [
         "Teren plin de gunoaie",
@@ -521,7 +543,8 @@
         "Mobilier stradal distrus",
         "Indicator distrus",
         "Stație de autobuz deteriorată",
-        "Geamuri sparte"
+        "Geamuri sparte",
+        "Afișe sau bannere lipite ilegal"
       ],
       "illegal_street_vending": [
         "Vânzare pe trotuar",
@@ -535,6 +558,13 @@
         "Programul nu e afișat",
         "Produse expirate",
         "Lipsă de igienă"
+      ],
+      "unsafe_building": [
+        "Cade tencuiala sau bucăți din fațadă",
+        "Balcon sau cornișă care stă să cadă",
+        "Acoperiș, țigle sau jgheaburi desprinse",
+        "Clădire părăsită, cu acces liber",
+        "Trotuarul de sub clădire nu e îngrădit"
       ],
       "public_space_occupation": [
         "Terasă pe trotuar",
@@ -567,7 +597,8 @@
         "Mistreț",
         "Animal rănit",
         "Animal care umblă prin gunoaie",
-        "Animalul e încă acolo"
+        "Animalul e încă acolo",
+        "Animal sălbatic mort"
       ],
       "rodents": [
         "Șobolani văzuți ziua",
@@ -588,7 +619,8 @@
         "Indicator căzut sau îndoit",
         "Indicator acoperit de vegetație",
         "Indicator greșit",
-        "Indicator care nu se mai citește"
+        "Indicator care nu se mai citește",
+        "Lipsește plăcuța cu numele străzii"
       ],
       "noise": [
         "Muzică tare",
@@ -617,6 +649,7 @@
       "pothole": "dispuneți repararea carosabilului în acest loc",
       "sidewalk": "dispuneți repararea trotuarului în acest loc",
       "snow_ice": "dispuneți deszăpezirea și combaterea poleiului în acest loc",
+      "roadworks": "verificați autorizația și semnalizarea lucrărilor și să dispuneți refacerea drumului",
       "street_lighting": "dispuneți remedierea iluminatului public în această zonă",
       "water_or_heating": "dispuneți remedierea defecțiunii",
       "green_space": "dispuneți întreținerea spațiului verde și îndepărtarea elementelor periculoase",
@@ -636,6 +669,7 @@
       "vandalism": "dispuneți repararea elementelor deteriorate",
       "illegal_street_vending": "verificați legalitatea activității comerciale și să luați măsurile necesare",
       "commercial_space": "verificați respectarea drepturilor consumatorilor în acest spațiu comercial",
+      "unsafe_building": "verificați starea clădirii și să dispuneți măsurile de siguranță pentru trecători",
       "public_space_occupation": "verificați dacă ocuparea domeniului public este autorizată și să luați măsurile necesare",
       "illegal_construction": "verificați dacă lucrările sunt autorizate și să luați măsurile necesare",
       "air_quality": "verificați sursa poluării și să luați măsurile necesare",
@@ -658,38 +692,40 @@
       "photo": "Atașez fotografia făcută la fața locului."
     },
     "categoryKeywords": {
-      "pothole": "drum, stradă, șosea, asfalt, carosabil, gropi, crăpături, capac, canal, băltoacă",
-      "sidewalk": "trotuar, alee, pavaj, dale, borduri, pietoni, împiedicat",
-      "snow_ice": "zăpadă, înzăpezit, nedeszăpezit, deszăpezire, nins, ninsoare, nămeți, gheață, polei, alunecos, țurțuri, iarnă, drum, stradă, trotuar",
-      "street_lighting": "lumină, bec, stâlp, întuneric, beznă, felinar, iluminat, noaptea",
-      "water_or_heating": "apă, țeavă, conductă, termoficare, căldură, calorifer, abur, canalizare, inundație, miros urât, scurgere",
-      "green_space": "iarbă, copac, pom, arbore, crengi, cosit, gazon, tufișuri, verdeață",
-      "park": "parc, bancă, leagăn, tobogan, loc de joacă, copii, coș",
-      "illegal_parking_road": "mașină, parcat, parcare, dublu rând, stație, garaj, trecere",
+      "pothole": "drum, stradă, șosea, asfalt, carosabil, gropi, crăpături, capac, canal, băltoacă, fisură, fisuri, gaură, cedat",
+      "sidewalk": "trotuar, alee, pavaj, dale, borduri, pietoni, împiedicat, pistă, biciclete, bicicliști",
+      "snow_ice": "zăpadă, înzăpezit, nedeszăpezit, deszăpezire, nins, ninsoare, nămeți, gheață, polei, alunecos, țurțuri, iarnă, drum, stradă, trotuar, sare, nisip, plug, lapoviță, derapaj",
+      "roadworks": "lucrări, săpătură, șanț, excavare, spargere, șantier, conductă, cablu, refacere, asfalt, pavaj, nesemnalizat, împrejmuire, utilaje",
+      "street_lighting": "lumină, bec, stâlp, întuneric, beznă, felinar, iluminat, noaptea, cablu, fir, curent, electric",
+      "water_or_heating": "apă, țeavă, conductă, termoficare, căldură, calorifer, abur, canalizare, inundație, miros urât, scurgere, gură de scurgere, rigolă, grătar, grilaj, ploaie, inundat, hidrant",
+      "green_space": "iarbă, copac, pom, arbore, crengi, cosit, gazon, tufișuri, verdeață, căzut, rădăcini, toaletare, tăiere, frunze",
+      "park": "parc, bancă, leagăn, tobogan, loc de joacă, copii, coș, fântână, cișmea, toaletă, WC, mobilier, gard",
+      "illegal_parking_road": "mașină, parcat, parcare, dublu rând, stație, garaj, trecere, pistă, biciclete, bicicliști",
       "illegal_parking_sidewalk": "mașină, parcat, parcare, trotuar, pietoni",
       "bollards": "stâlpișori, bolarzi, anti-parcare, parapet",
       "illegal_scooter_parking": "trotinetă, trotinete, bicicletă, electrică",
       "abandoned_vehicle": "mașină, rablă, epavă, abandonată, plăcuțe, numere",
       "crosswalk_marking": "trecere, zebră, pietoni, traversare",
-      "road_marking": "marcaj, vopsea, benzi, linii, drum",
+      "road_marking": "marcaj, vopsea, benzi, linii, drum, pistă, biciclete, bicicliști",
       "traffic_light": "semafor, roșu, verde, intersecție",
       "speed_bump_request": "viteză, limitator, prag, denivelare, școală, accident, vitezomani",
-      "illegal_dumping": "gunoi, moloz, deșeuri, mobilă, saci, aruncat, mizerie, resturi",
-      "waste_collection": "gunoi, container, tomberon, pubelă, salubritate, ridicat, colectare, miros urât",
+      "illegal_dumping": "gunoi, moloz, deșeuri, mobilă, saci, aruncat, mizerie, resturi, anvelope, cauciucuri, electronice",
+      "waste_collection": "gunoi, container, tomberon, pubelă, salubritate, ridicat, colectare, miros urât, reciclare, selectivă, sticlă, plastic, hârtie",
       "unsanitary_land": "teren, mizerie, gunoaie, buruieni, paragină, ruină, miros urât",
-      "vandalism": "graffiti, spart, distrus, vandal, desene, stricat",
+      "vandalism": "graffiti, spart, distrus, vandal, desene, stricat, afiș, afișe, reclamă, banner, fluturași, stickere, mobilier stradal, bancă",
       "illegal_street_vending": "vânzător, tarabă, comerț, ambulant, vânzare",
       "commercial_space": "magazin, bon, prețuri, expirat, igienă, local, restaurant",
+      "unsafe_building": "clădire, bloc, casă, fațadă, tencuială, balcon, cornișă, acoperiș, țigle, jgheab, burlan, crăpături, prăbușire, ruină, părăsită, pericol",
       "public_space_occupation": "terasă, schelă, materiale, ocupat, marfă, trotuar",
       "illegal_construction": "construcție, șantier, autorizație, clădire, etaj, lucrări",
       "air_quality": "aer, fum, praf, ars, poluare, smog, chimicale, foc, miros urât",
-      "stray_animal": "câine, câini, pisică, maidanez, haită, animal, mușcat",
-      "wildlife": "urs, mistreț, vulpe, sălbatic, animal, pădure",
+      "stray_animal": "câine, câini, pisică, maidanez, haită, animal, mușcat, cadavru, ecarisaj, lătrat, mort",
+      "wildlife": "urs, mistreț, vulpe, sălbatic, animal, pădure, urși, ursoaică, pui de urs, lup, căprioară, șarpe",
       "rodents": "șobolan, șoarece, rozătoare, deratizare",
       "insects": "țânțari, viespi, gândaci, căpușe, insecte, albine, dezinsecție",
-      "public_transport": "autobuz, troleibuz, microbuz, stație, orar, transport, șofer, RAT",
-      "signage": "indicator, semn, panou, semnalizare",
-      "noise": "zgomot, gălăgie, muzică, petrecere, noaptea, vecini, bar, club, liniște",
+      "public_transport": "autobuz, troleibuz, microbuz, stație, orar, transport, șofer, RAT, refugiu, aglomerat, aer condiționat, întârziere",
+      "signage": "indicator, semn, panou, semnalizare, plăcuță, nume stradă",
+      "noise": "zgomot, gălăgie, muzică, petrecere, noaptea, vecini, bar, club, liniște, manele, boxe, alarmă, lătrat",
       "accessibility": "rampă, dizabilități, cărucior, scaun cu rotile, lift, nevăzători, handicap",
       "heritage": "istoric, monument, fațadă, tencuială, centrul vechi, clădire veche",
       "other": "altceva, alta, diverse"

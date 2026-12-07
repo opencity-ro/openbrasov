@@ -119,12 +119,28 @@ export const CATEGORY_ROUTES: Record<ReportCategory, Route> = {
     basis: [cite("OG 43/1997", "art. 38 alin. (1)", "localitatea întreține trotuarele și aleile")],
   },
   snow_ice: {
-    to: ["primaria"],
+    to: ["primaria", "politia_locala"],
     basis: [
       cite(
         "Legea 101/2006",
-        "art. 2 alin. (3)",
-        "curățarea zăpezii și combaterea poleiului de pe căile publice țin de salubrizare",
+        "art. 2 alin. (3) lit. l)",
+        "curățarea zăpezii și menținerea căilor publice în funcțiune pe polei sau îngheț",
+      ),
+      CLEANING,
+    ],
+  },
+  roadworks: {
+    to: ["primaria", "politia_locala"],
+    basis: [
+      cite(
+        "OUG 195/2002",
+        "art. 5 alin. (2)",
+        "lucrările de pe drum se semnalizează și obstacolele se înlătură",
+      ),
+      cite(
+        "Legea 155/2010",
+        "art. 8 lit. b)",
+        "poliția locală controlează autorizația lucrărilor de pe carosabil și trotuar",
       ),
     ],
   },
@@ -139,6 +155,11 @@ export const CATEGORY_ROUTES: Record<ReportCategory, Route> = {
     basis: [
       cite("Legea 241/2006", "art. 7 alin. (1) lit. f)", "continuitatea alimentării cu apă"),
       cite(
+        "Legea 241/2006",
+        "art. 3 lit. c)",
+        "gurile de scurgere a apelor pluviale se curăță și funcționează",
+      ),
+      cite(
         "Legea 325/2006",
         "art. 38 alin. (1) lit. c)",
         "continuitatea alimentării cu energie termică",
@@ -147,7 +168,14 @@ export const CATEGORY_ROUTES: Record<ReportCategory, Route> = {
   },
   green_space: {
     to: ["primaria"],
-    basis: [cite("Legea 24/2007", "art. 12 alin. (1)", "administratorul întreține spațiul verde")],
+    basis: [
+      cite("Legea 24/2007", "art. 12 alin. (1)", "administratorul întreține spațiul verde"),
+      cite(
+        "Legea 24/2007",
+        "art. 12 alin. (3)",
+        "siguranța trecătorilor față de arborii care se rup sau cad",
+      ),
+    ],
   },
   park: {
     to: ["primaria"],
@@ -228,7 +256,11 @@ export const CATEGORY_ROUTES: Record<ReportCategory, Route> = {
     to: ["politia_locala", "primaria"],
     basis: [
       cite("OUG 92/2021", "art. 20 alin. (3)", "abandonarea deșeurilor este interzisă"),
-      cite("Legea 155/2010", "art. 9 lit. d)", "poliția locală constată abandonul de deșeuri"),
+      cite(
+        "Legea 155/2010",
+        "art. 9 lit. a)",
+        "poliția locală controlează ridicarea, transportul și depozitarea deșeurilor",
+      ),
     ],
   },
   waste_collection: {
@@ -247,6 +279,7 @@ export const CATEGORY_ROUTES: Record<ReportCategory, Route> = {
     basis: [
       cite("Legea 61/1991", "art. 2 pct. 14", "deteriorarea bunurilor de folosință comună"),
       PUBLIC_ORDER,
+      cite("Legea 155/2010", "art. 8 lit. c)", "poliția locală verifică regulile de afișaj"),
     ],
   },
   illegal_street_vending: {
@@ -268,11 +301,7 @@ export const CATEGORY_ROUTES: Record<ReportCategory, Route> = {
     to: ["politia_locala", "primaria"],
     basis: [
       cite("OG 43/1997", "art. 46 alin. (1)", "amplasarea pe drum cere acord și autorizație"),
-      cite(
-        "Legea 155/2010",
-        "art. 8 lit. a)",
-        "poliția locală controlează ocuparea domeniului public",
-      ),
+      PUBLIC_ORDER,
     ],
   },
   illegal_construction: {
@@ -296,9 +325,14 @@ export const CATEGORY_ROUTES: Record<ReportCategory, Route> = {
     basis: [cite("Legea 104/2011", "art. 22 lit. a)", "primarul asigură calitatea aerului")],
   },
   stray_animal: {
-    to: ["primaria"],
+    to: ["primaria", "politia_locala"],
     basis: [
       cite("OUG 155/2001", "art. 1 alin. (1)", "serviciul pentru gestionarea câinilor fără stăpân"),
+      cite(
+        "Legea 155/2010",
+        "art. 6 lit. e)",
+        "poliția locală sancționează și sesizează serviciul pentru câini",
+      ),
     ],
   },
   wildlife: {
@@ -338,6 +372,18 @@ export const CATEGORY_ROUTES: Record<ReportCategory, Route> = {
   accessibility: {
     to: ["primaria"],
     basis: [cite("Legea 448/2006", "art. 62 alin. (1)", "străzi, stații și clădiri accesibile")],
+  },
+  unsafe_building: {
+    to: ["primaria"],
+    basis: [
+      cite(
+        "Legea 153/2011",
+        "art. 1 alin. (1)",
+        "deținătorul repară fațada care pune în pericol trecătorii",
+      ),
+      cite("Legea 153/2011", "art. 1 alin. (3)", "primăria îl notifică dacă nu o face"),
+      cite("Codul fiscal", "art. 489 alin. (5)", "impozit majorat pentru clădirile neîngrijite"),
+    ],
   },
   heritage: {
     to: ["primaria"],

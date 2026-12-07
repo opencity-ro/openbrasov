@@ -14,7 +14,7 @@
  * Calea poartă versiunea, ca glifele hărții: fișierele se servesc cu cache de un
  * an, iar un set nou primește un număr nou în loc să lupte cu memoria browserului.
  */
-const VERSION = 2;
+const VERSION = 3;
 
 /**
  * Icoana sesizărilor rezolvate: bifa mare, în locul icoanei categoriei. Pe hartă,
