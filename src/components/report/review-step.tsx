@@ -1,15 +1,6 @@
 "use client";
 
-import {
-  AlertCircle,
-  ImagePlus,
-  Landmark,
-  Loader2,
-  MapPin,
-  Pencil,
-  RefreshCw,
-  Trash2,
-} from "lucide-react";
+import { AlertCircle, Landmark, MapPin, Pencil, RefreshCw } from "lucide-react";
 import { useId } from "react";
 
 import { BrasovMap } from "@/components/map/brasov-map";
@@ -22,9 +13,8 @@ import type { PreparedPhoto } from "@/lib/report/photo";
 import { categoryColor, categoryLabel, type ReportCategory } from "@/lib/reports/categories";
 import { recipients } from "@/lib/reports/routing";
 
-import { PhotoView } from "./photo-view";
+import { PhotoRow } from "./photo-row";
 import { PlaceLabel } from "./place-step";
-import { usePhotoAdder } from "./use-photo-adder";
 
 /** Cât de aproape arată harta locul ales: destul cât să se vadă strada și vecinii. */
 const PREVIEW_ZOOM = 16.5;
@@ -36,9 +26,11 @@ const PREVIEW_ZOOM = 16.5;
  */
 export function ReviewStep({
   photos,
+  context,
   place,
   onAdd,
   onRemove,
+  onContext,
   onEditPlace,
   category,
   text,
@@ -46,9 +38,11 @@ export function ReviewStep({
   onRewrite,
 }: {
   photos: PreparedPhoto[];
+  context: PreparedPhoto | null;
   place: ReportPlace;
   onAdd: (photo: PreparedPhoto) => void;
   onRemove: (photo: PreparedPhoto) => void;
+  onContext: (photo: PreparedPhoto | null) => void;
   onEditPlace: () => void;
   category: ReportCategory;
   /** `null` cât se scrie. */
@@ -56,13 +50,9 @@ export function ReviewStep({
   onText: (value: string) => void;
   onRewrite: () => void;
 }) {
-  const { inputs, preparing, openGallery } = usePhotoAdder({ count: photos.length, onAdd });
-  const photo = photos[0];
-
   return (
     <div className="flex flex-1 flex-col gap-6">
       <h1 className="font-heading text-3xl font-bold">{t.report.reviewTitle}</h1>
-      {inputs}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-4">
@@ -117,57 +107,21 @@ export function ReviewStep({
               </div>
             </div>
 
-            <div className="border-border flex items-center gap-3 border-t pt-4">
-              <div className="relative aspect-[4/3] w-24 shrink-0">
-                {photo ? (
-                  <PhotoView src={photo.url} alt={t.report.photosAlt} className="rounded-xl" />
-                ) : (
-                  <span
-                    className="bg-muted absolute inset-0 grid place-items-center rounded-xl"
-                    role={preparing > 0 ? "status" : undefined}
-                  >
-                    {preparing > 0 ? (
-                      <>
-                        <Loader2
-                          className="text-muted-foreground size-5 animate-spin"
-                          aria-hidden="true"
-                        />
-                        <span className="sr-only">{t.report.photosPreparing}</span>
-                      </>
-                    ) : (
-                      <ImagePlus className="text-muted-foreground size-5" aria-hidden="true" />
-                    )}
-                  </span>
-                )}
-              </div>
-              <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
-                <p className="text-sm font-medium">
-                  {photo ? t.report.reviewPhotoAttached : t.report.reviewPhotoMissing}
-                </p>
-                {photo ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="text-destructive hover:text-destructive"
-                    onClick={() => onRemove(photo)}
-                  >
-                    <Trash2 aria-hidden="true" />
-                    {t.report.reviewRemovePhoto}
-                  </Button>
-                ) : (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={preparing > 0}
-                    onClick={openGallery}
-                  >
-                    <ImagePlus aria-hidden="true" />
-                    {t.report.photoSlot}
-                  </Button>
-                )}
-              </div>
+            <div className="border-border flex flex-col gap-4 border-t pt-4">
+              <PhotoRow
+                photo={photos[0] ?? null}
+                title={photos[0] ? t.report.reviewPhotoAttached : t.report.reviewPhotoMissing}
+                onAdd={onAdd}
+                onRemove={onRemove}
+              />
+              {context && (
+                <PhotoRow
+                  photo={context}
+                  title={t.report.photosContextLabel}
+                  onAdd={onContext}
+                  onRemove={() => onContext(null)}
+                />
+              )}
             </div>
           </section>
         </div>

@@ -90,6 +90,7 @@ export function ReportWizard() {
   const consent = useConsent();
   const [step, setStep] = useState<Step>("photos");
   const [photos, setPhotos] = useState<PreparedPhoto[]>([]);
+  const [context, setContext] = useState<PreparedPhoto | null>(null);
   const [place, setPlace] = useState<ReportPlace | null>(null);
   const [details, setDetails] = useState<ReportDetails>(EMPTY_DETAILS);
   const [text, setText] = useState<ReportText | null>(null);
@@ -110,6 +111,7 @@ export function ReportWizard() {
       if (draft) {
         setStep(draft.step);
         setPhotos(draft.photos);
+        setContext(draft.context);
         setPlace(draft.place);
         setDetails(draft.details);
         setText(draft.text);
@@ -123,8 +125,8 @@ export function ReportWizard() {
 
   // După fiecare schimbare, sesizarea se ține minte din nou.
   useEffect(() => {
-    if (restored) void saveDraft({ step, photos, place, details, text });
-  }, [restored, step, photos, place, details, text]);
+    if (restored) void saveDraft({ step, photos, context, place, details, text });
+  }, [restored, step, photos, context, place, details, text]);
 
   // Categoria se ghicește din prima poză, cât omul e încă la poze. O singură
   // dată pe poză; propunerea nu schimbă o categorie aleasă de om.
@@ -203,8 +205,8 @@ export function ReportWizard() {
   // Pozele locale se eliberează când pleci din pagină.
   const current = useRef(photos);
   useEffect(() => {
-    current.current = photos;
-  }, [photos]);
+    current.current = context ? [...photos, context] : photos;
+  }, [photos, context]);
   useEffect(() => () => current.current.forEach((photo) => URL.revokeObjectURL(photo.url)), []);
 
   const addPhoto = useCallback((photo: PreparedPhoto) => {
@@ -226,10 +228,19 @@ export function ReportWizard() {
     URL.revokeObjectURL(photo.url);
     setPhotos((list) => list.filter((item) => item.id !== photo.id));
   }, []);
+  // Poza de context: una singură, înlocuită sau ștearsă.
+  const changeContext = useCallback((photo: PreparedPhoto | null) => {
+    setContext((old) => {
+      if (old && old.id !== photo?.id) URL.revokeObjectURL(old.url);
+      return photo;
+    });
+  }, []);
 
   // Primul loc salvat într-o poză, dacă e în zona noastră: propunerea pentru hartă.
   const photoPlace =
-    photos.map((photo) => photo.location).find((point) => point && inServiceArea(point)) ?? null;
+    [...photos, context]
+      .map((photo) => photo?.location)
+      .find((point) => point && inServiceArea(point)) ?? null;
 
   if (consent === null || !restored) {
     return (
@@ -271,9 +282,11 @@ export function ReportWizard() {
           <>
             <PhotosStep
               photos={photos}
+              context={context}
               onAdd={addPhoto}
               onRemove={removePhoto}
               onReplace={replacePhoto}
+              onContext={changeContext}
             />
             <Actions>
               <Button
@@ -348,9 +361,11 @@ export function ReportWizard() {
           <>
             <ReviewStep
               photos={photos}
+              context={context}
               place={place}
               onAdd={addPhoto}
               onRemove={removePhoto}
+              onContext={changeContext}
               onEditPlace={() => setStep("place")}
               category={details.category}
               text={writing ? null : text}

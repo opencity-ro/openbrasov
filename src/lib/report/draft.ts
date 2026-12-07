@@ -52,6 +52,8 @@ export const EMPTY_DETAILS: ReportDetails = {
 export type ReportDraft = {
   step: ReportStep;
   photos: PreparedPhoto[];
+  /** Poza de context: locul de mai departe; nu intră la alegerea categoriei. */
+  context: PreparedPhoto | null;
   place: ReportPlace | null;
   details: ReportDetails;
   text: ReportText | null;
@@ -61,6 +63,7 @@ type StoredPhoto = Omit<PreparedPhoto, "blob" | "url"> & { data: string };
 type StoredDraft = {
   step: ReportStep;
   photos: StoredPhoto[];
+  context?: StoredPhoto | null;
   place: ReportPlace | null;
   details?: ReportDetails;
   text?: ReportText | null;
@@ -88,21 +91,28 @@ export function toDataUrl(blob: Blob): Promise<string> {
   });
 }
 
+async function store({ id, blob, width, height, location }: PreparedPhoto): Promise<StoredPhoto> {
+  let data = encoded.get(id);
+  if (!data) {
+    data = await toDataUrl(blob);
+    encoded.set(id, data);
+  }
+  return { id, width, height, location, data };
+}
+
+async function restore({ data, ...photo }: StoredPhoto): Promise<PreparedPhoto> {
+  const blob = await fetch(data).then((response) => response.blob());
+  encoded.set(photo.id, data);
+  return { ...photo, blob, url: URL.createObjectURL(blob) };
+}
+
 export async function saveDraft(draft: ReportDraft): Promise<void> {
   try {
-    const photos = await Promise.all(
-      draft.photos.map(async ({ id, blob, width, height, location }) => {
-        let data = encoded.get(id);
-        if (!data) {
-          data = await toDataUrl(blob);
-          encoded.set(id, data);
-        }
-        return { id, width, height, location, data };
-      }),
-    );
+    const photos = await Promise.all(draft.photos.map(store));
+    const context = draft.context && (await store(draft.context));
     started ??= Date.now();
     const { step, place, details, text } = draft;
-    const stored: StoredDraft = { step, photos, place, details, text, started };
+    const stored: StoredDraft = { step, photos, context, place, details, text, started };
     window.sessionStorage.setItem(KEY, JSON.stringify(stored));
   } catch {
     // Fără stocare, sesizarea rămâne doar în pagină.
@@ -121,13 +131,8 @@ export async function loadDraft(): Promise<ReportDraft | null> {
     }
     started = stored.started;
 
-    const photos = await Promise.all(
-      stored.photos.map(async ({ data, ...photo }) => {
-        const blob = await fetch(data).then((response) => response.blob());
-        encoded.set(photo.id, data);
-        return { ...photo, blob, url: URL.createObjectURL(blob) };
-      }),
-    );
+    const photos = await Promise.all(stored.photos.map(restore));
+    const context = stored.context ? await restore(stored.context) : null;
     const details = stored.details ?? EMPTY_DETAILS;
     // Fără poze, categorie sau loc, pașii de după nu au ce arăta: te întorci unde lipsește ceva.
     const after = (step: ReportStep) =>
@@ -140,7 +145,7 @@ export async function loadDraft(): Promise<ReportDraft | null> {
           : after("place") && !stored.place
             ? "place"
             : stored.step;
-    return { step, photos, place: stored.place, details, text: stored.text ?? null };
+    return { step, photos, context, place: stored.place, details, text: stored.text ?? null };
   } catch {
     return null;
   }

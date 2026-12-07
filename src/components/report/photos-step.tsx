@@ -7,6 +7,7 @@ import { t } from "@/lib/messages";
 import { MAX_PHOTOS, type PreparedPhoto } from "@/lib/report/photo";
 
 import { PhoneQr } from "./phone-qr";
+import { PhotoRow } from "./photo-row";
 import { PhotoView } from "./photo-view";
 import { usePhotoAdder } from "./use-photo-adder";
 
@@ -18,11 +19,15 @@ import { usePhotoAdder } from "./use-photo-adder";
  */
 export function PhotosStep({
   photos,
+  context,
   onAdd,
   onRemove,
   onReplace,
+  onContext,
 }: {
   photos: PreparedPhoto[];
+  context: PreparedPhoto | null;
+  onContext: (photo: PreparedPhoto | null) => void;
   onAdd: (photo: PreparedPhoto) => void;
   onRemove: (photo: PreparedPhoto) => void;
   onReplace: (photo: PreparedPhoto) => void;
@@ -112,6 +117,17 @@ export function PhotosStep({
             </Button>
           </div>
         )}
+
+        {/* A doua poză arată locul de mai departe; categoria se alege doar din prima. */}
+        <div className="border-border rounded-2xl border p-3">
+          <PhotoRow
+            photo={context}
+            title={t.report.photosContextTitle}
+            hint={t.report.photosContextHint}
+            onAdd={onContext}
+            onRemove={() => onContext(null)}
+          />
+        </div>
 
         <p className="bg-muted/50 text-muted-foreground flex gap-2.5 rounded-xl px-3.5 py-3 text-sm leading-relaxed">
           <ShieldCheck className="text-primary mt-0.5 size-4 shrink-0" aria-hidden="true" />
