@@ -42,6 +42,18 @@ export const INSTITUTIONS = {
     name: "RAT Brașov",
     email: "ratbv@ratbv.ro",
   },
+  garda_mediu: {
+    name: "Garda Națională de Mediu – Comisariatul Județean Brașov",
+    email: "cjbrasov@gnm.ro",
+  },
+  mediu: {
+    name: "Direcția Județeană de Mediu Brașov",
+    email: "office@djmbv.anmap.gov.ro",
+  },
+  consumatori: {
+    name: "Comisariatul Județean pentru Protecția Consumatorilor Brașov",
+    email: "secretariat.brasov@anpc.ro",
+  },
 } as const;
 
 export type InstitutionId = keyof typeof INSTITUTIONS;
@@ -235,7 +247,7 @@ export const CATEGORY_ROUTES: Record<ReportCategory, Route> = {
     ],
   },
   commercial_space: {
-    to: ["politia_locala"],
+    to: ["politia_locala", "consumatori"],
     basis: [
       cite("OG 99/2000", "art. 6 alin. (2)", "acordul de funcționare emis de primărie"),
       cite("Legea 155/2010", "art. 10 lit. f)", "poliția locală verifică regulile de comerț"),
@@ -270,11 +282,8 @@ export const CATEGORY_ROUTES: Record<ReportCategory, Route> = {
     ],
   },
   air_quality: {
-    to: ["primaria", "politia_locala"],
-    basis: [
-      cite("Legea 104/2011", "art. 22 lit. a)", "primarul asigură calitatea aerului"),
-      cite("Legea 155/2010", "art. 9 lit. b)", "poliția locală sesizează poluarea"),
-    ],
+    to: ["garda_mediu", "primaria", "mediu"],
+    basis: [cite("Legea 104/2011", "art. 22 lit. a)", "primarul asigură calitatea aerului")],
   },
   stray_animal: {
     to: ["primaria"],
