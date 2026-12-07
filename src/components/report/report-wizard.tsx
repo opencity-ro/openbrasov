@@ -219,6 +219,13 @@ export function ReportWizard() {
     for (const check of details.checks) form.append("detail", check);
     form.append("description", details.description.trim());
     setWritingProblem(true);
+    // Textul apare sub descriere: pe telefon ar rămâne sub ecran, nevăzut.
+    requestAnimationFrame(() =>
+      document.querySelector("[data-problem-text]")?.scrollIntoView({
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+        block: "center",
+      }),
+    );
     void fetch("/api/sesizare/text", { method: "POST", body: form })
       .then((response) => (response.ok ? response.json() : null))
       .catch(() => null)

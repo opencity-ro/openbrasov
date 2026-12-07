@@ -312,7 +312,7 @@ export function DetailsStep({
       </div>
 
       {(writing || paragraph) && (
-        <section aria-labelledby={ids.text} className="flex flex-col gap-3">
+        <section aria-labelledby={ids.text} data-problem-text className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
             <h2 id={ids.text} className="flex items-center gap-2 text-base font-semibold">
               <Sparkles className="text-primary size-4" aria-hidden="true" />
