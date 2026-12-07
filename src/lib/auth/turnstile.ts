@@ -21,11 +21,15 @@ const OUR_HOSTS = (() => {
  * Cloudflare), în producție refuză, ca o configurare greșită să nu lase ușa
  * deschisă.
  */
-export async function isHuman(token: string, ip: string | null): Promise<boolean> {
+export async function isHuman(
+  token: string,
+  ip: string | null,
+  action: "login" | "report" = "login",
+): Promise<boolean> {
   const secret = process.env.TURNSTILE_SECRET_KEY;
   if (!secret) {
     if (process.env.NODE_ENV !== "production") return true;
-    console.error("Lipsește TURNSTILE_SECRET_KEY: conectarea cu email e oprită.");
+    console.error("Lipsește TURNSTILE_SECRET_KEY: conectarea cu email și trimiterea sunt oprite.");
     return false;
   }
   // Dovezile reale au sub 2048 de caractere; altceva nu merită o cerere.
@@ -52,10 +56,10 @@ export async function isHuman(token: string, ip: string | null): Promise<boolean
     // configurare greșită, care ar lăsa ușa deschisă oricui.
     if (result.metadata?.result_with_testing_key) return process.env.NODE_ENV !== "production";
 
-    // Cu cheile reale: dovada trebuie să vină de pe formularul de conectare și,
-    // în producție, de pe domeniul nostru.
+    // Cu cheile reale: dovada trebuie să vină de pe formularul cerut și, în
+    // producție, de pe domeniul nostru.
     const fromUs = process.env.NODE_ENV !== "production" || OUR_HOSTS.has(result.hostname ?? "");
-    return result.action === "login" && fromUs;
+    return result.action === action && fromUs;
   } catch (error) {
     console.error("Verificarea Turnstile nu a răspuns:", error);
     return false;

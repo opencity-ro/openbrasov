@@ -7,6 +7,9 @@ import { categoryLabel, type ReportCategory } from "@/lib/reports/categories";
  */
 
 export const DESCRIPTION_MAX = 500;
+/** Textul sesizării, cum îl poate modifica omul înainte de trimitere (cât ține baza). */
+export const TEXT_MIN = 10;
+export const TEXT_MAX = 4000;
 /** Sub atât, o descriere nu spune nimic despre problemă. */
 export const DESCRIPTION_MIN = 10;
 /** De la atât în sus, categoria propusă de AI se ia ca sigură. */

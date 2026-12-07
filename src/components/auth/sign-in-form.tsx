@@ -25,6 +25,7 @@ import {
 import { CODE_INPUT_MODE, CODE_LENGTH, CODE_PATTERN, normalizeCode } from "@/lib/forms/code";
 import { codeError, emailError } from "@/lib/forms/messages";
 import { clearPendingLogin, savePendingLogin, usePendingLogin } from "@/lib/auth/pending-login";
+import { safeNext } from "@/lib/auth/next";
 import { TURNSTILE_FIELD } from "@/lib/auth/turnstile-field";
 import { useField } from "@/lib/forms/use-field";
 import { t } from "@/lib/messages";
@@ -93,7 +94,10 @@ export function SignInForm() {
   // „Folosește altă adresă" ne întoarce la email fără să uităm ce s-a trimis.
   const [editingFor, setEditingFor] = useState<number | null>(null);
 
-  const code = useSearchParams().get("eroare");
+  const params = useSearchParams();
+  const code = params.get("eroare");
+  // Unde te întoarce conectarea: harta, sau pagina de unde ai venit (o sesizare începută).
+  const next = safeNext(params.get("next"));
   // Un obiect, nu doar textul: aceeași eroare primită de două ori trebuie arătată de două ori.
   const linkError = useMemo(() => {
     const message = code ? ERRORS[code] : undefined;
@@ -131,8 +135,8 @@ export function SignInForm() {
   useEffect(() => {
     if (verifyState.status !== "verified") return;
     clearPendingLogin();
-    window.location.assign(new URL("/harta", window.location.origin).href);
-  }, [verifyState]);
+    window.location.assign(new URL(next, window.location.origin).href);
+  }, [verifyState, next]);
 
   // Trimiterea din pagina asta are întâietate; altfel, cea ținută minte în filă.
   const active =
@@ -197,6 +201,7 @@ export function SignInForm() {
       proof={token}
       waitingForProof={waitingForProof}
       humanCheck={check}
+      next={next}
     />
   );
 }
@@ -208,6 +213,7 @@ function EmailStep({
   proof,
   waitingForProof,
   humanCheck,
+  next,
 }: {
   initialEmail: string;
   serverError: { message?: string } | null;
@@ -216,6 +222,7 @@ function EmailStep({
   waitingForProof: boolean;
   /** Verificarea anti-robot; când Cloudflare cere un click, bifa apare chiar deasupra butonului. */
   humanCheck: React.ReactNode;
+  next: string;
 }) {
   const email = useField(emailError, initialEmail);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -282,6 +289,7 @@ function EmailStep({
       </div>
 
       <form action={signInWithGoogle}>
+        <input type="hidden" name="next" value={next} />
         <Button
           type="submit"
           variant="outline"

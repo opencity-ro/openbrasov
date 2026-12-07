@@ -279,7 +279,8 @@
       "photos": "Poza",
       "details": "Detalii",
       "place": "Locul",
-      "review": "Verificare"
+      "review": "Verificare",
+      "send": "Trimitere"
     },
     "stepOf": "Pasul {n} din {total}",
     "progress": "{percent}% gata",
@@ -688,7 +689,7 @@
       "introOther": "Vă aduc la cunoștință următoarea problemă.",
       "place": "Locul: {place}.",
       "request": "Vă rog să {request}.",
-      "photo": "Atașez fotografia făcută la fața locului."
+      "photo": "Fotografiile sunt la linkul de mai jos."
     },
     "categoryKeywords": {
       "pothole": "drum, stradă, șosea, asfalt, carosabil, gropi, crăpături, capac, canal, băltoacă, fisură, fisuri, gaură, cedat",
@@ -728,6 +729,73 @@
       "accessibility": "rampă, dizabilități, cărucior, scaun cu rotile, lift, nevăzători, handicap",
       "heritage": "istoric, monument, fațadă, tencuială, centrul vechi, clădire veche",
       "other": "altceva, alta, diverse"
+    },
+    "send": {
+      "title": "Trimite sesizarea",
+      "intro": "Emailul pleacă din contul tău de mail, semnat cu numele tău. Așa instituția îți răspunde direct ție.",
+      "nameLabel": "Numele și prenumele",
+      "homeLabel": "Domiciliul",
+      "homeHint": "Legea cere domiciliul pe orice petiție. Nu ajunge la noi, doar în emailul tău.",
+      "remember": "Ține minte pe acest dispozitiv",
+      "nameNeeded": "Scrie numele tău complet.",
+      "homeNeeded": "Scrie adresa ta de domiciliu.",
+      "guestTitle": "Ai cont?",
+      "guestBody": "Intră în cont și sesizarea apare pe hartă cu numele tău, ascuns parțial. Revii exact aici.",
+      "guestButton": "Intră în cont",
+      "prepare": "Pregătește emailul",
+      "preparing": "Se pregătește…",
+      "failed": "Nu am putut pregăti sesizarea. Mai încearcă o dată.",
+      "limit": "Ai pregătit multe sesizări azi. Mai încearcă peste o oră.",
+      "bot": "Nu am putut verifica că ești om. Reîncarcă pagina și mai încearcă.",
+      "readyTitle": "Emailul e gata",
+      "readyBody": "Alege unde îl trimiți. Se deschide scris, cu destinatarii completați. Tu doar apeși Trimite.",
+      "referenceLabel": "Numărul sesizării",
+      "apps": {
+        "gmail": "Gmail",
+        "outlook": "Outlook",
+        "yahoo": "Yahoo Mail",
+        "app": "Aplicația de mail"
+      },
+      "copyTitle": "Altă aplicație? Copiază și lipește:",
+      "copyTo": "Destinatarii",
+      "copySubject": "Subiectul",
+      "copyBody": "Textul",
+      "copied": "Copiat",
+      "copyFailed": "Nu am putut copia. Selectează textul de mână.",
+      "platform": "Poți depune sesizarea și pe platforma Primăriei, cu contul tău de acolo.",
+      "platformButton": "Platforma Primăriei",
+      "askTitle": "Ai trimis emailul?",
+      "askBody": "Confirmă după ce apeși Trimite în mail. Abia atunci sesizarea apare pe hartă.",
+      "expireNote": "Fără confirmare, sesizarea se șterge de la noi după 7 zile.",
+      "confirm": "Da, am trimis",
+      "confirming": "Se confirmă…",
+      "confirmFailed": "Nu am putut confirma. Mai încearcă o dată.",
+      "doneTitle": "Sesizarea a plecat",
+      "doneBody": "Instituția are 30 de zile să îți răspundă, pe emailul tău. Sesizarea e acum pe hartă.",
+      "doneMap": "Vezi pe hartă",
+      "doneNew": "Sesizare nouă",
+      "email": {
+        "subject": "Sesizare nr. {reference}: {category}, {address}",
+        "subjectOther": "Sesizare nr. {reference}: {address}",
+        "greeting": "Bună ziua,",
+        "basis": "Temeiul legal: {basis}.",
+        "photos": "Fotografiile făcute la fața locului: {url}",
+        "reference": "Numărul sesizării pe Open Brașov: {reference}",
+        "closing": "Cu stimă,",
+        "home": "Domiciliul: {home}"
+      }
+    },
+    "publicPage": {
+      "title": "Sesizarea nr. {reference}",
+      "description": "Pozele și locul unei sesizări trimise prin Open Brașov.",
+      "category": "Problema",
+      "place": "Locul",
+      "date": "Pregătită pe",
+      "mainPhoto": "Poza principală",
+      "contextPhoto": "Poza de context",
+      "photoAlt": "Fotografia problemei: {category}, {address}",
+      "contextAlt": "Fotografia locului de mai departe: {address}",
+      "mapLabel": "Locul sesizării pe hartă"
     }
   }
 }

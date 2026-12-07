@@ -66,6 +66,7 @@ function row(id: string): PublicReportRow {
     created_at: "2026-11-30T10:00:00Z",
     resolved_at: null,
     author_label: null,
+    has_photo: false,
   };
 }
 
@@ -81,6 +82,7 @@ const initial: PublicReport[] = [
     createdAt: "2026-11-30T10:00:00Z",
     resolvedAt: null,
     authorLabel: null,
+    hasPhoto: false,
   },
 ];
 

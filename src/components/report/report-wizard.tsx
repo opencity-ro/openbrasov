@@ -8,8 +8,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { inServiceArea } from "@/lib/geo/area";
 import { t } from "@/lib/messages";
 import { saveConsent, useConsent } from "@/lib/report/consent";
-import { detailsProblem, SURE_CONFIDENCE } from "@/lib/report/details";
+import { detailsProblem, SURE_CONFIDENCE, TEXT_MAX, TEXT_MIN } from "@/lib/report/details";
 import {
+  clearDraft,
   EMPTY_DETAILS,
   loadDraft,
   REPORT_STEPS as STEPS,
@@ -18,6 +19,7 @@ import {
   type ReportPlace,
   type ReportStep as Step,
   type ReportText,
+  type SentReport,
 } from "@/lib/report/draft";
 import { MAX_PHOTOS, type PreparedPhoto } from "@/lib/report/photo";
 import { REPORT_CATEGORIES } from "@/lib/reports/categories";
@@ -28,6 +30,7 @@ import { DetailsStep, guessIsSure } from "./details-step";
 import { PhotosStep } from "./photos-step";
 import { PlaceStep } from "./place-step";
 import { ReviewStep } from "./review-step";
+import { SendStep } from "./send-step";
 
 /**
  * Unde ești în sesizare: pasul și cât e gata. Fiecare pas are un sfert din bară,
@@ -74,9 +77,10 @@ function Progress({ step, done }: { step: Step; done: number }) {
 }
 
 /**
- * Sesizarea nouă, pas cu pas: acordul (o singură dată), pozele, locul, apoi
- * verificarea. Totul stă deocamdată în pagină: nimic nu pleacă de pe telefon.
- * Sesizarea în lucru se ține minte în filă, deci un refresh te lasă pe același pas.
+ * Sesizarea nouă, pas cu pas: acordul (o singură dată), pozele, detaliile,
+ * locul, verificarea și trimiterea. La noi ajunge abia la „Pregătește emailul”;
+ * emailul pleacă din contul omului. Sesizarea în lucru se ține minte în filă,
+ * deci un refresh te lasă pe același pas.
  */
 export function ReportWizard() {
   const consent = useConsent();
@@ -86,6 +90,7 @@ export function ReportWizard() {
   const [place, setPlace] = useState<ReportPlace | null>(null);
   const [details, setDetails] = useState<ReportDetails>(EMPTY_DETAILS);
   const [text, setText] = useState<ReportText | null>(null);
+  const [sent, setSent] = useState<SentReport | null>(null);
   const [restored, setRestored] = useState(false);
   // La fiecare pas nou, derularea din card pornește de sus.
   const scroller = useRef<HTMLDivElement>(null);
@@ -107,6 +112,7 @@ export function ReportWizard() {
         setPlace(draft.place);
         setDetails(draft.details);
         setText(draft.text);
+        setSent(draft.sent);
       }
       setRestored(true);
     });
@@ -117,8 +123,8 @@ export function ReportWizard() {
 
   // După fiecare schimbare, sesizarea se ține minte din nou.
   useEffect(() => {
-    if (restored) void saveDraft({ step, photos, context, place, details, text });
-  }, [restored, step, photos, context, place, details, text]);
+    if (restored) void saveDraft({ step, photos, context, place, details, text, sent });
+  }, [restored, step, photos, context, place, details, text, sent]);
 
   // Categoria se ghicește din prima poză, cât omul e încă la poze. O singură
   // dată pe poză; propunerea nu schimbă o categorie aleasă de om.
@@ -194,6 +200,13 @@ export function ReportWizard() {
         sure: guessIsSure(details),
       });
 
+  const textReady =
+    text !== null &&
+    !writing &&
+    !text.failed &&
+    text.value.trim().length >= TEXT_MIN &&
+    text.value.trim().length <= TEXT_MAX;
+
   // Pozele locale se eliberează când pleci din pagină.
   const current = useRef(photos);
   useEffect(() => {
@@ -257,6 +270,7 @@ export function ReportWizard() {
             details: (details.category ? 0.5 : 0) + (problem === null ? 0.5 : 0),
             place: place ? 1 : 0,
             review: text && !writing && !text.failed ? 1 : 0.5,
+            send: sent?.confirmed ? 1 : sent ? 0.5 : 0,
           }[step]
         }
       />
@@ -374,8 +388,43 @@ export function ReportWizard() {
                 <ArrowLeft aria-hidden="true" />
                 {t.report.back}
               </Button>
+              <Button
+                size="xl"
+                className="flex-1 text-sm sm:flex-none"
+                disabled={!textReady}
+                onClick={() => setStep("send")}
+              >
+                {t.report.next}
+                <ArrowRight aria-hidden="true" />
+              </Button>
             </Actions>
           </>
+        )}
+
+        {step === "send" && place && details.category && photos[0] && text && (
+          <SendStep
+            category={details.category}
+            place={place}
+            photo={photos[0]}
+            context={context}
+            text={text.value.trim()}
+            sent={sent}
+            onSent={setSent}
+            onConfirmed={() => setSent((current) => current && { ...current, confirmed: true })}
+            onBack={() => setStep("review")}
+            onRestart={() => {
+              // Sesizare nouă, de la zero: ciorna și pozele de acum se aruncă.
+              clearDraft();
+              [...photos, context].forEach((photo) => photo && URL.revokeObjectURL(photo.url));
+              setPhotos([]);
+              setContext(null);
+              setPlace(null);
+              setDetails(EMPTY_DETAILS);
+              setText(null);
+              setSent(null);
+              setStep("photos");
+            }}
+          />
         )}
       </div>
     </div>

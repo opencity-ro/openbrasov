@@ -97,6 +97,17 @@ const SECTIONS: LegalSection[] = [
     ),
   },
   {
+    title: "Trimiterea sesizării",
+    body: (
+      <p>
+        Sesizarea o trimiți tu, din contul tău de mail, semnată cu numele și domiciliul tău, așa cum
+        cere legea pentru o petiție. Noi pregătim emailul și păstrăm pozele, la care duce linkul din
+        email. Sesizarea apare pe hartă abia după ce confirmi că ai trimis-o; confirmă doar dacă ai
+        trimis-o cu adevărat. Ce nu confirmi în 7 zile se șterge de la noi.
+      </p>
+    ),
+  },
+  {
     title: "Codul, numele și datele hărții",
     body: (
       <p>

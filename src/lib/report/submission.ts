@@ -1,0 +1,118 @@
+import "server-only";
+
+import { randomInt, timingSafeEqual } from "node:crypto";
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+import { fingerprint } from "@/lib/auth/login-code";
+import type { PhotoType } from "@/lib/server/photo-upload";
+
+import { CODE_ALPHABET, CODE_LENGTH, parseReference, PIN_LENGTH } from "./reference";
+
+/**
+ * Sesizarea trimisă: creată ascunsă când omul își pregătește emailul, arătată
+ * pe hartă după ce confirmă că l-a trimis. Ce nu se confirmă în 7 zile se șterge.
+ */
+
+export const REPORT_PHOTOS_BUCKET = "poze-sesizari";
+export const UNSENT_KEEP_DAYS = 7;
+
+const PER_IP_PER_HOUR = 5;
+const PER_IP_PER_DAY = 20;
+
+export type PhotoKind = "principala" | "context";
+export const photoPath = (reportId: string, kind: PhotoKind) => `${reportId}/${kind}`;
+
+export function newPin(): string {
+  return String(randomInt(0, 10 ** PIN_LENGTH)).padStart(PIN_LENGTH, "0");
+}
+
+export function newCode(): string {
+  let code = "";
+  for (let index = 0; index < CODE_LENGTH; index++) {
+    code += CODE_ALPHABET[randomInt(CODE_ALPHABET.length)];
+  }
+  return code;
+}
+
+/** Dovada că browserul care confirmă e cel care a creat sesizarea; nu stă nicăieri în bază. */
+export const ownerToken = (reportId: string) => fingerprint("report-owner", reportId).slice(0, 32);
+
+export function sameSecret(expected: string, actual: string): boolean {
+  const a = Buffer.from(expected);
+  const b = Buffer.from(actual);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/** Încă o sesizare de pe rețeaua asta, dacă n-a trecut de limite. */
+export async function mayCreate(admin: SupabaseClient, ipHash: string): Promise<boolean> {
+  const since = (ms: number) => new Date(Date.now() - ms).toISOString();
+  const count = async (from: string) => {
+    const { count, error } = await admin
+      .from("report_links")
+      .select("report_id", { count: "exact", head: true })
+      .eq("ip_hash", ipHash)
+      .gte("created_at", from);
+    return error ? Infinity : (count ?? 0);
+  };
+  const [hour, day] = await Promise.all([count(since(3600_000)), count(since(86_400_000))]);
+  return hour < PER_IP_PER_HOUR && day < PER_IP_PER_DAY;
+}
+
+/**
+ * Curățenia, la fiecare sesizare nouă: amprentele IP mai vechi de o zi (limitele
+ * nu privesc mai departe) și sesizările neconfirmate mai vechi de 7 zile, cu tot cu poze.
+ */
+export async function removeExpired(admin: SupabaseClient): Promise<void> {
+  await admin
+    .from("report_links")
+    .update({ ip_hash: null })
+    .not("ip_hash", "is", null)
+    .lt("created_at", new Date(Date.now() - 86_400_000).toISOString());
+  const cutoff = new Date(Date.now() - UNSENT_KEEP_DAYS * 86_400_000).toISOString();
+  // ponytail: cel mult 50 la o trecere; o trecere are loc la fiecare sesizare nouă.
+  const { data } = await admin
+    .from("reports")
+    .select("id")
+    .is("sent_at", null)
+    .lt("created_at", cutoff)
+    .limit(50);
+  const ids = (data ?? []).map((row: { id: string }) => row.id);
+  if (ids.length === 0) return;
+  await admin.storage
+    .from(REPORT_PHOTOS_BUCKET)
+    .remove(ids.flatMap((id) => [photoPath(id, "principala"), photoPath(id, "context")]));
+  await admin.from("reports").delete().in("id", ids);
+}
+
+export type ReportLink = {
+  reportId: string;
+  number: number;
+  pin: string;
+  code: string;
+  photoType: PhotoType;
+  contextType: PhotoType | null;
+};
+
+/** Sesizarea cu numărul dat, dacă pinul se potrivește și n-a expirat. */
+export async function findByReference(
+  admin: SupabaseClient,
+  reference: string,
+): Promise<ReportLink | null> {
+  const parsed = parseReference(reference);
+  if (!parsed) return null;
+  const { data } = await admin
+    .from("report_links")
+    .select("report_id, number, pin, code, photo_type, context_type")
+    .eq("number", parsed.number)
+    .maybeSingle();
+  if (!data || !sameSecret(data.pin, parsed.pin)) return null;
+  return {
+    reportId: data.report_id,
+    number: data.number,
+    pin: data.pin,
+    code: data.code,
+    photoType: data.photo_type,
+    contextType: data.context_type,
+  };
+}

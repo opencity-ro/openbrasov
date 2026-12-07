@@ -10,6 +10,7 @@ import {
   magicTokenHash,
   withdrawCode,
 } from "@/lib/auth/login-code";
+import { safeNext } from "@/lib/auth/next";
 import { isHuman } from "@/lib/auth/turnstile";
 import { TURNSTILE_FIELD } from "@/lib/auth/turnstile-field";
 import { loginEmail } from "@/lib/email/login-email";
@@ -146,12 +147,13 @@ export async function verifyEmailCode(
   return { status: "verified" };
 }
 
-export async function signInWithGoogle() {
+export async function signInWithGoogle(formData: FormData) {
+  const next = safeNext(String(formData.get("next") ?? ""));
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: {
-      redirectTo: `${await authOrigin()}/auth/callback`,
+      redirectTo: `${await authOrigin()}/auth/callback?next=${encodeURIComponent(next)}`,
       skipBrowserRedirect: true,
     },
   });

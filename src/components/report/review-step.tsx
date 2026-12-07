@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { t } from "@/lib/messages";
+import { TEXT_MAX } from "@/lib/report/details";
 import type { ReportPlace, ReportText } from "@/lib/report/draft";
 import type { PreparedPhoto } from "@/lib/report/photo";
 import { categoryColor, categoryLabel, type ReportCategory } from "@/lib/reports/categories";
@@ -204,6 +205,7 @@ function ReportTextField({
             name="text"
             autoComplete="off"
             value={text.value}
+            maxLength={TEXT_MAX}
             aria-labelledby={title}
             aria-describedby={hint}
             className="min-h-48 sm:text-base"
@@ -218,7 +220,6 @@ function ReportTextField({
   );
 }
 
-/** Cui pleacă sesizarea și pe ce lege se sprijină: din tabelul nostru, nu de la AI. */
 /** Cui pleacă sesizarea: instituțiile, apoi adresele lor de email. */
 function Recipients({ category }: { category: ReportCategory }) {
   const list = recipients(category);

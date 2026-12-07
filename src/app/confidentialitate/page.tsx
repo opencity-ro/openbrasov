@@ -39,6 +39,18 @@ const SECTIONS: LegalSection[] = [
           Codul în sine nu îl păstrăm, ci doar o amprentă a lui.
         </li>
         <li>
+          <strong>Sesizările</strong>: categoria, locul, textul și pozele (cea principală și, dacă o
+          adaugi, cea de context) ajung pe serverele noastre când apeși „Pregătește emailul”. Rămân
+          ascunse până confirmi că ai trimis emailul; atunci apar public pe hartă, cu poza și, dacă
+          ai cont, cu numele afișat mascat. O sesizare neconfirmată se șterge după 7 zile, cu tot cu
+          poze. Pentru limita de sesizări păstrăm o zi amprenta adresei IP, nu adresa însăși.
+        </li>
+        <li>
+          <strong>Numele și domiciliul de pe sesizare nu ajung la noi.</strong> Le scrii în pagină,
+          iar ele intră doar în emailul pe care îl trimiți tu, din contul tău de mail. Dacă bifezi
+          „Ține minte pe acest dispozitiv”, rămân salvate doar în browserul tău.
+        </li>
+        <li>
           <strong>Date tehnice strict necesare</strong> funcționării, cum ar fi cookie-ul care te
           ține conectat.
         </li>
@@ -49,9 +61,9 @@ const SECTIONS: LegalSection[] = [
     title: "De ce le folosim",
     body: (
       <p>
-        Doar ca să-ți creăm contul, să te conectăm și să-ți arătăm datele contului. Pe hartă, numele
-        tău nu apare întreg, ci mascat. Nu vindem date, nu le folosim pentru reclame și nu facem
-        profiluri de utilizator.
+        Ca să-ți creăm contul, să te conectăm, să-ți arătăm datele contului și să publicăm pe hartă
+        sesizările pe care le-ai trimis. Pe hartă, numele tău nu apare întreg, ci mascat. Nu vindem
+        date, nu le folosim pentru reclame și nu facem profiluri de utilizator.
       </p>
     ),
   },
@@ -78,16 +90,19 @@ const SECTIONS: LegalSection[] = [
         site-ul), care le prelucrează doar în numele nostru. Unii pot prelucra date și în afara
         Spațiului Economic European, cu garanțiile prevăzute de GDPR. Harta se încarcă de la un
         furnizor de hărți, care, ca orice site, vede adresa IP a dispozitivului tău. Când ceri un
-        cod de conectare, Cloudflare Turnstile verifică dacă cererea vine de la o persoană; pentru
-        asta prelucrează adresa IP și date tehnice despre browser, fără cookie-uri de urmărire. Când
-        trimiți o poză de pe telefon prin codul QR, poza (deja micșorată și fără date sensibile) stă
-        pe serverele noastre doar până o preia calculatorul tău, cel mult 15 minute, apoi se șterge;
-        pentru limita de trimiteri păstrăm o oră amprenta adresei IP, nu adresa însăși. Când faci o
-        sesizare, poza ajunge la Cloudflare Workers AI, ca să propună categoria problemei, iar
-        detaliile bifate și descrierea scrisă de tine, ca să scrie textul sesizării; Cloudflare nu
-        le păstrează după ce răspunde și nu le folosește la antrenarea modelelor. Pentru limita de
-        cereri păstrăm 24 de ore amprenta adresei IP, nu adresa însăși. Nu transmitem datele altor
-        terți, cu excepția cazurilor cerute de lege.
+        cod de conectare sau pregătești o sesizare, Cloudflare Turnstile verifică dacă cererea vine
+        de la o persoană; pentru asta prelucrează adresa IP și date tehnice despre browser, fără
+        cookie-uri de urmărire. Când trimiți o poză de pe telefon prin codul QR, poza (deja
+        micșorată și fără date sensibile) stă pe serverele noastre doar până o preia calculatorul
+        tău, cel mult 15 minute, apoi se șterge; pentru limita de trimiteri păstrăm o oră amprenta
+        adresei IP, nu adresa însăși. Când faci o sesizare, poza ajunge la Cloudflare Workers AI, ca
+        să propună categoria problemei, iar detaliile bifate și descrierea scrisă de tine, ca să
+        scrie textul sesizării; Cloudflare nu le păstrează după ce răspunde și nu le folosește la
+        antrenarea modelelor. Pentru limita de cereri păstrăm 24 de ore amprenta adresei IP, nu
+        adresa însăși. Emailul sesizării pleacă din contul tău de mail direct la instituții, care
+        primesc numele, domiciliul și adresa ta de email, textul și linkul spre pozele sesizării;
+        oricine are acest link vede pozele, locul și data, fără numele tău. Nu transmitem datele
+        altor terți, cu excepția cazurilor cerute de lege.
       </p>
     ),
   },
@@ -106,7 +121,8 @@ const SECTIONS: LegalSection[] = [
       <p>
         Cât timp ai cont. Îl poți șterge oricând din profil: contul, numele afișat și datele de
         conectare se șterg imediat și definitiv, cu excepția celor pe care legea ne obligă să le
-        păstrăm.
+        păstrăm. Sesizările trimise rămân pe hartă și după ștergerea contului, dar fără legătură cu
+        tine și fără nume.
       </p>
     ),
   },

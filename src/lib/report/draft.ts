@@ -12,7 +12,7 @@ import type { GeoPoint, PreparedPhoto } from "./photo";
  * plin), sesizarea merge mai departe, doar că un refresh o ia de la capăt.
  */
 
-export const REPORT_STEPS = ["photos", "details", "place", "review"] as const;
+export const REPORT_STEPS = ["photos", "details", "place", "review", "send"] as const;
 export type ReportStep = (typeof REPORT_STEPS)[number];
 
 /** Locul ales: punctul de sub pin și, dacă e unul, numele locului de acolo. */
@@ -49,6 +49,18 @@ export const EMPTY_DETAILS: ReportDetails = {
   description: "",
 };
 
+/**
+ * Sesizarea creată la noi, după „Pregătește emailul”: numărul, codul linkului de
+ * poze, dovada pentru confirmare și adresa folosită. De aici nu mai schimbi nimic.
+ */
+export type SentReport = {
+  reference: string;
+  code: string;
+  token: string;
+  address: string;
+  confirmed: boolean;
+};
+
 export type ReportDraft = {
   step: ReportStep;
   photos: PreparedPhoto[];
@@ -57,6 +69,7 @@ export type ReportDraft = {
   place: ReportPlace | null;
   details: ReportDetails;
   text: ReportText | null;
+  sent: SentReport | null;
 };
 
 type StoredPhoto = Omit<PreparedPhoto, "blob" | "url"> & { data: string };
@@ -67,6 +80,7 @@ type StoredDraft = {
   place: ReportPlace | null;
   details?: ReportDetails;
   text?: ReportText | null;
+  sent?: SentReport | null;
   /** Când a fost începută, în milisecunde. */
   started: number;
 };
@@ -111,8 +125,8 @@ export async function saveDraft(draft: ReportDraft): Promise<void> {
     const photos = await Promise.all(draft.photos.map(store));
     const context = draft.context && (await store(draft.context));
     started ??= Date.now();
-    const { step, place, details, text } = draft;
-    const stored: StoredDraft = { step, photos, context, place, details, text, started };
+    const { step, place, details, text, sent } = draft;
+    const stored: StoredDraft = { step, photos, context, place, details, text, sent, started };
     window.sessionStorage.setItem(KEY, JSON.stringify(stored));
   } catch {
     // Fără stocare, sesizarea rămâne doar în pagină.
@@ -137,15 +151,25 @@ export async function loadDraft(): Promise<ReportDraft | null> {
     // Fără poze, categorie sau loc, pașii de după nu au ce arăta: te întorci unde lipsește ceva.
     const after = (step: ReportStep) =>
       REPORT_STEPS.indexOf(stored.step) > REPORT_STEPS.indexOf(step);
-    const step: ReportStep =
-      photos.length === 0
+    const sent = stored.sent ?? null;
+    const step: ReportStep = sent
+      ? "send"
+      : photos.length === 0
         ? "photos"
         : after("details") && !details.category
           ? "details"
           : after("place") && !stored.place
             ? "place"
             : stored.step;
-    return { step, photos, context, place: stored.place, details, text: stored.text ?? null };
+    return {
+      step,
+      photos,
+      context,
+      place: stored.place,
+      details,
+      text: stored.text ?? null,
+      sent,
+    };
   } catch {
     return null;
   }

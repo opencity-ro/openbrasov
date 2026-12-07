@@ -1,0 +1,154 @@
+import { NextResponse, type NextRequest } from "next/server";
+
+import { fingerprint } from "@/lib/auth/login-code";
+import { isHuman } from "@/lib/auth/turnstile";
+import { TURNSTILE_FIELD } from "@/lib/auth/turnstile-field";
+import { inServiceArea } from "@/lib/geo/area";
+import { resolveAddress } from "@/lib/geo/reverse-geocode";
+import { TEXT_MAX, TEXT_MIN } from "@/lib/report/details";
+import { formatReference } from "@/lib/report/reference";
+import {
+  mayCreate,
+  newCode,
+  newPin,
+  ownerToken,
+  photoPath,
+  removeExpired,
+  REPORT_PHOTOS_BUCKET,
+} from "@/lib/report/submission";
+import { REPORT_CATEGORIES } from "@/lib/reports/categories";
+import { recipients } from "@/lib/reports/routing";
+import { readPhoto } from "@/lib/server/photo-upload";
+import { requestIp } from "@/lib/server/request-ip";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
+
+/**
+ * Sesizarea gata de trimis: textul, locul și pozele ajung la noi, primesc un
+ * număr și un link de poze, dar rămân ascunse până omul confirmă că a trimis
+ * emailul. Numele și domiciliul omului nu trec pe aici: stau doar în emailul lui.
+ */
+
+const NO_STORE = { "Cache-Control": "private, no-store" };
+const fail = (status: number, reason?: string) =>
+  NextResponse.json({ ok: false, reason }, { status, headers: NO_STORE });
+
+const SPOT_MAX = 120;
+
+export async function POST(request: NextRequest) {
+  const form = await request.formData().catch(() => null);
+  if (!form) return fail(400);
+
+  const ip = await requestIp();
+  if (!(await isHuman(String(form.get(TURNSTILE_FIELD) ?? ""), ip, "report"))) {
+    return fail(403, "bot");
+  }
+
+  const category = REPORT_CATEGORIES.find((key) => key === form.get("category"));
+  const text = String(form.get("text") ?? "").trim();
+  const spot = String(form.get("spot") ?? "").trim();
+  const point = {
+    latitude: Number(form.get("latitude")),
+    longitude: Number(form.get("longitude")),
+  };
+  const photo = await readPhoto(form.get("photo"));
+  const context = form.get("context") ? await readPhoto(form.get("context")) : null;
+  if (
+    !category ||
+    !photo ||
+    (form.get("context") && !context) ||
+    text.length < TEXT_MIN ||
+    text.length > TEXT_MAX ||
+    spot.length > SPOT_MAX ||
+    !Number.isFinite(point.latitude) ||
+    !Number.isFinite(point.longitude) ||
+    !inServiceArea(point)
+  ) {
+    return fail(400);
+  }
+
+  const admin = createAdminClient();
+  const ipHash = fingerprint("ip", ip ?? "necunoscut");
+  if (!(await mayCreate(admin, ipHash))) return fail(429, "limit");
+  await removeExpired(admin).catch((error: unknown) => {
+    console.error("Curățenia sesizărilor neconfirmate a eșuat:", error);
+  });
+
+  const {
+    data: { user },
+  } = await (await createClient()).auth.getUser();
+  const { label } = await resolveAddress(point.latitude, point.longitude);
+  const address = spot && spot !== label ? `${spot}, ${label}` : label;
+
+  const { data: report, error } = await admin
+    .from("reports")
+    .insert({
+      author_id: user?.id ?? null,
+      category,
+      description: text,
+      address,
+      location: `SRID=4326;POINT(${point.longitude} ${point.latitude})`,
+      institution: recipients(category)
+        .map((institution) => institution.name)
+        .join(", "),
+      has_photo: true,
+    })
+    .select("id")
+    .single<{ id: string }>();
+  if (error || !report) {
+    console.error("Sesizarea nu a putut fi salvată:", error?.message);
+    return fail(500);
+  }
+  // Orice pas ratat de aici încolo șterge tot: rândul (cu numărul lui) și pozele.
+  const undo = async () => {
+    await admin.storage
+      .from(REPORT_PHOTOS_BUCKET)
+      .remove([photoPath(report.id, "principala"), photoPath(report.id, "context")]);
+    await admin.from("reports").delete().eq("id", report.id);
+  };
+
+  const code = newCode();
+  const { data: link } = await admin
+    .from("report_links")
+    .insert({
+      report_id: report.id,
+      pin: newPin(),
+      code,
+      ip_hash: ipHash,
+      photo_type: photo.type,
+      context_type: context?.type ?? null,
+    })
+    .select("number, pin")
+    .single<{ number: number; pin: string }>();
+  if (!link) {
+    await undo();
+    return fail(500);
+  }
+
+  const uploads = await Promise.all(
+    [
+      { kind: "principala" as const, file: photo },
+      ...(context ? [{ kind: "context" as const, file: context }] : []),
+    ].map(({ kind, file }) =>
+      admin.storage
+        .from(REPORT_PHOTOS_BUCKET)
+        .upload(photoPath(report.id, kind), file.bytes, { contentType: file.type }),
+    ),
+  );
+  if (uploads.some((upload) => upload.error)) {
+    console.error("Pozele sesizării nu au putut fi salvate.");
+    await undo();
+    return fail(500);
+  }
+
+  return NextResponse.json(
+    {
+      ok: true,
+      reference: formatReference(link.number, link.pin),
+      code,
+      token: ownerToken(report.id),
+      address,
+    },
+    { headers: NO_STORE },
+  );
+}
