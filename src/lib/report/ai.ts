@@ -24,8 +24,8 @@ import { fixDiacritics, textProblems } from "./ai-checks";
  * Legile nu trec prin AI: temeiul legal vine din tabelul nostru și se pune în
  * sesizare separat. Cloudflare nu păstrează datele și nu se antrenează pe ele.
  * Când AI-ul nu răspunde sau scrie ceva ce nu trece de verificări, sesizarea
- * merge mai departe: categoria o alege omul, iar problema se scrie din bife și
- * descriere, în același schelet (`composeReport`).
+ * merge mai departe: categoria o alege omul, iar problema o descrie el, în
+ * același schelet (`composeReport`).
  */
 
 const MODEL = "@cf/google/gemma-4-26b-a4b-it";
@@ -76,15 +76,13 @@ export async function takeAiTurn(kind: "category" | "text"): Promise<boolean> {
   }
 }
 
-/** Ce intră în textul sesizării: tot ce a ales sau a scris omul. */
+/** Ce primește AI-ul ca să scrie problema: tot ce a ales sau a scris omul, fără loc. */
 export type ReportInput = {
   category: ReportCategory;
   /** Detaliile bifate, exact cum apar pe ecran. */
   details: string[];
   /** Ce a scris omul, poate lipsi. */
   description: string;
-  /** Locul, în cuvinte: strada, un reper. */
-  address: string;
 };
 
 type Message = {
@@ -256,29 +254,22 @@ export async function writeProblem(input: ReportInput): Promise<string | null> {
   return result.text;
 }
 
-/** Paragraful despre problemă fără AI: bifele și descrierea, așa cum le-a dat omul. */
-function plainProblem({ details, description }: ReportInput): string {
-  const checked = details.join(", ").toLowerCase();
-  return [checked && `${checked.charAt(0).toUpperCase()}${checked.slice(1)}.`, description]
-    .filter(Boolean)
-    .join(" ");
-}
-
 /**
  * Textul sesizării, cu același schelet la fiecare: ce fel de problemă și unde,
- * problema însăși, cererea potrivită categoriei și fotografia. Doar problema
- * vine de la AI; fără el, vine din bife și descriere, în același loc.
+ * problema însăși (scrisă de AI sau de om), cererea potrivită categoriei și
+ * fotografia.
  */
-export function composeReport(input: ReportInput, problem: string | null): string {
+export function composeReport(
+  { category, address }: { category: ReportCategory; address: string },
+  problem: string,
+): string {
   const { intro, introOther, place, request, photo } = t.report.letter;
   const opening =
-    input.category === "other"
-      ? introOther
-      : intro.replace("{category}", categoryLabel(input.category));
+    category === "other" ? introOther : intro.replace("{category}", categoryLabel(category));
   return [
-    `${opening} ${place.replace("{place}", input.address)}`,
-    problem ?? plainProblem(input),
-    `${request.replace("{request}", t.report.requests[input.category])} ${photo}`,
+    `${opening} ${place.replace("{place}", address)}`,
+    problem.trim(),
+    `${request.replace("{request}", t.report.requests[category])} ${photo}`,
     // Un singur paragraf: rândurile goale vin abia cu adresarea și semnătura.
   ].join(" ");
 }

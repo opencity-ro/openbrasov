@@ -24,6 +24,7 @@ export function PhotosStep({
   onRemove,
   onReplace,
   onContext,
+  category,
 }: {
   photos: PreparedPhoto[];
   context: PreparedPhoto | null;
@@ -31,6 +32,8 @@ export function PhotosStep({
   onAdd: (photo: PreparedPhoto) => void;
   onRemove: (photo: PreparedPhoto) => void;
   onReplace: (photo: PreparedPhoto) => void;
+  /** Categoria, propusă din poză; apare sub ea după ce poza e pusă. */
+  category: React.ReactNode;
 }) {
   const { inputs, preparing, free, openGallery, openCamera } = usePhotoAdder({
     count: photos.length,
@@ -118,6 +121,8 @@ export function PhotosStep({
             </Button>
           </div>
         )}
+
+        {photo && category}
 
         {/* A doua poză arată locul de mai departe; categoria se alege doar din prima. */}
         <div className="border-border rounded-2xl border p-3">

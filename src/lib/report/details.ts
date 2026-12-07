@@ -48,6 +48,14 @@ export function detailsProblem({
   return null;
 }
 
+/** Paragraful despre problemă fără AI: bifele și descrierea, așa cum le-a dat omul. */
+export function plainProblem(details: readonly string[], description: string): string {
+  const checked = details.join(", ").toLowerCase();
+  return [checked && `${checked.charAt(0).toUpperCase()}${checked.slice(1)}.`, description.trim()]
+    .filter(Boolean)
+    .join(" ");
+}
+
 /** Fără diacritice și cu litere mici, ca „urat” să găsească „urât”. */
 const plain = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 

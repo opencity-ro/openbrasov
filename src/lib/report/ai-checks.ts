@@ -37,18 +37,18 @@ const FORBIDDEN =
 /**
  * Ce e greșit în text, față de ce a dat omul; listă goală dacă e bun. Cifrele
  * noi (o dimensiune, o dată) sunt invenții: orice cifră din text trebuie să
- * fie și în ce a scris sau a ales omul, ori în adresă.
+ * fie și în ce a scris sau a ales omul.
  */
 export function textProblems(
   text: string,
-  { details, description, address }: { details: string[]; description: string; address: string },
+  { details, description }: { details: string[]; description: string },
 ): string[] {
   const problems: string[] = [];
   if (text.length < 30) problems.push("prea scurt");
   if (text.length > 400 + description.length * 1.5) problems.push("prea lung");
   if (FORBIDDEN.test(text)) problems.push(`interzis: ${text.match(FORBIDDEN)?.[0]}`);
   for (const detail of details) if (!mentions(text, detail)) problems.push(`lipsește: ${detail}`);
-  const known = new Set(`${address} ${description} ${details.join(" ")}`.match(/\d+/g) ?? []);
+  const known = new Set(`${description} ${details.join(" ")}`.match(/\d+/g) ?? []);
   for (const number of text.match(/\d+/g) ?? []) {
     // „ora 21” devine des „ora 21:00”; minutele zero nu spun nimic nou.
     if (!known.has(number) && number !== "00") problems.push(`cifră nouă: ${number}`);

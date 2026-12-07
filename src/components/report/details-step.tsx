@@ -1,8 +1,17 @@
 "use client";
 
-import { AlertCircle, Check, ChevronsUpDown, Loader2, Phone, Sparkles } from "lucide-react";
+import {
+  AlertCircle,
+  Check,
+  ChevronsUpDown,
+  Loader2,
+  Phone,
+  RefreshCw,
+  Sparkles,
+} from "lucide-react";
 import { useId, useState } from "react";
 
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Command,
@@ -13,6 +22,7 @@ import {
 } from "@/components/ui/command";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { t } from "@/lib/messages";
 import {
@@ -20,8 +30,9 @@ import {
   DESCRIPTION_MAX,
   detailOptions,
   SURE_CONFIDENCE,
+  TEXT_MAX,
 } from "@/lib/report/details";
-import type { ReportDetails } from "@/lib/report/draft";
+import type { ReportDetails, ReportText } from "@/lib/report/draft";
 import {
   categoryColor,
   categoryLabel,
@@ -145,78 +156,117 @@ function CategoryPicker({
 }
 
 /**
- * Ce problemă e: categoria propusă din poză (sau aleasă de om), ce se vede,
- * bifat, și o descriere scurtă. Când AI-ul nu e sigur, bifele sau descrierea
- * devin obligatorii, ca textul sesizării să aibă din ce fi scris.
+ * Categoria, sub poză, la pasul 1: propusă din poză când AI-ul e sigur, altfel
+ * aleasă de om. Schimbarea ei golește bifele, care țin de categorie.
  */
-export function DetailsStep({
+export function CategoryField({
   details,
   guessing,
-  problem,
+  invalid,
   onChange,
 }: {
   details: ReportDetails;
   guessing: boolean;
-  /** Ce lipsește, arătat după ce omul a încercat să meargă mai departe. */
-  problem: "category" | "description" | "detailsOrDescription" | "tooLong" | null;
+  /** Omul a vrut să meargă mai departe fără categorie. */
+  invalid: boolean;
   onChange: (details: ReportDetails) => void;
 }) {
-  const ids = { category: useId(), description: useId(), hint: useId() };
+  const id = useId();
+  const { category, checks } = details;
+  return (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={id} className="text-base font-semibold">
+        {t.report.detailsCategory}
+      </Label>
+      <GuessStatus guessing={guessing} details={details} />
+      <CategoryPicker
+        id={id}
+        value={category}
+        guessing={guessing}
+        invalid={invalid}
+        onPick={(next) =>
+          onChange({
+            ...details,
+            category: next,
+            picked: true,
+            checks: next === category ? checks : [],
+          })
+        }
+      />
+      {invalid && (
+        <p role="alert" className="text-destructive flex items-center gap-1.5 text-sm font-medium">
+          <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
+          {t.report.detailsCategoryNeeded}
+        </p>
+      )}
+      {category && CATEGORY_ROUTES[category].emergency && (
+        <p className="border-destructive/25 bg-destructive/5 text-foreground flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-sm font-medium sm:max-w-md">
+          <span className="bg-destructive/10 text-destructive grid size-7 shrink-0 place-items-center rounded-full">
+            <Phone className="size-3.5" aria-hidden="true" />
+          </span>
+          {t.report.reviewEmergency}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Pasul 2: ce se vede (bife), o descriere scurtă, opțională, și textul despre
+ * problemă, scris de AI la cerere și apoi modificabil. Dacă AI-ul nu reușește,
+ * descrierea omului devine obligatorie și ține locul textului.
+ */
+export function DetailsStep({
+  details,
+  problem,
+  onChange,
+  paragraph,
+  writing,
+  aiFailed,
+  onParagraph,
+  onRewrite,
+}: {
+  details: ReportDetails & { category: ReportCategory };
+  /** Ce lipsește, arătat după ce omul a încercat să meargă mai departe. */
+  problem: "description" | "detailsOrDescription" | "tooLong" | null;
+  onChange: (details: ReportDetails) => void;
+  /** Textul scris de AI pentru bifele și descrierea de acum, dacă există. */
+  paragraph: ReportText | null;
+  writing: boolean;
+  aiFailed: boolean;
+  onParagraph: (value: string) => void;
+  onRewrite: () => void;
+}) {
+  const ids = { description: useId(), hint: useId(), text: useId() };
   const { category, checks, description } = details;
-  const options = category ? detailOptions(category) : [];
-  const needsDescription = category === "other" || (!guessIsSure(details) && checks.length === 0);
+  const options = detailOptions(category);
+  const needsDescription =
+    category === "other" ||
+    (!guessIsSure(details) && checks.length === 0) ||
+    (aiFailed && !paragraph);
   const descriptionProblem = problem === "description" || problem === "detailsOrDescription";
 
   const hint =
-    category === "other"
-      ? t.report.detailsDescriptionNeeded
-      : needsDescription
-        ? t.report.detailsNeeded
-        : t.report.detailsDescriptionOptional;
+    aiFailed && !paragraph
+      ? t.report.detailsAiFailed
+      : category === "other"
+        ? t.report.detailsDescriptionNeeded
+        : needsDescription
+          ? t.report.detailsNeeded
+          : t.report.detailsDescriptionOptional;
 
   return (
     <div className="flex flex-1 flex-col gap-6">
       <div className="flex flex-col gap-1.5">
         <h1 className="font-heading text-3xl font-bold">{t.report.detailsTitle}</h1>
-        <GuessStatus guessing={guessing} details={details} />
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <Label htmlFor={ids.category} className="text-base font-semibold">
-          {t.report.detailsCategory}
-        </Label>
-        <CategoryPicker
-          id={ids.category}
-          value={category}
-          guessing={guessing}
-          invalid={problem === "category"}
-          onPick={(next) =>
-            onChange({
-              ...details,
-              category: next,
-              picked: true,
-              // Bifele țin de categorie: la alta, se aleg din nou.
-              checks: next === category ? checks : [],
-            })
-          }
-        />
-        {problem === "category" && (
-          <p
-            role="alert"
-            className="text-destructive flex items-center gap-1.5 text-sm font-medium"
-          >
-            <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
-            {t.report.detailsCategoryNeeded}
-          </p>
-        )}
-        {category && CATEGORY_ROUTES[category].emergency && (
-          <p className="border-destructive/25 bg-destructive/5 text-foreground flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-sm font-medium sm:max-w-md">
-            <span className="bg-destructive/10 text-destructive grid size-7 shrink-0 place-items-center rounded-full">
-              <Phone className="size-3.5" aria-hidden="true" />
-            </span>
-            {t.report.reviewEmergency}
-          </p>
-        )}
+        <p className="text-muted-foreground flex items-center gap-2 leading-relaxed">
+          <span
+            className="size-2.5 shrink-0 rounded-full"
+            style={{ backgroundColor: categoryColor[category] }}
+            aria-hidden="true"
+          />
+          {categoryLabel(category)}
+        </p>
       </div>
 
       {options.length > 0 && (
@@ -280,16 +330,74 @@ export function DetailsStep({
         />
         <p
           id={ids.hint}
-          role={descriptionProblem ? "alert" : undefined}
+          role={descriptionProblem || (aiFailed && !paragraph) ? "alert" : undefined}
           className={cn(
             "flex items-center gap-1.5 text-sm",
-            descriptionProblem ? "text-destructive font-medium" : "text-muted-foreground",
+            descriptionProblem
+              ? "text-destructive font-medium"
+              : aiFailed && !paragraph
+                ? "text-foreground font-medium"
+                : "text-muted-foreground",
           )}
         >
-          {descriptionProblem && <AlertCircle className="size-4 shrink-0" aria-hidden="true" />}
+          {(descriptionProblem || (aiFailed && !paragraph)) && (
+            <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
+          )}
           {hint}
         </p>
       </div>
+
+      {(writing || paragraph) && (
+        <section aria-labelledby={ids.text} className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-3">
+            <h2 id={ids.text} className="flex items-center gap-2 text-base font-semibold">
+              <Sparkles className="text-primary size-4" aria-hidden="true" />
+              {t.report.detailsText}
+            </h2>
+            {paragraph && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={writing}
+                onClick={onRewrite}
+              >
+                <RefreshCw aria-hidden="true" />
+                {t.report.detailsRewrite}
+              </Button>
+            )}
+          </div>
+          {writing ? (
+            <div
+              role="status"
+              className="border-border flex min-h-32 flex-col gap-3 rounded-xl border p-4"
+            >
+              <p className="text-primary flex items-center gap-2 text-sm font-medium">
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                {t.report.detailsWriting}
+              </p>
+              <Skeleton className="h-4 w-11/12" />
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-2/3" />
+            </div>
+          ) : (
+            paragraph && (
+              <>
+                <Textarea
+                  name="problem"
+                  autoComplete="off"
+                  value={paragraph.value}
+                  maxLength={TEXT_MAX}
+                  aria-labelledby={ids.text}
+                  className="min-h-32 sm:text-base"
+                  onChange={(event) => onParagraph(event.target.value)}
+                />
+                <p className="text-muted-foreground text-sm">{t.report.detailsTextHint}</p>
+              </>
+            )
+          )}
+        </section>
+      )}
     </div>
   );
 }

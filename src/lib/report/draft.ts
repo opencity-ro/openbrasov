@@ -3,7 +3,7 @@ import type { ReportCategory } from "@/lib/reports/categories";
 import type { GeoPoint, PreparedPhoto } from "./photo";
 
 /**
- * Sesizarea în lucru, ținută minte în fila curentă: pasul, pozele, detaliile, locul și textul. Un
+ * Sesizarea în lucru, ținută minte în fila curentă: pasul, pozele, detaliile, problema, locul și textul. Un
  * refresh te lasă exact unde erai, cu tot ce ai pus.
  *
  * Stă în `sessionStorage`: dispare când închizi fila sau după 24 de ore și nu ajunge nicăieri în
@@ -38,7 +38,10 @@ export type ReportDetails = {
   description: string;
 };
 
-/** Textul sesizării și din ce a fost scris, ca să se scrie din nou doar când ceva s-a schimbat. */
+/**
+ * Un text și din ce a fost scris, ca să se scrie din nou doar când ceva s-a
+ * schimbat: paragraful despre problemă (pasul 2) sau sesizarea întreagă (pasul 4).
+ */
 export type ReportText = { value: string; source: string; failed?: boolean };
 
 export const EMPTY_DETAILS: ReportDetails = {
@@ -68,6 +71,8 @@ export type ReportDraft = {
   context: PreparedPhoto | null;
   place: ReportPlace | null;
   details: ReportDetails;
+  /** Paragraful despre problemă, scris de AI la pasul 2 și poate modificat de om. */
+  problem: ReportText | null;
   text: ReportText | null;
   sent: SentReport | null;
 };
@@ -79,6 +84,7 @@ type StoredDraft = {
   context?: StoredPhoto | null;
   place: ReportPlace | null;
   details?: ReportDetails;
+  problem?: ReportText | null;
   text?: ReportText | null;
   sent?: SentReport | null;
   /** Când a fost începută, în milisecunde. */
@@ -125,8 +131,18 @@ export async function saveDraft(draft: ReportDraft): Promise<void> {
     const photos = await Promise.all(draft.photos.map(store));
     const context = draft.context && (await store(draft.context));
     started ??= Date.now();
-    const { step, place, details, text, sent } = draft;
-    const stored: StoredDraft = { step, photos, context, place, details, text, sent, started };
+    const { step, place, details, problem, text, sent } = draft;
+    const stored: StoredDraft = {
+      step,
+      photos,
+      context,
+      place,
+      details,
+      problem,
+      text,
+      sent,
+      started,
+    };
     window.sessionStorage.setItem(KEY, JSON.stringify(stored));
   } catch {
     // Fără stocare, sesizarea rămâne doar în pagină.
@@ -148,15 +164,16 @@ export async function loadDraft(): Promise<ReportDraft | null> {
     const photos = await Promise.all(stored.photos.map(restore));
     const context = stored.context ? await restore(stored.context) : null;
     const details = stored.details ?? EMPTY_DETAILS;
-    // Fără poze, categorie sau loc, pașii de după nu au ce arăta: te întorci unde lipsește ceva.
+    const problem = stored.problem ?? null;
+    // Fără poză, categorie, problemă sau loc, pașii de după nu au ce arăta: te întorci unde lipsește ceva.
     const after = (step: ReportStep) =>
       REPORT_STEPS.indexOf(stored.step) > REPORT_STEPS.indexOf(step);
     const sent = stored.sent ?? null;
     const step: ReportStep = sent
       ? "send"
-      : photos.length === 0
+      : photos.length === 0 || (after("photos") && !details.category)
         ? "photos"
-        : after("details") && !details.category
+        : after("details") && !problem
           ? "details"
           : after("place") && !stored.place
             ? "place"
@@ -167,6 +184,7 @@ export async function loadDraft(): Promise<ReportDraft | null> {
       context,
       place: stored.place,
       details,
+      problem,
       text: stored.text ?? null,
       sent,
     };

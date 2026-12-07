@@ -5,7 +5,6 @@ import { fixDiacritics, mentions, textProblems } from "./ai-checks";
 const input = {
   details: ["Țeavă spartă, curge apă"],
   description: "curge apa de ieri dimineata",
-  address: "Strada Zizinului, nr. 50, Noua",
 };
 
 describe("verificarea textului scris de AI", () => {
@@ -20,21 +19,20 @@ describe("verificarea textului scris de AI", () => {
   });
 
   it("primește un text care spune doar ce a dat omul", () => {
-    const text =
-      "Pe Strada Zizinului, nr. 50, Noua, dintr-o țeavă spartă curge apă pe trotuar de ieri dimineață.";
+    const text = "Dintr-o țeavă spartă curge apă pe trotuar de ieri dimineață.";
     expect(textProblems(text, input)).toEqual([]);
   });
 
   it("respinge cifrele inventate, legile, cererile și telefoanele", () => {
     const text =
-      "Pe Strada Zizinului, nr. 50, Noua, dintr-o țeavă spartă curge apă de 3 zile, conform Legea 241/2006. Vă rog să interveniți, tel 0722123456.";
+      "Dintr-o țeavă spartă curge apă de 3 zile, conform Legea 241/2006. Vă rog să interveniți, tel 0722123456.";
     const problems = textProblems(text, input).join(" | ");
     expect(problems).toContain("cifră nouă: 3");
     expect(problems).toContain("interzis");
   });
 
   it("respinge textul care uită un detaliu bifat", () => {
-    expect(textProblems("Pe Strada Zizinului, nr. 50, Noua, este o problemă.", input)).toContain(
+    expect(textProblems("Pe trotuar este o problemă care trebuie rezolvată.", input)).toContain(
       "lipsește: Țeavă spartă, curge apă",
     );
   });

@@ -162,21 +162,9 @@ function ReportTextField({
   const hint = useId();
   return (
     <section className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-muted-foreground text-sm font-medium" id={title}>
-          {t.report.reviewText}
-        </h2>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={text === null}
-          onClick={onRewrite}
-        >
-          <RefreshCw aria-hidden="true" />
-          {t.report.reviewTextRetry}
-        </Button>
-      </div>
+      <h2 className="text-muted-foreground text-sm font-medium" id={title}>
+        {t.report.reviewText}
+      </h2>
       {text === null ? (
         <div
           role="status"
@@ -196,13 +184,19 @@ function ReportTextField({
           <Skeleton className="h-4 w-2/3" />
         </div>
       ) : text.failed ? (
-        <p
+        <div
           role="alert"
-          className="border-destructive/25 bg-destructive/5 flex min-h-48 items-center justify-center gap-2 rounded-xl border p-4 text-sm font-medium"
+          className="border-destructive/25 bg-destructive/5 flex min-h-48 flex-col items-center justify-center gap-3 rounded-xl border p-4 text-sm font-medium"
         >
-          <AlertCircle className="text-destructive size-4 shrink-0" aria-hidden="true" />
-          {t.report.reviewTextFailed}
-        </p>
+          <p className="flex items-center gap-2">
+            <AlertCircle className="text-destructive size-4 shrink-0" aria-hidden="true" />
+            {t.report.reviewTextFailed}
+          </p>
+          <Button type="button" variant="outline" size="sm" onClick={onRewrite}>
+            <RefreshCw aria-hidden="true" />
+            {t.report.reviewTextRetry}
+          </Button>
+        </div>
       ) : (
         <>
           <Textarea
