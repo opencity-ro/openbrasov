@@ -8,7 +8,8 @@
  * din poză îl citim înainte, doar ca propunere pentru hartă; nu pleacă nicăieri.
  */
 
-export const MAX_PHOTOS = 2;
+/** O sesizare are o singură poză: cea în care problema se vede cel mai bine. */
+export const MAX_PHOTOS = 1;
 
 /** Latura lungă a pozei trimise, în pixeli. */
 export const PHOTO_MAX_SIDE = 1600;
@@ -91,7 +92,10 @@ export async function preparePhoto(file: File): Promise<PreparedPhoto> {
   if (!blob) throw new PhotoError("unreadable");
 
   return {
-    id: crypto.randomUUID(),
+    // `crypto.randomUUID` lipsește pe http (de ex. adresa locală din rețea); `getRandomValues` merge oriunde.
+    id: Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+      byte.toString(16).padStart(2, "0"),
+    ).join(""),
     blob,
     url: URL.createObjectURL(blob),
     width,

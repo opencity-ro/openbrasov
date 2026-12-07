@@ -31,7 +31,8 @@ export function ConsentStep({ onAccept }: { onAccept: () => void }) {
   const [before, middle, after] = t.report.consentCheck.split(/\{terms\}|\{privacy\}/);
 
   return (
-    <div className="flex flex-col gap-6">
+    // Pe ecran lat, acordul stă în mijlocul cardului, care are mărimea tuturor pașilor.
+    <div className="flex flex-col gap-6 sm:flex-1 sm:justify-center">
       <div className="flex flex-col gap-2">
         <h1 className="font-heading text-3xl font-bold">{t.report.consentTitle}</h1>
         <p className="text-muted-foreground leading-relaxed">{t.report.consentIntro}</p>
@@ -87,10 +88,15 @@ export function ConsentStep({ onAccept }: { onAccept: () => void }) {
       </label>
 
       <div className="flex flex-col gap-3">
-        <Button size="xl" className="w-full" disabled={!agreed} onClick={onAccept}>
+        <Button
+          size="xl"
+          className="w-full sm:w-auto sm:self-start"
+          disabled={!agreed}
+          onClick={onAccept}
+        >
           {t.report.consentAccept}
         </Button>
-        <p className="text-muted-foreground text-center text-xs leading-relaxed">
+        <p className="text-muted-foreground text-center text-xs leading-relaxed sm:text-left">
           {t.report.consentDelete}
         </p>
       </div>

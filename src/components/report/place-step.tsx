@@ -1,8 +1,16 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Image as ImageIcon, MapPin } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Image as ImageIcon,
+  Loader2,
+  LocateFixed,
+  MapPin,
+} from "lucide-react";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 
 import { BrasovMap } from "@/components/map/brasov-map";
 import { useMapInstance } from "@/components/map/map-context";
@@ -262,6 +270,27 @@ export function PlaceStep({
   const inside = view ? inServiceArea(view.place.point) : true;
   const ready = view !== null && precise && inside;
 
+  // Locul tău, dintr-o singură citire: harta zboară acolo, pinul rămâne în mijloc.
+  const [locating, setLocating] = useState(false);
+  const locate = () => {
+    const fail = (denied: boolean) => {
+      setLocating(false);
+      toast.error(denied ? t.map.locationDenied : t.map.locationUnavailable, {
+        description: denied ? t.map.locationDeniedHint : t.map.locationUnavailableHint,
+      });
+    };
+    if (!("geolocation" in navigator)) return fail(false);
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setLocating(false);
+        setGoTo({ point: { latitude: coords.latitude, longitude: coords.longitude }, zoom: 18 });
+      },
+      (error) => fail(error.code === error.PERMISSION_DENIED),
+      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 30_000 },
+    );
+  };
+
   const pick = useCallback((result: PlaceResult) => {
     setGoTo({
       point: { latitude: result.latitude, longitude: result.longitude },
@@ -280,10 +309,34 @@ export function PlaceStep({
         </p>
       </div>
 
-      <PlaceSearch near={view?.place.point ?? null} onPick={pick} />
+      <div className="flex gap-2">
+        <div className="min-w-0 flex-1">
+          <PlaceSearch near={view?.place.point ?? null} onPick={pick} />
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="xl"
+          className="shrink-0 text-sm"
+          disabled={locating}
+          aria-busy={locating}
+          onClick={locate}
+        >
+          {locating ? (
+            <Loader2 className="animate-spin" aria-hidden="true" />
+          ) : (
+            <LocateFixed aria-hidden="true" />
+          )}
+          {/* Pe telefonul îngust rămâne doar semnul; numele îl spune eticheta. */}
+          <span className="sr-only sm:not-sr-only">{t.report.locateMe}</span>
+        </Button>
+      </div>
 
-      <div className="border-border relative min-h-[22rem] flex-1 overflow-hidden rounded-2xl border sm:min-h-64">
-        <BrasovMap className="absolute inset-0">
+      {/*
+        Harta ia tot ce rămâne din card (pe telefon, din ecran).
+      */}
+      <div className="border-border relative min-h-[22rem] flex-1 overflow-hidden rounded-2xl border sm:min-h-56">
+        <BrasovMap className="absolute inset-0" locate={false}>
           <CenterTracker start={start} goTo={goTo} onView={onView} />
         </BrasovMap>
 
@@ -298,8 +351,9 @@ export function PlaceStep({
         <span className="bg-foreground/60 pointer-events-none absolute top-1/2 left-1/2 z-10 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full" />
       </div>
 
-      <div className="border-border bg-card flex flex-col gap-3 rounded-2xl border p-4">
-        <div className="flex min-h-6 items-start gap-2" aria-live="polite">
+      {/* Pe ecran lat locul ales și butoanele stau pe același rând, ca harta să aibă loc. */}
+      <div className="border-border bg-card flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center sm:py-3">
+        <div className="flex min-h-6 items-start gap-2 sm:min-w-0 sm:flex-1" aria-live="polite">
           <MapPin className="text-primary mt-0.5 size-5 shrink-0" aria-hidden="true" />
           {!view ? (
             <Skeleton className="h-5 w-48" />
@@ -325,7 +379,7 @@ export function PlaceStep({
           </Button>
         )}
 
-        <div className="flex gap-2">
+        <div className="flex shrink-0 gap-2">
           <Button type="button" variant="outline" size="xl" className="text-sm" onClick={onBack}>
             <ArrowLeft aria-hidden="true" />
             {t.report.back}
@@ -333,7 +387,7 @@ export function PlaceStep({
           <Button
             type="button"
             size="xl"
-            className="flex-1 text-sm"
+            className="flex-1 text-sm sm:flex-none"
             disabled={!ready}
             onClick={() => view && onConfirm(view.place)}
           >

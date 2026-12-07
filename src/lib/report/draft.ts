@@ -4,7 +4,7 @@ import type { GeoPoint, PreparedPhoto } from "./photo";
  * Sesizarea în lucru, ținută minte în fila curentă: pasul, pozele și locul. Un
  * refresh te lasă exact unde erai, cu tot ce ai pus.
  *
- * Stă în `sessionStorage`: dispare când închizi fila și nu ajunge nicăieri în
+ * Stă în `sessionStorage`: dispare când închizi fila sau după 24 de ore și nu ajunge nicăieri în
  * afara browserului. Pozele, deja micșorate (zeci sau sute de KB), încap ca
  * text. Fiecare acces e prins în `try`: fără stocare (fereastră privată, spațiu
  * plin), sesizarea merge mai departe, doar că un refresh o ia de la capăt.
@@ -19,14 +19,26 @@ export type ReportPlace = { point: GeoPoint; spot: string | null };
 export type ReportDraft = { step: ReportStep; photos: PreparedPhoto[]; place: ReportPlace | null };
 
 type StoredPhoto = Omit<PreparedPhoto, "blob" | "url"> & { data: string };
-type StoredDraft = { step: ReportStep; photos: StoredPhoto[]; place: ReportPlace | null };
+type StoredDraft = {
+  step: ReportStep;
+  photos: StoredPhoto[];
+  place: ReportPlace | null;
+  /** Când a fost începută, în milisecunde. */
+  started: number;
+};
 
 const KEY = "openbrasov:sesizare";
+
+/** O ciornă mai veche de o zi nu se mai reia: locul și pozele s-au schimbat, probabil. */
+const MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+/** Când a început ciorna din filă; rămâne același la fiecare salvare. */
+let started: number | null = null;
 
 /** Pozele transformate o dată, ținute minte: altfel fiecare salvare le-ar recodifica. */
 const encoded = new Map<string, string>();
 
-function toDataUrl(blob: Blob): Promise<string> {
+export function toDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));
@@ -47,7 +59,8 @@ export async function saveDraft(draft: ReportDraft): Promise<void> {
         return { id, width, height, location, data };
       }),
     );
-    const stored: StoredDraft = { step: draft.step, photos, place: draft.place };
+    started ??= Date.now();
+    const stored: StoredDraft = { step: draft.step, photos, place: draft.place, started };
     window.sessionStorage.setItem(KEY, JSON.stringify(stored));
   } catch {
     // Fără stocare, sesizarea rămâne doar în pagină.
@@ -60,6 +73,11 @@ export async function loadDraft(): Promise<ReportDraft | null> {
     if (!raw) return null;
     const stored = JSON.parse(raw) as StoredDraft;
     if (!REPORT_STEPS.includes(stored.step)) return null;
+    if (!(Date.now() - stored.started < MAX_AGE_MS)) {
+      clearDraft();
+      return null;
+    }
+    started = stored.started;
 
     const photos = await Promise.all(
       stored.photos.map(async ({ data, ...photo }) => {
@@ -83,6 +101,7 @@ export async function loadDraft(): Promise<ReportDraft | null> {
 
 export function clearDraft() {
   encoded.clear();
+  started = null;
   try {
     window.sessionStorage.removeItem(KEY);
   } catch {

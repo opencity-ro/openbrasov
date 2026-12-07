@@ -16,17 +16,19 @@ export function MapControls({
   ready,
   is3d,
   onToggle3d,
+  locate = true,
 }: {
   ready: boolean;
   is3d: boolean;
   onToggle3d: () => void;
+  locate?: boolean;
 }) {
   return (
     <div className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4 sm:pb-[max(1rem,env(safe-area-inset-bottom))]">
       <div className="flex justify-end">
         <div className="pointer-events-auto flex flex-col items-end gap-2">
           <MapControlGroup>
-            <LocateButton />
+            {locate && <LocateButton />}
             <PitchButton active={is3d} disabled={!ready} onToggle={onToggle3d} />
           </MapControlGroup>
           <CompassButton />

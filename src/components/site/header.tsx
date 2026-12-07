@@ -25,7 +25,11 @@ export function SiteHeader() {
         {t.nav.skip}
       </a>
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 max-[359px]:px-3 sm:px-6">
-        <Link href="/" aria-label={t.brand.name} className="min-w-0 shrink-0">
+        {/*
+         * `flex`, nu linkul obișnuit (în linie): un link în linie rezervă sub semn
+         * loc pentru literele cu coadă, iar semnul și numele urcă deasupra mijlocului.
+         */}
+        <Link href="/" aria-label={t.brand.name} className="flex min-w-0 shrink-0 items-center">
           <Wordmark />
         </Link>
         <nav className="flex shrink-0 items-center text-[0.9375rem] font-semibold sm:gap-1">

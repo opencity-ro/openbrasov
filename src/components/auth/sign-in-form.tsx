@@ -65,7 +65,12 @@ function PendingButton({
 }) {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" size="xl" className="w-full" disabled={pending || disabled}>
+    <Button
+      type="submit"
+      size="xl"
+      className="w-full sm:w-auto sm:self-start"
+      disabled={pending || disabled}
+    >
       {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : icon}
       {pending ? busy : idle}
     </Button>
@@ -277,7 +282,12 @@ function EmailStep({
       </div>
 
       <form action={signInWithGoogle}>
-        <Button type="submit" variant="outline" size="xl" className="w-full">
+        <Button
+          type="submit"
+          variant="outline"
+          size="xl"
+          className="w-full sm:w-auto sm:self-start"
+        >
           <GoogleIcon />
           {t.auth.google}
         </Button>

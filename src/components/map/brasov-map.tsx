@@ -27,6 +27,8 @@ type BrasovMapProps = {
    * previzualizări, ca locul unei sesizări la verificare.
    */
   still?: boolean;
+  /** Fără butonul de localizare, când pagina îl are în altă parte. */
+  locate?: boolean;
 };
 
 /** Serverul de dale, de fonturi și de sprite-uri; deschidem conexiunea din timp. */
@@ -36,7 +38,13 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-export function BrasovMap({ className, children, start, still = false }: BrasovMapProps) {
+export function BrasovMap({
+  className,
+  children,
+  start,
+  still = false,
+  locate = true,
+}: BrasovMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
   const [is3d, setIs3d] = useState(false);
@@ -157,7 +165,9 @@ export function BrasovMap({ className, children, start, still = false }: BrasovM
 
       <MapProvider value={map}>
         {children}
-        {!still && <MapControls ready={Boolean(map)} is3d={is3d} onToggle3d={toggle3d} />}
+        {!still && (
+          <MapControls ready={Boolean(map)} is3d={is3d} onToggle3d={toggle3d} locate={locate} />
+        )}
       </MapProvider>
 
       {!map && (

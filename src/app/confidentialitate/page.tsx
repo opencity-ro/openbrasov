@@ -79,7 +79,10 @@ const SECTIONS: LegalSection[] = [
         Spațiului Economic European, cu garanțiile prevăzute de GDPR. Harta se încarcă de la un
         furnizor de hărți, care, ca orice site, vede adresa IP a dispozitivului tău. Când ceri un
         cod de conectare, Cloudflare Turnstile verifică dacă cererea vine de la o persoană; pentru
-        asta prelucrează adresa IP și date tehnice despre browser, fără cookie-uri de urmărire. Nu
+        asta prelucrează adresa IP și date tehnice despre browser, fără cookie-uri de urmărire. Când
+        trimiți o poză de pe telefon prin codul QR, poza (deja micșorată și fără date sensibile) stă
+        pe serverele noastre doar până o preia calculatorul tău, cel mult 15 minute, apoi se șterge;
+        pentru limita de trimiteri păstrăm o oră amprenta adresei IP, nu adresa însăși. Nu
         transmitem datele altor terți, cu excepția cazurilor cerute de lege.
       </p>
     ),
@@ -123,5 +126,5 @@ const SECTIONS: LegalSection[] = [
 ];
 
 export default function PrivacyPage() {
-  return <LegalPage title={t.legal.privacyTitle} updated="2026-12-01" sections={SECTIONS} />;
+  return <LegalPage title={t.legal.privacyTitle} updated="2026-12-04" sections={SECTIONS} />;
 }
