@@ -208,6 +208,13 @@ export function ReportWizard() {
       return list;
     });
   }, []);
+  // Poza de pe telefon ia locul celei de acum.
+  const replacePhoto = useCallback((photo: PreparedPhoto) => {
+    setPhotos((list) => {
+      list.forEach((item) => URL.revokeObjectURL(item.url));
+      return [photo];
+    });
+  }, []);
   const removePhoto = useCallback((photo: PreparedPhoto) => {
     URL.revokeObjectURL(photo.url);
     setPhotos((list) => list.filter((item) => item.id !== photo.id));
@@ -246,7 +253,12 @@ export function ReportWizard() {
 
       {step === "photos" && (
         <>
-          <PhotosStep photos={photos} onAdd={addPhoto} onRemove={removePhoto} />
+          <PhotosStep
+            photos={photos}
+            onAdd={addPhoto}
+            onRemove={removePhoto}
+            onReplace={replacePhoto}
+          />
           <Actions>
             <Button
               size="xl"

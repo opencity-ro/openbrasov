@@ -357,8 +357,9 @@
       "noAnswer": "Calculatorul nu a primit poza. Ține deschis pe calculator pasul cu poza și încearcă din nou.",
       "tooMany": "Ai trimis prea multe poze. Încearcă din nou peste o oră.",
       "photoAlt": "Poza trimisă",
-      "qrDoneTitle": "Poza e încărcată",
-      "qrDoneHint": "Poți trece la pasul următor."
+      "qrDoneTitle": "Poza e încărcată de pe telefon",
+      "qrDoneHint": "Poți trece la pasul următor.",
+      "qrAnother": "Trimite altă poză"
     },
     "detailsTitle": "Ce problemă e?",
     "detailsLooking": "Ne uităm la poză…",

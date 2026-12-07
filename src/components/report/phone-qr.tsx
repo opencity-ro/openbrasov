@@ -172,7 +172,8 @@ export function PhoneQr({ free, onAdd }: { free: number; onAdd: (photo: Prepared
     };
   }, [link, onAdd]);
 
-  const full = free <= 0 && receiving === 0;
+  // Poza de pe telefon a ajuns: codul și-a făcut treaba. Pentru alta, cod nou.
+  const full = spent && receiving === 0;
   const hurry = !expired && left <= HURRY_MS;
   const url =
     link && typeof window !== "undefined"
@@ -184,7 +185,7 @@ export function PhoneQr({ free, onAdd }: { free: number; onAdd: (photo: Prepared
       aria-label={t.report.phone.qrTitle}
       className="border-primary/20 from-primary/10 to-muted/30 hidden flex-col items-center gap-4 rounded-3xl border bg-gradient-to-b p-4 text-center pointer-fine:flex"
     >
-      {/* Cu poza pusă, codul nu mai are rost: panoul arată doar că e gata. */}
+      {/* După poza de pe telefon, panoul arată că a ajuns, cu drum spre o alta. */}
       <div className="flex flex-col items-center gap-1.5" role={full ? "status" : undefined}>
         {full ? (
           <span className="bg-primary text-primary-foreground grid size-10 place-items-center rounded-full shadow-sm">
@@ -205,6 +206,13 @@ export function PhoneQr({ free, onAdd }: { free: number; onAdd: (photo: Prepared
           {full ? t.report.phone.qrDoneHint : t.report.phone.qrHint}
         </p>
       </div>
+
+      {full && (
+        <Button type="button" variant="outline" size="lg" onClick={renew}>
+          <RefreshCw aria-hidden="true" />
+          {t.report.phone.qrAnother}
+        </Button>
+      )}
 
       {!full && (
         <div className="relative">

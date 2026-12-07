@@ -4,7 +4,7 @@ import { Camera, ImagePlus, Loader2, ShieldCheck, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { t } from "@/lib/messages";
-import type { PreparedPhoto } from "@/lib/report/photo";
+import { MAX_PHOTOS, type PreparedPhoto } from "@/lib/report/photo";
 
 import { PhoneQr } from "./phone-qr";
 import { PhotoView } from "./photo-view";
@@ -20,10 +20,12 @@ export function PhotosStep({
   photos,
   onAdd,
   onRemove,
+  onReplace,
 }: {
   photos: PreparedPhoto[];
   onAdd: (photo: PreparedPhoto) => void;
   onRemove: (photo: PreparedPhoto) => void;
+  onReplace: (photo: PreparedPhoto) => void;
 }) {
   const { inputs, preparing, free, openGallery, openCamera } = usePhotoAdder({
     count: photos.length,
@@ -123,7 +125,8 @@ export function PhotosStep({
       </div>
 
       <div className="hidden pointer-fine:block pointer-fine:lg:self-center">
-        <PhoneQr free={free} onAdd={onAdd} />
+        {/* Poza de pe telefon o înlocuiește pe cea de acum, deci codul primește mereu. */}
+        <PhoneQr free={MAX_PHOTOS} onAdd={onReplace} />
       </div>
     </div>
   );
