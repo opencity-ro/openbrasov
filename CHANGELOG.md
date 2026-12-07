@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.21.0](https://github.com/opencity-ro/openbrasov/compare/v0.20.0...v0.21.0) (2026-12-07)
+
+
+### Funcționalități
+
+* **report:** route categories to institutions and legal basis ([#87](https://github.com/opencity-ro/openbrasov/issues/87)) ([dd31ad3](https://github.com/opencity-ro/openbrasov/commit/dd31ad34be6d692a14811a9983b0563746b4b3db))
+
 ## [0.20.0](https://github.com/opencity-ro/openbrasov/compare/v0.19.0...v0.20.0) (2026-12-07)
 
 
