@@ -183,7 +183,7 @@ export function PhoneQr({ free, onAdd }: { free: number; onAdd: (photo: Prepared
   return (
     <aside
       aria-label={t.report.phone.qrTitle}
-      className="border-primary/20 from-primary/10 to-muted/30 hidden flex-col items-center gap-4 rounded-3xl border bg-gradient-to-b p-4 text-center pointer-fine:flex"
+      className="hidden flex-col items-center gap-4 text-center pointer-fine:flex"
     >
       {/* După poza de pe telefon, panoul arată că a ajuns, cu drum spre o alta. */}
       <div className="flex flex-col items-center gap-1.5" role={full ? "status" : undefined}>
