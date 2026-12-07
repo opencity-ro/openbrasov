@@ -1,16 +1,9 @@
 "use client";
 
-import {
-  AlertCircle,
-  Check,
-  ChevronsUpDown,
-  Loader2,
-  Phone,
-  RefreshCw,
-  Sparkles,
-} from "lucide-react";
+import { AlertCircle, Check, ChevronsUpDown, Phone, RefreshCw, Sparkles } from "lucide-react";
 import { useId, useState } from "react";
 
+import { LogoLoader } from "@/components/brand/logo-loader";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -22,7 +15,6 @@ import {
 } from "@/components/ui/command";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { t } from "@/lib/messages";
 import {
@@ -176,27 +168,27 @@ export function CategoryField({
 }
 
 /**
- * Pasul 2: ce se vede (bife), o descriere scurtă, opțională, și textul despre
- * problemă, scris de AI la cerere și apoi modificabil. Dacă AI-ul nu reușește,
- * descrierea omului devine obligatorie și ține locul textului.
+ * Pasul 2, în trei ecrane: întâi bifele și descrierea (`form`), apoi AI-ul
+ * care scrie (`writing`), apoi doar textul scris, modificabil (`text`). Dacă
+ * AI-ul nu reușește, descrierea omului devine obligatorie și ține locul textului.
  */
 export function DetailsStep({
+  view,
   details,
   problem,
   onChange,
   paragraph,
-  writing,
   aiFailed,
   onParagraph,
   onRewrite,
 }: {
+  view: "form" | "writing" | "text";
   details: ReportDetails & { category: ReportCategory };
   /** Ce lipsește, arătat după ce omul a încercat să meargă mai departe. */
   problem: "description" | "detailsOrDescription" | "tooLong" | null;
   onChange: (details: ReportDetails) => void;
   /** Textul scris de AI pentru bifele și descrierea de acum, dacă există. */
   paragraph: ReportText | null;
-  writing: boolean;
   aiFailed: boolean;
   onParagraph: (value: string) => void;
   onRewrite: () => void;
@@ -219,19 +211,71 @@ export function DetailsStep({
           ? t.report.detailsNeeded
           : t.report.detailsDescriptionOptional;
 
+  const header = (title: string) => (
+    <div className="flex flex-col gap-1.5">
+      <h1 className="font-heading text-3xl font-bold">{title}</h1>
+      <p className="text-muted-foreground flex items-center gap-2 leading-relaxed">
+        <span
+          className="size-2.5 shrink-0 rounded-full"
+          style={{ backgroundColor: categoryColor[category] }}
+          aria-hidden="true"
+        />
+        {categoryLabel(category)}
+      </p>
+    </div>
+  );
+
+  if (view === "writing") {
+    return (
+      <div
+        role="status"
+        className="flex flex-1 flex-col items-center justify-center gap-5 py-16 text-center"
+      >
+        <LogoLoader size={84} />
+        <div className="flex flex-col gap-1.5">
+          <p className="font-heading text-xl font-semibold">{t.report.detailsWriting}</p>
+          <p className="text-muted-foreground text-sm">{t.report.detailsWritingHint}</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (view === "text" && paragraph) {
+    return (
+      <div className="flex flex-1 flex-col gap-6">
+        {header(t.report.detailsTextTitle)}
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-3">
+            <Label htmlFor={ids.text} className="flex items-center gap-2 text-base font-semibold">
+              <Sparkles className="text-primary size-4" aria-hidden="true" />
+              {t.report.detailsText}
+            </Label>
+            <Button type="button" variant="outline" size="sm" onClick={onRewrite}>
+              <RefreshCw aria-hidden="true" />
+              {t.report.detailsRewrite}
+            </Button>
+          </div>
+          <Textarea
+            id={ids.text}
+            name="problem"
+            autoComplete="off"
+            value={paragraph.value}
+            maxLength={TEXT_MAX}
+            aria-describedby={ids.hint}
+            className="min-h-48 sm:text-base"
+            onChange={(event) => onParagraph(event.target.value)}
+          />
+          <p id={ids.hint} className="text-muted-foreground text-sm">
+            {t.report.detailsTextHint}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-1 flex-col gap-6">
-      <div className="flex flex-col gap-1.5">
-        <h1 className="font-heading text-3xl font-bold">{t.report.detailsTitle}</h1>
-        <p className="text-muted-foreground flex items-center gap-2 leading-relaxed">
-          <span
-            className="size-2.5 shrink-0 rounded-full"
-            style={{ backgroundColor: categoryColor[category] }}
-            aria-hidden="true"
-          />
-          {categoryLabel(category)}
-        </p>
-      </div>
+      {header(t.report.detailsTitle)}
 
       {options.length > 0 && (
         <fieldset className="flex flex-col gap-3">
@@ -310,58 +354,6 @@ export function DetailsStep({
           {hint}
         </p>
       </div>
-
-      {(writing || paragraph) && (
-        <section aria-labelledby={ids.text} data-problem-text className="flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-3">
-            <h2 id={ids.text} className="flex items-center gap-2 text-base font-semibold">
-              <Sparkles className="text-primary size-4" aria-hidden="true" />
-              {t.report.detailsText}
-            </h2>
-            {paragraph && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={writing}
-                onClick={onRewrite}
-              >
-                <RefreshCw aria-hidden="true" />
-                {t.report.detailsRewrite}
-              </Button>
-            )}
-          </div>
-          {writing ? (
-            <div
-              role="status"
-              className="border-border flex min-h-32 flex-col gap-3 rounded-xl border p-4"
-            >
-              <p className="text-primary flex items-center gap-2 text-sm font-medium">
-                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-                {t.report.detailsWriting}
-              </p>
-              <Skeleton className="h-4 w-11/12" />
-              <Skeleton className="h-4 w-full" />
-              <Skeleton className="h-4 w-2/3" />
-            </div>
-          ) : (
-            paragraph && (
-              <>
-                <Textarea
-                  name="problem"
-                  autoComplete="off"
-                  value={paragraph.value}
-                  maxLength={TEXT_MAX}
-                  aria-labelledby={ids.text}
-                  className="min-h-32 sm:text-base"
-                  onChange={(event) => onParagraph(event.target.value)}
-                />
-                <p className="text-muted-foreground text-sm">{t.report.detailsTextHint}</p>
-              </>
-            )
-          )}
-        </section>
-      )}
     </div>
   );
 }

@@ -13,25 +13,24 @@ import type { ReportPlace, ReportText } from "@/lib/report/draft";
 import type { PreparedPhoto } from "@/lib/report/photo";
 import { categoryColor, categoryLabel, type ReportCategory } from "@/lib/reports/categories";
 import { recipients } from "@/lib/reports/routing";
+import { cn } from "@/lib/utils";
 
-import { PhotoRow } from "./photo-row";
+import { PhotoView } from "./photo-view";
 import { PlaceLabel } from "./place-step";
 
 /** Cât de aproape arată harta locul ales: destul cât să se vadă strada și vecinii. */
 const PREVIEW_ZOOM = 16.5;
 
 /**
- * Verificarea, în două coloane pe ecran lat: în stânga harta și, sub ea, ce s-a
- * ales (categoria, adresa pinului, poza); în dreapta cui pleacă și textul
- * sesizării. Pe telefon, totul unul sub altul, în aceeași ordine.
+ * Verificarea. Pe ecran lat, două coloane: în stânga ce trimiți (harta și
+ * pozele una lângă alta, apoi categoria și locul, fiecare cu „Schimbă") și
+ * textul; în dreapta cui pleacă și datele tale. Pe telefon, unul sub altul.
  */
 export function ReviewStep({
   photos,
   context,
   place,
-  onAdd,
-  onRemove,
-  onContext,
+  onEditPhotos,
   onEditPlace,
   category,
   text,
@@ -42,97 +41,95 @@ export function ReviewStep({
   photos: PreparedPhoto[];
   context: PreparedPhoto | null;
   place: ReportPlace;
-  onAdd: (photo: PreparedPhoto) => void;
-  onRemove: (photo: PreparedPhoto) => void;
-  onContext: (photo: PreparedPhoto | null) => void;
+  /** Pozele și categoria se schimbă la pasul 1, unde se și aleg. */
+  onEditPhotos: () => void;
   onEditPlace: () => void;
   category: ReportCategory;
   /** `null` cât se scrie. */
   text: ReportText | null;
   onText: (value: string) => void;
   onRewrite: () => void;
-  /** Semnătura (numele și domiciliul), sub cui pleacă sesizarea. */
+  /** Numele și domiciliul, sub cui pleacă sesizarea. */
   signature: React.ReactNode;
 }) {
+  const shown = [
+    photos[0] && { photo: photos[0], label: t.report.reviewMainPhoto },
+    context && { photo: context, label: t.report.photosContextLabel },
+  ].filter(Boolean) as { photo: PreparedPhoto; label: string }[];
+
   return (
     <div className="flex flex-1 flex-col gap-6">
       <h1 className="font-heading text-3xl font-bold">{t.report.reviewTitle}</h1>
 
-      {/*
-        Pe calculator, două coloane: în stânga harta, ce s-a ales și textul; în
-        dreapta cui pleacă și semnătura, lângă butoanele de trimitere. Pe
-        telefon, unul sub altul, în aceeași ordine.
-      */}
-      <div className="grid items-start gap-6 lg:grid-cols-3">
-        <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
-          <div className="border-border relative h-48 overflow-hidden rounded-2xl border sm:h-60">
-            <BrasovMap
-              className="pointer-events-none absolute inset-0"
-              start={{ ...place.point, zoom: PREVIEW_ZOOM }}
-              still
-            />
-            <span className="pointer-events-none absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-full">
-              <MapPin
-                className="fill-primary text-background size-9 drop-shadow-md"
-                strokeWidth={1.5}
-                aria-hidden="true"
-              />
-            </span>
-          </div>
-
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="flex min-w-0 flex-col gap-6">
           <section
             aria-label={t.report.reviewSummary}
-            className="border-border bg-card flex min-w-0 flex-col gap-4 rounded-2xl border p-4 sm:p-5"
+            className="border-border bg-card overflow-hidden rounded-2xl border"
           >
-            <div className="flex items-start gap-3">
-              <span className="bg-primary/10 text-primary grid size-8 shrink-0 place-items-center rounded-full">
-                <MapPin className="size-4" aria-hidden="true" />
-              </span>
-              <div className="flex min-w-0 flex-1 flex-col gap-2 pt-1">
-                <PlaceLabel place={place} />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="self-start"
-                  onClick={onEditPlace}
-                >
-                  <Pencil aria-hidden="true" />
-                  {t.report.reviewChangePlace}
-                </Button>
+            <div
+              className={cn(
+                "grid h-40 gap-px sm:h-52",
+                shown.length > 1 ? "grid-cols-[2fr_1fr_1fr]" : "grid-cols-[3fr_2fr]",
+              )}
+            >
+              <div className="relative">
+                <BrasovMap
+                  className="pointer-events-none absolute inset-0"
+                  start={{ ...place.point, zoom: PREVIEW_ZOOM }}
+                  still
+                />
+                <span className="pointer-events-none absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-full">
+                  <MapPin
+                    className="fill-primary text-background size-9 drop-shadow-md"
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
+                </span>
               </div>
+              {shown.map(({ photo, label }) => (
+                <div key={photo.id} className="relative">
+                  <PhotoView src={photo.url} alt={label} className="rounded-none border-0" />
+                  <span className="bg-background/90 absolute bottom-2 left-2 rounded-full px-2.5 py-1 text-xs font-medium shadow-sm backdrop-blur">
+                    {label}
+                  </span>
+                </div>
+              ))}
             </div>
 
-            <p className="flex items-center gap-3 font-semibold">
-              <span
-                className="grid size-8 shrink-0 place-items-center rounded-full"
-                style={{ backgroundColor: `${categoryColor[category]}26` }}
+            <div className="divide-border flex flex-col divide-y px-4 sm:px-5">
+              <Row
+                icon={
+                  <span
+                    className="grid size-9 shrink-0 place-items-center rounded-xl"
+                    style={{ backgroundColor: `${categoryColor[category]}26` }}
+                  >
+                    <span
+                      className="size-3 rounded-full"
+                      style={{ backgroundColor: categoryColor[category] }}
+                    />
+                  </span>
+                }
+                label={t.report.reviewCategory}
+                action={t.report.reviewChange}
+                actionLabel={t.report.reviewChangePhotos}
+                onAction={onEditPhotos}
               >
-                <span
-                  className="size-3 rounded-full"
-                  style={{ backgroundColor: categoryColor[category] }}
-                />
-              </span>
-              {categoryLabel(category)}
-            </p>
-
-            <div className="border-border grid grid-cols-2 gap-4 border-t pt-4 sm:grid-cols-3">
-              <PhotoRow
-                stacked
-                photo={photos[0] ?? null}
-                title={t.report.reviewMainPhoto}
-                onAdd={onAdd}
-                onRemove={onRemove}
-              />
-              {context && (
-                <PhotoRow
-                  stacked
-                  photo={context}
-                  title={t.report.photosContextLabel}
-                  onAdd={onContext}
-                  onRemove={() => onContext(null)}
-                />
-              )}
+                <p className="font-semibold">{categoryLabel(category)}</p>
+              </Row>
+              <Row
+                icon={
+                  <span className="bg-primary/10 text-primary grid size-9 shrink-0 place-items-center rounded-xl">
+                    <MapPin className="size-4" aria-hidden="true" />
+                  </span>
+                }
+                label={t.report.reviewPlace}
+                action={t.report.reviewChange}
+                actionLabel={t.report.reviewChangePlace}
+                onAction={onEditPlace}
+              >
+                <PlaceLabel place={place} />
+              </Row>
             </div>
           </section>
 
@@ -144,6 +141,37 @@ export function ReviewStep({
           {signature}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Un rând din rezumat: semnul, ce s-a ales și butonul care duce înapoi la pasul lui. */
+function Row({
+  icon,
+  label,
+  action,
+  actionLabel,
+  onAction,
+  children,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  action: string;
+  actionLabel: string;
+  onAction: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-center gap-3 py-3.5">
+      {icon}
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="text-muted-foreground text-xs font-medium">{label}</span>
+        {children}
+      </div>
+      <Button type="button" variant="outline" size="sm" aria-label={actionLabel} onClick={onAction}>
+        <Pencil aria-hidden="true" />
+        {action}
+      </Button>
     </div>
   );
 }
@@ -162,7 +190,7 @@ function ReportTextField({
   const hint = useId();
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-muted-foreground text-sm font-medium" id={title}>
+      <h2 className="text-base font-semibold" id={title}>
         {t.report.reviewText}
       </h2>
       {text === null ? (

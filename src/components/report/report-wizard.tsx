@@ -108,6 +108,8 @@ export function ReportWizard() {
   const [writingProblem, setWritingProblem] = useState(false);
   // AI-ul n-a reușit: descrierea omului ține locul textului.
   const [aiFailed, setAiFailed] = useState(false);
+  // Omul s-a întors de la text la bife și descriere.
+  const [editDetails, setEditDetails] = useState(false);
   const [text, setText] = useState<ReportText | null>(null);
   const [sent, setSent] = useState<SentReport | null>(null);
   // Cum a ales omul să trimită; după un refresh, ecranul arată toate căile.
@@ -211,6 +213,13 @@ export function ReportWizard() {
   const paragraph =
     problemText && problemText.source === problemSource && !writingProblem ? problemText : null;
 
+  const detailsView = writingProblem ? "writing" : paragraph && !editDetails ? "text" : "form";
+
+  // Fiecare ecran al pasului 2 pornește de sus, ca pasul nou.
+  useEffect(() => {
+    scroller.current?.scrollTo({ top: 0 });
+  }, [detailsView]);
+
   const writeParagraph = () => {
     if (!details.category || !problemSource) return;
     const source = problemSource;
@@ -219,13 +228,7 @@ export function ReportWizard() {
     for (const check of details.checks) form.append("detail", check);
     form.append("description", details.description.trim());
     setWritingProblem(true);
-    // Textul apare sub descriere: pe telefon ar rămâne sub ecran, nevăzut.
-    requestAnimationFrame(() =>
-      document.querySelector("[data-problem-text]")?.scrollIntoView({
-        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-        block: "center",
-      }),
-    );
+    setEditDetails(false);
     void fetch("/api/sesizare/text", { method: "POST", body: form })
       .then((response) => (response.ok ? response.json() : null))
       .catch(() => null)
@@ -436,11 +439,11 @@ export function ReportWizard() {
         {step === "details" && details.category && (
           <>
             <DetailsStep
+              view={detailsView}
               details={{ ...details, category: details.category }}
               problem={tried ? problem : null}
               onChange={setDetails}
               paragraph={paragraph}
-              writing={writingProblem}
               aiFailed={aiFailed}
               onParagraph={(value) =>
                 problemSource && setProblemText({ value, source: problemSource })
@@ -452,7 +455,8 @@ export function ReportWizard() {
                 variant="outline"
                 size="xl"
                 className="text-sm"
-                onClick={() => setStep("photos")}
+                disabled={detailsView === "writing"}
+                onClick={() => (detailsView === "form" ? setStep("photos") : setEditDetails(true))}
               >
                 <ArrowLeft aria-hidden="true" />
                 {t.report.back}
@@ -460,8 +464,11 @@ export function ReportWizard() {
               <Button
                 size="xl"
                 className="flex-1 text-sm sm:flex-none"
-                disabled={writingProblem || (paragraph !== null && !paragraph.value.trim())}
+                disabled={
+                  detailsView === "writing" || (detailsView === "text" && !paragraph?.value.trim())
+                }
                 onClick={() => {
+                  if (detailsView === "text") return setStep("place");
                   if (problem !== null) {
                     setTried(true);
                     // Prima problemă primește focusul, după ce apare marcată.
@@ -469,7 +476,8 @@ export function ReportWizard() {
                       document.querySelector<HTMLElement>("[aria-invalid='true']")?.focus(),
                     );
                   }
-                  if (paragraph) return setStep("place");
+                  // Textul de dinainte e încă bun: îl arătăm din nou, fără să-l rescriem.
+                  if (paragraph) return setEditDetails(false);
                   if (aiFailed && problemSource) {
                     setProblemText({
                       value: plainProblem(details.checks, details.description),
@@ -480,15 +488,15 @@ export function ReportWizard() {
                   writeParagraph();
                 }}
               >
-                {paragraph || aiFailed ? (
-                  <>
-                    {t.report.next}
-                    <ArrowRight aria-hidden="true" />
-                  </>
-                ) : writingProblem ? (
+                {detailsView === "writing" ? (
                   <>
                     <Loader2 className="animate-spin" aria-hidden="true" />
                     {t.report.detailsWriting}
+                  </>
+                ) : detailsView === "text" || paragraph || aiFailed ? (
+                  <>
+                    {t.report.next}
+                    <ArrowRight aria-hidden="true" />
                   </>
                 ) : (
                   <>
@@ -519,9 +527,7 @@ export function ReportWizard() {
               photos={photos}
               context={context}
               place={place}
-              onAdd={addPhoto}
-              onRemove={removePhoto}
-              onContext={changeContext}
+              onEditPhotos={() => setStep("photos")}
               onEditPlace={() => setStep("place")}
               category={details.category}
               text={writing ? null : text}

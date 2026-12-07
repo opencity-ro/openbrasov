@@ -10,7 +10,6 @@ import {
   Landmark,
   Mail,
   Map as MapIcon,
-  PenLine,
   Plus,
   Send,
   X,
@@ -58,24 +57,20 @@ const SIGN_IN = `/autentificare?next=${encodeURIComponent("/sesizare/noua")}`;
 export type SendChoice = Exclude<MailApp, "app"> | "manual";
 const CHOICES = ["gmail", "outlook", "yahoo", "manual"] as const;
 
-/** Semnul fiecărei aplicații: litera ei, în culoarea ei, ca s-o recunoști dintr-o privire. */
-const APP_MARK: Partial<Record<SendChoice | MailApp, { letter: string; color: string }>> = {
-  gmail: { letter: "G", color: "#ea4335" },
-  outlook: { letter: "O", color: "#0078d4" },
-  yahoo: { letter: "Y", color: "#6001d2" },
-};
+/** Sigla originală a aplicației (fișierele din `public/brands`), ca s-o recunoști dintr-o privire. */
+const BRANDS = new Set<string>(["gmail", "outlook", "yahoo"]);
 
 function AppMark({ app }: { app: SendChoice | MailApp }) {
-  const mark = APP_MARK[app];
-  if (!mark) return <Mail aria-hidden="true" />;
+  if (!BRANDS.has(app)) return <Mail aria-hidden="true" />;
   return (
-    <span
-      aria-hidden="true"
-      className="grid size-5 shrink-0 place-items-center rounded-md text-xs font-bold text-white"
-      style={{ backgroundColor: mark.color }}
-    >
-      {mark.letter}
-    </span>
+    // eslint-disable-next-line @next/next/no-img-element -- SVG mic, static: nu are ce optimiza
+    <img
+      src={`/brands/${app}.svg`}
+      alt=""
+      width={20}
+      height={20}
+      className="size-5 shrink-0 object-contain"
+    />
   );
 }
 
@@ -96,7 +91,7 @@ export function emailFor(
 }
 
 /**
- * Numele și domiciliul pentru semnătură, cu greșelile sub câmp după prima
+ * Datele tale: numele și domiciliul care semnează emailul, cu greșelile sub câmp după prima
  * încercare. Cu cont, numele vine din profil dacă rubrica e goală.
  */
 export function Signature({
@@ -137,18 +132,13 @@ export function Signature({
       aria-describedby={`${id}-why`}
       className="border-border bg-card flex flex-col gap-5 rounded-2xl border p-4 sm:p-5"
     >
-      <div className="flex items-start gap-3">
-        <span className="bg-primary/10 text-primary grid size-10 shrink-0 place-items-center rounded-xl">
-          <PenLine className="size-5" aria-hidden="true" />
-        </span>
-        <div className="flex flex-col gap-1">
-          <h2 id={`${id}-title`} className="leading-tight font-semibold">
-            {t.report.send.signatureTitle}
-          </h2>
-          <p id={`${id}-why`} className="text-muted-foreground text-sm leading-relaxed">
-            {t.report.send.signatureWhy}
-          </p>
-        </div>
+      <div className="flex flex-col gap-1">
+        <h2 id={`${id}-title`} className="font-semibold">
+          {t.report.send.signatureTitle}
+        </h2>
+        <p id={`${id}-why`} className="text-muted-foreground text-sm leading-relaxed">
+          {t.report.send.signatureWhy}
+        </p>
       </div>
 
       <div className="flex flex-col gap-4">
