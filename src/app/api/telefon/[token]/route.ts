@@ -7,6 +7,7 @@ import { fingerprint } from "@/lib/auth/login-code";
 import { PHONE_PHOTO_EVENT, phoneChannel, type PhonePhotoMessage } from "@/lib/report/phone";
 import { phoneLinkKey, readPhoneLink } from "@/lib/report/phone-link";
 import { MAX_PHOTOS } from "@/lib/report/photo";
+import { PHOTO_TYPES, readPhoto } from "@/lib/server/photo-upload";
 import { requestIp } from "@/lib/server/request-ip";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -18,8 +19,6 @@ import { createAdminClient } from "@/lib/supabase/admin";
  */
 
 const BUCKET = "poze-telefon";
-/** O poză pregătită are câteva sute de KB; limita lasă loc și pentru JPEG. */
-const MAX_BYTES = 3 * 1024 * 1024;
 const MAX_SIDE = 4096;
 const PER_IP_PER_HOUR = 20;
 /** Cât stă o poză pe care calculatorul n-a luat-o. */
@@ -27,20 +26,10 @@ const KEEP_MINUTES = 15;
 /** Cât mai poate lua calculatorul o poză după ce linkul a expirat. */
 const TAKE_GRACE_MS = 5 * 60_000;
 
-const TYPES = { "image/webp": "webp", "image/jpeg": "jpg" } as const;
-type PhotoType = keyof typeof TYPES;
-
 const NO_STORE = { "Cache-Control": "private, no-store" };
 const fail = (status: number) => NextResponse.json({ ok: false }, { status, headers: NO_STORE });
 
 type Params = { params: Promise<{ token: string }> };
-
-/** Primii octeți ai fișierului spun ce e, oricum s-ar numi și orice tip ar declara. */
-function isReally(type: PhotoType, bytes: Uint8Array): boolean {
-  if (type === "image/jpeg") return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
-  const text = (from: number, to: number) => String.fromCharCode(...bytes.subarray(from, to));
-  return text(0, 4) === "RIFF" && text(8, 12) === "WEBP";
-}
 
 function side(value: FormDataEntryValue | null): number | null {
   const number = Number(value);
@@ -76,16 +65,11 @@ export async function POST(request: NextRequest, { params }: Params) {
   if (!link) return fail(410);
 
   const form = await request.formData().catch(() => null);
-  const photo = form?.get("photo");
-  if (!form || !(photo instanceof File) || photo.size === 0 || photo.size > MAX_BYTES) {
-    return fail(400);
-  }
-  const type = photo.type as PhotoType;
-  const width = side(form.get("width"));
-  const height = side(form.get("height"));
-  if (!(type in TYPES) || !width || !height) return fail(400);
-  const bytes = new Uint8Array(await photo.arrayBuffer());
-  if (!isReally(type, bytes)) return fail(400);
+  const photo = await readPhoto(form?.get("photo"));
+  const width = side(form?.get("width") ?? null);
+  const height = side(form?.get("height") ?? null);
+  if (!form || !photo || !width || !height) return fail(400);
+  const { type, bytes } = photo;
 
   const admin = createAdminClient();
   const ipHash = fingerprint("ip", (await requestIp()) ?? "necunoscut");
@@ -119,7 +103,7 @@ export async function POST(request: NextRequest, { params }: Params) {
   }
   await sweep(admin).catch(() => {});
 
-  const name = `${link.id}-${randomUUID()}.${TYPES[type]}`;
+  const name = `${link.id}-${randomUUID()}.${PHOTO_TYPES[type]}`;
   const { error } = await admin.storage.from(BUCKET).upload(name, bytes, { contentType: type });
   if (error) {
     console.error("Poza de pe telefon nu a putut fi salvată:", error.message);
