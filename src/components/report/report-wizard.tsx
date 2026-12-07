@@ -21,6 +21,8 @@ import {
   type ReportText,
   type SentReport,
 } from "@/lib/report/draft";
+import type { Petitioner } from "@/lib/report/email";
+import { forgetPetitionerInTab, loadPetitioner, savePetitioner } from "@/lib/report/petitioner";
 import { MAX_PHOTOS, type PreparedPhoto } from "@/lib/report/photo";
 import { REPORT_CATEGORIES } from "@/lib/reports/categories";
 
@@ -30,17 +32,20 @@ import { DetailsStep, guessIsSure } from "./details-step";
 import { PhotosStep } from "./photos-step";
 import { PlaceStep } from "./place-step";
 import { ReviewStep } from "./review-step";
-import { SendStep } from "./send-step";
+import { emailFor, SendBar, SendScreen, SentDone, Signature, type SendChoice } from "./send-step";
+
+/** Omul vede 4 pași: trimiterea e ultima parte a pasului 4, nu un pas nou. */
+const SHOWN_STEPS = 4;
 
 /**
  * Unde ești în sesizare: pasul și cât e gata. Fiecare pas are un sfert din bară,
  * plin abia când pasul chiar e gata (poza pusă, detaliile complete, locul ales,
- * textul scris), deci bara nu sare niciodată înaintea omului. Culoarea trece
+ * emailul deschis), deci bara nu sare niciodată înaintea omului. Culoarea trece
  * din portocaliu (gol) în verde (totul gata). Stă lipită sus cât derulezi.
  */
 function Progress({ step, done }: { step: Step; done: number }) {
-  const index = STEPS.indexOf(step);
-  const percent = Math.round(((index + Math.min(1, Math.max(0, done))) / STEPS.length) * 100);
+  const index = Math.min(STEPS.indexOf(step), SHOWN_STEPS - 1);
+  const percent = Math.round(((index + Math.min(1, Math.max(0, done))) / SHOWN_STEPS) * 100);
   const color = `color-mix(in oklab, var(--primary) ${percent}%, var(--brand-orange))`;
   return (
     // Pe telefon se derulează pagina, deci bara stă lipită sub antet; pe ecran lat
@@ -50,7 +55,7 @@ function Progress({ step, done }: { step: Step; done: number }) {
         <p className="text-muted-foreground">
           {t.report.stepOf
             .replace("{n}", String(index + 1))
-            .replace("{total}", String(STEPS.length))}
+            .replace("{total}", String(SHOWN_STEPS))}
           {" · "}
           <span className="text-foreground">{t.report.steps[step]}</span>
         </p>
@@ -78,9 +83,9 @@ function Progress({ step, done }: { step: Step; done: number }) {
 
 /**
  * Sesizarea nouă, pas cu pas: acordul (o singură dată), pozele, detaliile,
- * locul, verificarea și trimiterea. La noi ajunge abia la „Pregătește emailul”;
- * emailul pleacă din contul omului. Sesizarea în lucru se ține minte în filă,
- * deci un refresh te lasă pe același pas.
+ * locul, apoi verificarea cu semnătura și aplicațiile de mail. La noi ajunge
+ * abia când omul alege aplicația; emailul pleacă din contul lui. Sesizarea în
+ * lucru se ține minte în filă, deci un refresh te lasă pe același pas.
  */
 export function ReportWizard() {
   const consent = useConsent();
@@ -91,6 +96,12 @@ export function ReportWizard() {
   const [details, setDetails] = useState<ReportDetails>(EMPTY_DETAILS);
   const [text, setText] = useState<ReportText | null>(null);
   const [sent, setSent] = useState<SentReport | null>(null);
+  // Cum a ales omul să trimită; după un refresh, ecranul arată toate căile.
+  const [via, setVia] = useState<SendChoice | null>(null);
+  // Semnătura stă doar în browser (petitioner.ts).
+  const [petitioner, setPetitioner] = useState<Petitioner>({ name: "", home: "" });
+  const [remember, setRemember] = useState(false);
+  const [signTried, setSignTried] = useState(false);
   const [restored, setRestored] = useState(false);
   // La fiecare pas nou, derularea din card pornește de sus.
   const scroller = useRef<HTMLDivElement>(null);
@@ -105,6 +116,9 @@ export function ReportWizard() {
     let current = true;
     void loadDraft().then((draft) => {
       if (!current) return;
+      const saved = loadPetitioner();
+      if (saved.petitioner) setPetitioner(saved.petitioner);
+      setRemember(saved.remembered);
       if (draft) {
         setStep(draft.step);
         setPhotos(draft.photos);
@@ -247,6 +261,21 @@ export function ReportWizard() {
       .map((photo) => photo?.location)
       .find((point) => point && inServiceArea(point)) ?? null;
 
+  // Sesizare nouă, de la zero: ciorna și pozele de acum se aruncă.
+  const restart = () => {
+    clearDraft();
+    [...photos, context].forEach((photo) => photo && URL.revokeObjectURL(photo.url));
+    setPhotos([]);
+    setContext(null);
+    setPlace(null);
+    setDetails(EMPTY_DETAILS);
+    setText(null);
+    setSent(null);
+    setVia(null);
+    setSignTried(false);
+    setStep("photos");
+  };
+
   if (consent === null || !restored) {
     return (
       <div className="flex flex-col gap-4" aria-hidden="true">
@@ -269,8 +298,9 @@ export function ReportWizard() {
             // Jumătate pentru categorie, restul când detaliile sunt complete.
             details: (details.category ? 0.5 : 0) + (problem === null ? 0.5 : 0),
             place: place ? 1 : 0,
-            review: text && !writing && !text.failed ? 1 : 0.5,
-            send: sent?.confirmed ? 1 : sent ? 0.5 : 0,
+            // Restul pasului 4 se umple când emailul e deschis.
+            review: textReady ? 0.5 : 0.25,
+            send: 1,
           }[step]
         }
       />
@@ -377,54 +407,61 @@ export function ReportWizard() {
               text={writing ? null : text}
               onText={(value) => source && setText({ value, source })}
               onRewrite={() => setText(null)}
+              signature={
+                <Signature
+                  petitioner={petitioner}
+                  onChange={setPetitioner}
+                  remember={remember}
+                  onRemember={setRemember}
+                  tried={signTried}
+                />
+              }
             />
-            <Actions>
-              <Button
-                variant="outline"
-                size="xl"
-                className="text-sm"
-                onClick={() => setStep("place")}
-              >
-                <ArrowLeft aria-hidden="true" />
-                {t.report.back}
-              </Button>
-              <Button
-                size="xl"
-                className="flex-1 text-sm sm:flex-none"
-                disabled={!textReady}
-                onClick={() => setStep("send")}
-              >
-                {t.report.next}
-                <ArrowRight aria-hidden="true" />
-              </Button>
-            </Actions>
+            {photos[0] && (
+              <SendBar
+                category={details.category}
+                place={place}
+                photo={photos[0]}
+                context={context}
+                text={textReady && text ? text.value.trim() : null}
+                petitioner={petitioner}
+                onInvalid={() => setSignTried(true)}
+                onSent={(created, choice) => {
+                  savePetitioner(petitioner, remember);
+                  setSent(created);
+                  setVia(choice);
+                  setStep("send");
+                }}
+                onBack={() => setStep("place")}
+              />
+            )}
           </>
         )}
 
-        {step === "send" && place && details.category && photos[0] && text && (
-          <SendStep
-            category={details.category}
-            place={place}
-            photo={photos[0]}
-            context={context}
-            text={text.value.trim()}
-            sent={sent}
-            onSent={setSent}
-            onConfirmed={() => setSent((current) => current && { ...current, confirmed: true })}
-            onBack={() => setStep("review")}
-            onRestart={() => {
-              // Sesizare nouă, de la zero: ciorna și pozele de acum se aruncă.
-              clearDraft();
-              [...photos, context].forEach((photo) => photo && URL.revokeObjectURL(photo.url));
-              setPhotos([]);
-              setContext(null);
-              setPlace(null);
-              setDetails(EMPTY_DETAILS);
-              setText(null);
-              setSent(null);
-              setStep("photos");
-            }}
-          />
+        {step === "send" && sent && details.category && text && (
+          <>
+            {sent.confirmed ? (
+              <SentDone reference={sent.reference} onRestart={restart} />
+            ) : (
+              <SendScreen
+                category={details.category}
+                email={emailFor(details.category, text.value.trim(), sent, petitioner)}
+                sent={sent}
+                via={via}
+                onConfirmed={() => {
+                  forgetPetitionerInTab();
+                  setSent({ ...sent, confirmed: true });
+                }}
+                onBack={() => {
+                  // Sesizarea s-a șters la noi; textul și semnătura rămân de corectat.
+                  setSent(null);
+                  setVia(null);
+                  setStep("review");
+                }}
+                onCancel={restart}
+              />
+            )}
+          </>
         )}
       </div>
     </div>

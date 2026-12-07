@@ -13,9 +13,10 @@ import {
   Map as MapIcon,
   Plus,
   Send,
+  X,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -25,113 +26,118 @@ import { Label } from "@/components/ui/label";
 import { TURNSTILE_FIELD } from "@/lib/auth/turnstile-field";
 import { t } from "@/lib/messages";
 import type { ReportPlace, SentReport } from "@/lib/report/draft";
-import { composeEmail, MAIL_APPS, mailLink, type Petitioner } from "@/lib/report/email";
 import {
-  forgetPetitionerInTab,
-  HOME_MAX,
-  loadPetitioner,
-  NAME_MAX,
-  petitionerProblem,
-  savePetitioner,
-} from "@/lib/report/petitioner";
+  composeEmail,
+  MAIL_APPS,
+  mailLink,
+  type MailApp,
+  type Petitioner,
+  type ReportEmail,
+} from "@/lib/report/email";
+import { HOME_MAX, NAME_MAX, petitionerProblem } from "@/lib/report/petitioner";
 import type { PreparedPhoto } from "@/lib/report/photo";
 import { photosPath } from "@/lib/report/reference";
 import type { ReportCategory } from "@/lib/reports/categories";
 import { CATEGORY_ROUTES, INSTITUTIONS } from "@/lib/reports/routing";
 import { createClient } from "@/lib/supabase/client";
-import { cn } from "@/lib/utils";
 
 import { Actions } from "./actions";
 
+/**
+ * Trimiterea. Pe pasul 4, sub verificare: semnătura (numele și domiciliul, care
+ * rămân în browser) și butoanele care deschid emailul gata scris. Primul click
+ * salvează sesizarea la noi, ascunsă; urmează ecranul de trimitere, cu „Ai
+ * trimis?”, de unde omul poate și să se întoarcă sau să anuleze.
+ */
+
 const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 const SIGN_IN = `/autentificare?next=${encodeURIComponent("/sesizare/noua")}`;
-const EMPTY: Petitioner = { name: "", home: "" };
 
-/**
- * Trimiterea: întâi semnătura (numele și domiciliul, care rămân în browser),
- * apoi emailul gata scris, deschis în aplicația de mail a omului, apoi
- * confirmarea că a plecat, după care sesizarea apare pe hartă.
- */
-export function SendStep({
-  category,
-  place,
-  photo,
-  context,
-  text,
-  sent,
-  onSent,
-  onConfirmed,
-  onBack,
-  onRestart,
-}: {
-  category: ReportCategory;
-  place: ReportPlace;
-  photo: PreparedPhoto;
-  context: PreparedPhoto | null;
-  text: string;
-  sent: SentReport | null;
-  onSent: (sent: SentReport) => void;
-  onConfirmed: () => void;
-  onBack: () => void;
-  onRestart: () => void;
-}) {
-  const [petitioner, setPetitioner] = useState<Petitioner>(EMPTY);
-  const [remember, setRemember] = useState(false);
-  useEffect(() => {
-    void Promise.resolve().then(() => {
-      const stored = loadPetitioner();
-      if (stored.petitioner) setPetitioner(stored.petitioner);
-      setRemember(stored.remembered);
-    });
-  }, []);
+/** Cum a ales omul să trimită: o aplicație web de mail sau „Altă aplicație” (copiat de mână). */
+export type SendChoice = Exclude<MailApp, "app"> | "manual";
+const CHOICES = ["gmail", "outlook", "yahoo", "manual"] as const;
 
-  if (sent?.confirmed) return <Done reference={sent.reference} onRestart={onRestart} />;
-  if (sent) {
-    return (
-      <Ready
-        category={category}
-        text={text}
-        sent={sent}
-        petitioner={petitioner}
-        onPetitioner={setPetitioner}
-        onConfirmed={() => {
-          forgetPetitionerInTab();
-          onConfirmed();
-        }}
-      />
-    );
-  }
+/** Semnul fiecărei aplicații: litera ei, în culoarea ei, ca s-o recunoști dintr-o privire. */
+const APP_MARK: Partial<Record<SendChoice | MailApp, { letter: string; color: string }>> = {
+  gmail: { letter: "G", color: "#ea4335" },
+  outlook: { letter: "O", color: "#0078d4" },
+  yahoo: { letter: "Y", color: "#6001d2" },
+};
+
+function AppMark({ app }: { app: SendChoice | MailApp }) {
+  const mark = APP_MARK[app];
+  if (!mark) return <Mail aria-hidden="true" />;
   return (
-    <Prepare
-      category={category}
-      place={place}
-      photo={photo}
-      context={context}
-      text={text}
-      petitioner={petitioner}
-      onPetitioner={setPetitioner}
-      remember={remember}
-      onRemember={setRemember}
-      onSent={onSent}
-      onBack={onBack}
-    />
+    <span
+      aria-hidden="true"
+      className="grid size-5 shrink-0 place-items-center rounded-md text-xs font-bold text-white"
+      style={{ backgroundColor: mark.color }}
+    >
+      {mark.letter}
+    </span>
   );
 }
 
-/** Numele și domiciliul, cu greșelile sub câmp după prima încercare. */
-function Signature({
+export function emailFor(
+  category: ReportCategory,
+  text: string,
+  sent: SentReport,
+  petitioner: Petitioner,
+): ReportEmail {
+  return composeEmail({
+    category,
+    text,
+    address: sent.address,
+    reference: sent.reference,
+    photosUrl: `${window.location.origin}${photosPath(sent.reference, sent.code)}`,
+    petitioner,
+  });
+}
+
+/** Numele și domiciliul pentru semnătură, cu greșelile sub câmp după prima încercare. */
+export function Signature({
   petitioner,
   onChange,
+  remember,
+  onRemember,
   tried,
 }: {
   petitioner: Petitioner;
   onChange: (petitioner: Petitioner) => void;
+  remember: boolean;
+  onRemember: (remember: boolean) => void;
   tried: boolean;
 }) {
   const id = useId();
   const problem = tried ? petitionerProblem(petitioner) : { name: null, home: null };
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  useEffect(() => {
+    void createClient()
+      .auth.getSession()
+      .then(({ data }) => setSignedIn(Boolean(data.session)));
+  }, []);
+
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <section
+      aria-labelledby={`${id}-title`}
+      className="border-border bg-card flex flex-col gap-4 rounded-2xl border p-4 sm:p-5"
+    >
+      <h2 id={`${id}-title`} className="font-semibold">
+        {t.report.send.signatureTitle}
+      </h2>
+
+      {signedIn === false && (
+        <div className="bg-muted/60 flex flex-col gap-3 rounded-xl p-3">
+          <p className="text-sm leading-relaxed">{t.report.send.guestBody}</p>
+          <Button asChild variant="outline" size="sm" className="self-start">
+            <Link href={SIGN_IN}>
+              <LogIn aria-hidden="true" />
+              {t.report.send.guestButton}
+            </Link>
+          </Button>
+        </div>
+      )}
+
       <div className="flex flex-col gap-2">
         <Label htmlFor={`${id}-name`}>{t.report.send.nameLabel}</Label>
         <Input
@@ -159,7 +165,7 @@ function Signature({
           maxLength={HOME_MAX}
           value={petitioner.home}
           aria-invalid={problem.home ? true : undefined}
-          aria-describedby={`${id}-home-hint${problem.home ? ` ${id}-home-error` : ""}`}
+          aria-describedby={`${id}-hint${problem.home ? ` ${id}-home-error` : ""}`}
           onChange={(event) => onChange({ ...petitioner, home: event.target.value })}
         />
         {problem.home && (
@@ -168,23 +174,39 @@ function Signature({
           </p>
         )}
       </div>
-      <p id={`${id}-home-hint`} className="text-muted-foreground text-sm sm:col-span-2">
+      <p id={`${id}-hint`} className="text-muted-foreground text-sm leading-relaxed">
         {t.report.send.homeHint}
       </p>
-    </div>
+
+      <label className="flex items-start gap-3 text-sm leading-snug">
+        <Checkbox
+          checked={remember}
+          onCheckedChange={(value) => onRemember(value === true)}
+          className="mt-0.5"
+        />
+        {t.report.send.remember}
+      </label>
+
+      <p className="border-border text-muted-foreground border-t pt-4 text-sm leading-relaxed">
+        {t.report.send.fromYou}
+      </p>
+    </section>
   );
 }
 
-function Prepare({
+/**
+ * Bara de jos a pasului 4: înapoi și aplicațiile de mail. Fila aplicației se
+ * deschide chiar în click (altfel browserul o blochează), iar adresa ei vine
+ * după ce sesizarea e salvată la noi.
+ */
+export function SendBar({
   category,
   place,
   photo,
   context,
   text,
   petitioner,
-  onPetitioner,
-  remember,
-  onRemember,
+  onInvalid,
   onSent,
   onBack,
 }: {
@@ -192,42 +214,34 @@ function Prepare({
   place: ReportPlace;
   photo: PreparedPhoto;
   context: PreparedPhoto | null;
-  text: string;
+  /** `null` cât textul nu e gata de trimis. */
+  text: string | null;
   petitioner: Petitioner;
-  onPetitioner: (petitioner: Petitioner) => void;
-  remember: boolean;
-  onRemember: (remember: boolean) => void;
-  onSent: (sent: SentReport) => void;
+  /** Semnătura lipsește: câmpurile își arată greșelile. */
+  onInvalid: () => void;
+  onSent: (sent: SentReport, via: SendChoice) => void;
   onBack: () => void;
 }) {
-  const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [signedIn, setSignedIn] = useState<boolean | null>(null);
-  useEffect(() => {
-    void createClient()
-      .auth.getSession()
-      .then(({ data }) => setSignedIn(Boolean(data.session)));
-  }, []);
-
-  // Dovada Turnstile e de unică folosință: după fiecare încercare se cere alta.
   const turnstile = useRef<TurnstileInstance>(null);
   const [proof, setProof] = useState<string | null>(null);
   const [needsClick, setNeedsClick] = useState(false);
   const waitingForProof = Boolean(TURNSTILE_SITE_KEY) && !proof;
 
-  const submit = async () => {
-    setTried(true);
+  const send = async (choice: SendChoice) => {
     const problem = petitionerProblem(petitioner);
-    if (problem.name || problem.home) {
+    if (problem.name || problem.home || text === null) {
+      onInvalid();
       requestAnimationFrame(() =>
         document.querySelector<HTMLElement>("[aria-invalid='true']")?.focus(),
       );
       return;
     }
-    savePetitioner(petitioner, remember);
-    setBusy(true);
     setError(null);
+    const web = choice === "gmail" || choice === "outlook" || choice === "yahoo";
+    const tab = web ? window.open("about:blank", "_blank") : null;
+    if (tab) tab.opener = null;
 
     const form = new FormData();
     form.append("category", category);
@@ -239,83 +253,251 @@ function Prepare({
     if (context) form.append("context", context.blob);
     if (proof) form.append(TURNSTILE_FIELD, proof);
 
-    const answer = await fetch("/api/sesizare", { method: "POST", body: form })
-      .then(async (response) => ({ status: response.status, body: await response.json() }))
-      .catch(() => null);
+    setBusy(true);
+    const body = (await fetch("/api/sesizare", { method: "POST", body: form })
+      .then((response) => response.json())
+      .catch(() => null)) as (Partial<SentReport> & { ok?: boolean; reason?: string }) | null;
     setBusy(false);
     setProof(null);
     turnstile.current?.reset();
 
-    const body = answer?.body as Partial<SentReport> & { ok?: boolean; reason?: string };
-    if (body?.ok && body.reference && body.code && body.token && body.address) {
-      onSent({
-        reference: body.reference,
-        code: body.code,
-        token: body.token,
-        address: body.address,
-        confirmed: false,
-      });
+    if (!body?.ok || !body.reference || !body.code || !body.token || !body.address) {
+      tab?.close();
+      setError(
+        body?.reason === "limit"
+          ? t.report.send.limit
+          : body?.reason === "bot"
+            ? t.report.send.bot
+            : t.report.send.failed,
+      );
       return;
     }
-    setError(
-      body?.reason === "limit"
-        ? t.report.send.limit
-        : body?.reason === "bot"
-          ? t.report.send.bot
-          : t.report.send.failed,
-    );
+    const sent: SentReport = {
+      reference: body.reference,
+      code: body.code,
+      token: body.token,
+      address: body.address,
+      confirmed: false,
+    };
+    const email = emailFor(category, text, sent, petitioner);
+    if (web && tab) tab.location.href = mailLink(choice, email);
+    // Fila blocată: ecranul de trimitere arată toate căile, cu copiere.
+    onSent(sent, web && !tab ? "manual" : choice);
+  };
+
+  return (
+    <>
+      {TURNSTILE_SITE_KEY && (
+        <div className={needsClick ? "flex flex-col gap-2" : "absolute"}>
+          <Turnstile
+            ref={turnstile}
+            siteKey={TURNSTILE_SITE_KEY}
+            options={{
+              action: "report",
+              appearance: "interaction-only",
+              size: "flexible",
+              theme: "auto",
+              language: "ro",
+              responseField: false,
+            }}
+            onSuccess={setProof}
+            onBeforeInteractive={() => setNeedsClick(true)}
+            onExpire={() => turnstile.current?.reset()}
+            onError={() => setError(t.report.send.bot)}
+          />
+        </div>
+      )}
+      <Actions>
+        <div className="flex w-full flex-col gap-3 lg:flex-row lg:items-center">
+          <div className="flex items-center gap-3 lg:flex-1">
+            <Button
+              variant="outline"
+              size="xl"
+              className="text-sm"
+              onClick={onBack}
+              disabled={busy}
+            >
+              <ArrowLeft aria-hidden="true" />
+              {t.report.back}
+            </Button>
+            <p
+              role={error ? "alert" : undefined}
+              className={
+                error
+                  ? "text-destructive text-sm leading-snug font-medium"
+                  : "text-muted-foreground hidden text-sm leading-snug lg:block"
+              }
+            >
+              {error ?? (busy ? t.report.send.preparing : t.report.send.barHint)}
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+            {CHOICES.map((choice) => (
+              <Button
+                key={choice}
+                variant="outline"
+                size="xl"
+                className="text-sm"
+                disabled={busy || waitingForProof}
+                onClick={() => void send(choice)}
+              >
+                <AppMark app={choice} />
+                {t.report.send.apps[choice]}
+              </Button>
+            ))}
+          </div>
+        </div>
+      </Actions>
+    </>
+  );
+}
+
+/**
+ * Ecranul de trimitere: emailul e deja deschis în aplicația aleasă. Aici îl
+ * poți redeschide în alta, copia de mână, confirma că a plecat, te poți
+ * întoarce la verificare sau poți renunța de tot.
+ */
+export function SendScreen({
+  category,
+  email,
+  sent,
+  via,
+  onConfirmed,
+  onBack,
+  onCancel,
+}: {
+  category: ReportCategory;
+  email: ReportEmail;
+  sent: SentReport;
+  via: SendChoice | null;
+  onConfirmed: () => void;
+  onBack: () => void;
+  onCancel: () => void;
+}) {
+  const [busy, setBusy] = useState<"confirm" | "back" | "cancel" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
+  const manual = via === "manual";
+  const toPrimaria = CATEGORY_ROUTES[category].to.includes("primaria");
+
+  const call = (path: string) =>
+    fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reference: sent.reference, token: sent.token }),
+    })
+      .then((response) => response.ok)
+      .catch(() => false);
+
+  const act = async (kind: "confirm" | "back" | "cancel") => {
+    setBusy(kind);
+    setError(null);
+    const ok = await call(kind === "confirm" ? "/api/sesizare/trimis" : "/api/sesizare/anulare");
+    setBusy(null);
+    if (!ok) {
+      setError(kind === "confirm" ? t.report.send.confirmFailed : t.report.send.undoFailed);
+      return;
+    }
+    ({ confirm: onConfirmed, back: onBack, cancel: onCancel })[kind]();
   };
 
   return (
     <>
       <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
-          <h1 className="font-heading text-3xl font-bold">{t.report.send.title}</h1>
-          <p className="text-muted-foreground leading-relaxed">{t.report.send.intro}</p>
+          <h1 className="font-heading text-3xl font-bold">
+            {manual ? t.report.send.manualTitle : t.report.send.sentTitle}
+          </h1>
+          <p className="text-muted-foreground max-w-prose leading-relaxed">
+            {manual ? t.report.send.manualBody : t.report.send.sentBody}
+          </p>
         </div>
 
-        {signedIn === false && (
-          <section className="border-primary/20 bg-primary/5 flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-            <div className="flex flex-col gap-1">
-              <h2 className="font-semibold">{t.report.send.guestTitle}</h2>
-              <p className="text-muted-foreground text-sm leading-relaxed">
-                {t.report.send.guestBody}
-              </p>
-            </div>
-            <Button asChild variant="outline" className="self-start sm:self-center">
-              <Link href={SIGN_IN}>
-                <LogIn aria-hidden="true" />
-                {t.report.send.guestButton}
-              </Link>
-            </Button>
-          </section>
+        <p className="flex flex-col gap-0.5">
+          <span className="text-muted-foreground text-sm">{t.report.send.referenceLabel}</span>
+          <span className="font-heading text-2xl font-bold tabular-nums">{sent.reference}</span>
+        </p>
+
+        {manual && (
+          <div className="flex flex-wrap gap-2">
+            <CopyButton label={t.report.send.copyTo} value={email.to.join(", ")} />
+            <CopyButton label={t.report.send.copySubject} value={email.subject} />
+            <CopyButton label={t.report.send.copyBody} value={email.body} />
+          </div>
         )}
 
-        <Signature petitioner={petitioner} onChange={onPetitioner} tried={tried} />
+        <div className="flex flex-col gap-2">
+          <p className="text-muted-foreground text-sm">{t.report.send.openAgain}</p>
+          <div className="flex flex-wrap gap-2">
+            {MAIL_APPS.map((app) => (
+              <Button key={app} asChild variant="outline">
+                <a
+                  href={mailLink(app, email)}
+                  target={app === "app" ? undefined : "_blank"}
+                  rel="noopener noreferrer"
+                >
+                  <AppMark app={app} />
+                  {t.report.send.apps[app]}
+                </a>
+              </Button>
+            ))}
+          </div>
+          {!manual && (
+            <div className="flex flex-wrap gap-2">
+              <CopyButton label={t.report.send.copyTo} value={email.to.join(", ")} />
+              <CopyButton label={t.report.send.copySubject} value={email.subject} />
+              <CopyButton label={t.report.send.copyBody} value={email.body} />
+            </div>
+          )}
+        </div>
 
-        <label className="flex items-center gap-3 text-sm">
-          <Checkbox checked={remember} onCheckedChange={(value) => onRemember(value === true)} />
-          {t.report.send.remember}
-        </label>
+        {toPrimaria && (
+          <div className="text-muted-foreground flex flex-col gap-2 text-sm sm:flex-row sm:items-center sm:gap-3">
+            <p className="flex items-start gap-2">
+              <Landmark className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              {t.report.send.platform}
+            </p>
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="shrink-0 self-start sm:self-center"
+            >
+              <a href={INSTITUTIONS.primaria.platform} target="_blank" rel="noopener noreferrer">
+                {t.report.send.platformButton}
+                <ExternalLink aria-hidden="true" />
+              </a>
+            </Button>
+          </div>
+        )}
 
-        {TURNSTILE_SITE_KEY && (
-          <div className={needsClick ? "flex flex-col gap-2" : "absolute"}>
-            <Turnstile
-              ref={turnstile}
-              siteKey={TURNSTILE_SITE_KEY}
-              options={{
-                action: "report",
-                appearance: "interaction-only",
-                size: "flexible",
-                theme: "auto",
-                language: "ro",
-                responseField: false,
-              }}
-              onSuccess={setProof}
-              onBeforeInteractive={() => setNeedsClick(true)}
-              onExpire={() => turnstile.current?.reset()}
-              onError={() => setError(t.report.send.bot)}
-            />
+        <div className="flex flex-col gap-1 text-sm">
+          <p className="text-muted-foreground">{t.report.send.expireNote}</p>
+          <p className="text-muted-foreground">{t.report.send.backHint}</p>
+        </div>
+
+        {asking && (
+          <div
+            role="alertdialog"
+            aria-labelledby="cancel-ask"
+            className="border-destructive/25 bg-destructive/5 flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <p id="cancel-ask" className="text-sm font-medium">
+              {t.report.send.cancelAsk}
+            </p>
+            <div className="flex shrink-0 gap-2">
+              <Button variant="outline" size="sm" onClick={() => setAsking(false)}>
+                {t.report.send.cancelNo}
+              </Button>
+              <Button
+                variant="destructive"
+                size="sm"
+                disabled={busy !== null}
+                onClick={() => void act("cancel")}
+              >
+                {t.report.send.cancelYes}
+              </Button>
+            </div>
           </div>
         )}
 
@@ -327,165 +509,37 @@ function Prepare({
       </div>
 
       <Actions>
-        <Button variant="outline" size="xl" className="text-sm" onClick={onBack} disabled={busy}>
+        <Button
+          variant="outline"
+          size="xl"
+          className="text-sm"
+          disabled={busy !== null}
+          onClick={() => void act("back")}
+        >
           <ArrowLeft aria-hidden="true" />
           {t.report.back}
         </Button>
         <Button
+          variant="outline"
           size="xl"
-          className="flex-1 text-sm sm:flex-none"
-          disabled={busy || waitingForProof}
-          onClick={() => void submit()}
+          className="text-sm"
+          disabled={busy !== null}
+          onClick={() => setAsking(true)}
         >
-          <Mail aria-hidden="true" />
-          {busy ? t.report.send.preparing : t.report.send.prepare}
+          <X aria-hidden="true" />
+          {t.report.send.cancel}
         </Button>
-      </Actions>
-    </>
-  );
-}
-
-function Ready({
-  category,
-  text,
-  sent,
-  petitioner,
-  onPetitioner,
-  onConfirmed,
-}: {
-  category: ReportCategory;
-  text: string;
-  sent: SentReport;
-  petitioner: Petitioner;
-  onPetitioner: (petitioner: Petitioner) => void;
-  onConfirmed: () => void;
-}) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
-  // Semnătura vine din filă; fără ea (stocare oprită), omul o scrie din nou aici.
-  const signed = !Object.values(petitionerProblem(petitioner)).some(Boolean);
-
-  const email = useMemo(
-    () =>
-      composeEmail({
-        category,
-        text,
-        address: sent.address,
-        reference: sent.reference,
-        photosUrl: `${window.location.origin}${photosPath(sent.reference, sent.code)}`,
-        petitioner,
-      }),
-    [category, text, sent, petitioner],
-  );
-  const toPrimaria = CATEGORY_ROUTES[category].to.includes("primaria");
-
-  const confirm = async () => {
-    setBusy(true);
-    setError(false);
-    const ok = await fetch("/api/sesizare/trimis", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ reference: sent.reference, token: sent.token }),
-    })
-      .then((response) => response.ok)
-      .catch(() => false);
-    setBusy(false);
-    if (ok) onConfirmed();
-    else setError(true);
-  };
-
-  return (
-    <>
-      <div className="flex flex-col gap-6">
-        <div className="flex flex-col gap-2">
-          <h1 className="font-heading text-3xl font-bold">{t.report.send.readyTitle}</h1>
-          <p className="text-muted-foreground leading-relaxed">{t.report.send.readyBody}</p>
-        </div>
-
-        <Reference reference={sent.reference} />
-
-        {!signed && <Signature petitioner={petitioner} onChange={onPetitioner} tried />}
-
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-          {MAIL_APPS.map((app) => (
-            <Button
-              key={app}
-              asChild
-              variant="outline"
-              size="xl"
-              className={cn("text-sm", !signed && "pointer-events-none opacity-50")}
-            >
-              <a
-                href={mailLink(app, email)}
-                target={app === "app" ? undefined : "_blank"}
-                rel="noopener noreferrer"
-                aria-disabled={!signed || undefined}
-                tabIndex={signed ? undefined : -1}
-              >
-                <Mail aria-hidden="true" />
-                {t.report.send.apps[app]}
-              </a>
-            </Button>
-          ))}
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <p className="text-muted-foreground text-sm">{t.report.send.copyTitle}</p>
-          <div className="flex flex-wrap gap-2">
-            <CopyButton label={t.report.send.copyTo} value={email.to.join(", ")} />
-            <CopyButton label={t.report.send.copySubject} value={email.subject} />
-            <CopyButton label={t.report.send.copyBody} value={email.body} />
-          </div>
-        </div>
-
-        {toPrimaria && (
-          <p className="text-muted-foreground flex flex-col gap-2 text-sm sm:flex-row sm:items-center sm:gap-3">
-            <span className="flex items-center gap-2">
-              <Landmark className="size-4 shrink-0" aria-hidden="true" />
-              {t.report.send.platform}
-            </span>
-            <Button asChild variant="outline" size="sm" className="self-start">
-              <a href={INSTITUTIONS.primaria.platform} target="_blank" rel="noopener noreferrer">
-                {t.report.send.platformButton}
-                <ExternalLink aria-hidden="true" />
-              </a>
-            </Button>
-          </p>
-        )}
-
-        <section className="border-border bg-muted/40 flex flex-col gap-1 rounded-2xl border p-4 sm:p-5">
-          <h2 className="font-semibold">{t.report.send.askTitle}</h2>
-          <p className="text-muted-foreground text-sm leading-relaxed">{t.report.send.askBody}</p>
-          <p className="text-muted-foreground text-sm">{t.report.send.expireNote}</p>
-          {error && (
-            <p role="alert" className="text-destructive mt-1 text-sm font-medium">
-              {t.report.send.confirmFailed}
-            </p>
-          )}
-        </section>
-      </div>
-
-      <Actions>
         <Button
           size="xl"
-          className="flex-1 text-sm sm:flex-none"
-          disabled={busy}
-          onClick={() => void confirm()}
+          className="flex-1 text-sm sm:ml-auto sm:flex-none"
+          disabled={busy !== null}
+          onClick={() => void act("confirm")}
         >
           <Send aria-hidden="true" />
-          {busy ? t.report.send.confirming : t.report.send.confirm}
+          {busy === "confirm" ? t.report.send.confirming : t.report.send.confirm}
         </Button>
       </Actions>
     </>
-  );
-}
-
-function Reference({ reference }: { reference: string }) {
-  return (
-    <p className="flex flex-col gap-0.5">
-      <span className="text-muted-foreground text-sm">{t.report.send.referenceLabel}</span>
-      <span className="font-heading text-2xl font-bold tabular-nums">{reference}</span>
-    </p>
   );
 }
 
@@ -514,13 +568,17 @@ function CopyButton({ label, value }: { label: string; value: string }) {
   );
 }
 
-function Done({ reference, onRestart }: { reference: string; onRestart: () => void }) {
+/** Sesizarea a plecat: numărul ei și drumul mai departe. */
+export function SentDone({ reference, onRestart }: { reference: string; onRestart: () => void }) {
   return (
     <>
       <div className="flex flex-col items-start gap-4 sm:flex-1 sm:justify-center">
         <CircleCheck className="text-primary size-12" aria-hidden="true" />
         <h1 className="font-heading text-3xl font-bold">{t.report.send.doneTitle}</h1>
-        <Reference reference={reference} />
+        <p className="flex flex-col gap-0.5">
+          <span className="text-muted-foreground text-sm">{t.report.send.referenceLabel}</span>
+          <span className="font-heading text-2xl font-bold tabular-nums">{reference}</span>
+        </p>
         <p className="text-muted-foreground max-w-prose leading-relaxed">
           {t.report.send.doneBody}
         </p>
