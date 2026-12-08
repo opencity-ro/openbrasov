@@ -8,7 +8,10 @@ import { citationText, legalBasis, recipients } from "@/lib/reports/routing";
  * semnătura cu numele și domiciliul (cerute de lege pentru o petiție).
  */
 
-export type Petitioner = { name: string; home: string };
+export type Petitioner = { first: string; last: string; home: string };
+
+/** Numele întreg, cum apare ca expeditor la finalul emailului. */
+export const fullName = ({ first, last }: Petitioner) => `${first.trim()} ${last.trim()}`.trim();
 
 export type ReportEmail = { to: string[]; subject: string; body: string };
 
@@ -24,7 +27,8 @@ export function composeEmail({
   text: string;
   address: string;
   reference: string;
-  photosUrl: string;
+  /** `null` când sesizarea pleacă fără poze. */
+  photosUrl: string | null;
   petitioner: Petitioner;
 }): ReportEmail {
   const { email } = t.report.send;
@@ -38,12 +42,14 @@ export function composeEmail({
     text.trim(),
     email.basis.replace("{basis}", basis),
     [
-      email.photos.replace("{url}", photosUrl),
+      photosUrl && email.photos.replace("{url}", photosUrl),
       email.reference.replace("{reference}", reference),
-    ].join("\n"),
+    ]
+      .filter(Boolean)
+      .join("\n"),
     [
       email.closing,
-      petitioner.name.trim(),
+      fullName(petitioner),
       email.home.replace("{home}", petitioner.home.trim()),
     ].join("\n"),
   ].join("\n\n");

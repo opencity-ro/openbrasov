@@ -90,7 +90,7 @@ export type ReportLink = {
   number: number;
   pin: string;
   code: string;
-  photoType: PhotoType;
+  photoType: PhotoType | null;
   contextType: PhotoType | null;
 };
 

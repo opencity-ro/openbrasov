@@ -126,22 +126,30 @@ function CategoryPicker({
 }
 
 /**
- * Categoria, pe poză, la pasul 1: propusă din poză când AI-ul e sigur, altfel
- * aleasă de om. Schimbarea ei golește bifele, care țin de categorie.
+ * Categoria, la pasul 1: pe poză, propusă din ea când AI-ul e sigur, altfel
+ * aleasă de om; sau, fără poză (`inline`), sub locul ei. Schimbarea ei golește
+ * bifele, care țin de categorie.
  */
 export function CategoryField({
   details,
   invalid,
+  inline = false,
   onChange,
 }: {
   details: ReportDetails;
+  inline?: boolean;
   /** Omul a vrut să meargă mai departe fără categorie. */
   invalid: boolean;
   onChange: (details: ReportDetails) => void;
 }) {
   const { category, checks } = details;
   return (
-    <div className="absolute inset-x-3 bottom-3 z-10 flex flex-col items-start gap-2">
+    <div
+      className={cn(
+        "flex flex-col items-start gap-2",
+        !inline && "absolute inset-x-3 bottom-3 z-10",
+      )}
+    >
       {category && CATEGORY_ROUTES[category].emergency && (
         <p className="bg-background/95 text-foreground flex items-center gap-2 rounded-full py-1.5 pr-3.5 pl-1.5 text-sm font-medium shadow-lg backdrop-blur">
           <span className="bg-destructive/10 text-destructive grid size-7 shrink-0 place-items-center rounded-full">

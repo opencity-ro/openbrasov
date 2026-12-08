@@ -37,8 +37,11 @@ export function PhotosStep({
   onReplace: (photo: PreparedPhoto) => void;
   /** AI-ul se uită la poză ca să recunoască problema. */
   analyzing: boolean;
-  /** Categoria, propusă din poză; stă pe poză după ce AI-ul a terminat. */
-  category: React.ReactNode;
+  /**
+   * Categoria: pe poză, după ce AI-ul a terminat, sau, fără poză, sub locul ei
+   * (`inline`), ca sesizarea să poată pleca și fără poză.
+   */
+  category: (inline: boolean) => React.ReactNode;
 }) {
   const { inputs, preparing, free, openGallery, openCamera } = usePhotoAdder({
     count: photos.length,
@@ -69,7 +72,7 @@ export function PhotosStep({
               <AnimatePresence>
                 {analyzing && <Working label={t.report.photosAnalyzing} scan />}
               </AnimatePresence>
-              {!analyzing && category}
+              {!analyzing && category(false)}
               <button
                 type="button"
                 onClick={() => onRemove(photo)}
@@ -99,6 +102,13 @@ export function PhotosStep({
           )}
         </div>
 
+        {!photo && preparing === 0 && (
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+            <p className="text-muted-foreground text-sm">{t.report.photosNone}</p>
+            {category(true)}
+          </div>
+        )}
+
         {/* Pe telefon, camera și galeria la deget; pe calculator ajunge caseta de sus. */}
         {free > 0 && (
           <div className="flex gap-2 pointer-fine:hidden">
@@ -125,16 +135,18 @@ export function PhotosStep({
           </div>
         )}
 
-        {/* A doua poză arată locul de mai departe; categoria se alege doar din prima. */}
-        <div className="border-border rounded-2xl border p-3">
-          <PhotoRow
-            photo={context}
-            title={t.report.photosContextTitle}
-            hint={t.report.photosContextHint}
-            onAdd={onContext}
-            onRemove={() => onContext(null)}
-          />
-        </div>
+        {/* A doua poză arată locul de mai departe; are sens doar lângă prima. */}
+        {photo && (
+          <div className="border-border rounded-2xl border p-3">
+            <PhotoRow
+              photo={context}
+              title={t.report.photosContextTitle}
+              hint={t.report.photosContextHint}
+              onAdd={onContext}
+              onRemove={() => onContext(null)}
+            />
+          </div>
+        )}
 
         <p className="bg-muted/50 text-muted-foreground flex gap-2.5 rounded-xl px-3.5 py-3 text-sm leading-relaxed">
           <ShieldCheck className="text-primary mt-0.5 size-4 shrink-0" aria-hidden="true" />

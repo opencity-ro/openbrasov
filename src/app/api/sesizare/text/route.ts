@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
     const { label } = await resolveAddress(point.latitude, point.longitude);
     const address = spot && spot !== label ? `${spot}, ${label}` : label;
     return NextResponse.json(
-      { ok: true, text: composeReport({ category, address }, problem) },
+      { ok: true, text: composeReport({ category, address }, problem, form.get("photos") === "1") },
       { headers: NO_STORE },
     );
   }

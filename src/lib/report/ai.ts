@@ -256,12 +256,13 @@ export async function writeProblem(input: ReportInput): Promise<string | null> {
 
 /**
  * Textul sesizării, cu același schelet la fiecare: ce fel de problemă și unde,
- * problema însăși (scrisă de AI sau de om), cererea potrivită categoriei și
- * fotografia.
+ * problema însăși (scrisă de AI sau de om), cererea potrivită categoriei și,
+ * dacă există, fotografia.
  */
 export function composeReport(
   { category, address }: { category: ReportCategory; address: string },
   problem: string,
+  withPhotos: boolean,
 ): string {
   const { intro, introOther, place, request, photo } = t.report.letter;
   const opening =
@@ -269,7 +270,7 @@ export function composeReport(
   return [
     `${opening} ${place.replace("{place}", address)}`,
     problem.trim(),
-    `${request.replace("{request}", t.report.requests[category])} ${photo}`,
+    `${request.replace("{request}", t.report.requests[category])}${withPhotos ? ` ${photo}` : ""}`,
     // Un singur paragraf: rândurile goale vin abia cu adresarea și semnătura.
   ].join(" ");
 }

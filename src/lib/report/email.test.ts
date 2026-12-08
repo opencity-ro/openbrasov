@@ -10,7 +10,7 @@ const email = composeEmail({
   address: "Strada Lungă 10",
   reference: "1-48763893",
   photosUrl: "https://openbrasov.ro/sesizare/1-48763893/k7m2qx",
-  petitioner: { name: " Ana Pop ", home: " Str. Florilor 1, Brașov " },
+  petitioner: { first: " Ana ", last: " Pop ", home: " Str. Florilor 1, Brașov " },
 });
 
 describe("emailul sesizării", () => {

@@ -66,7 +66,8 @@ create table public.report_links (
   code text not null check (code ~ '^[a-z0-9]{6}$'),
   -- Se golește după o zi: limitele nu privesc mai departe de atât.
   ip_hash text,
-  photo_type text not null check (photo_type in ('image/webp', 'image/jpeg')),
+  -- Gol când sesizarea pleacă fără poză.
+  photo_type text check (photo_type in ('image/webp', 'image/jpeg')),
   context_type text check (context_type in ('image/webp', 'image/jpeg')),
   created_at timestamptz not null default now()
 );

@@ -51,12 +51,13 @@ export async function POST(request: NextRequest) {
     latitude: Number(form.get("latitude")),
     longitude: Number(form.get("longitude")),
   };
-  const photo = await readPhoto(form.get("photo"));
+  // Poza e opțională; poza de context vine doar împreună cu ea.
+  const photo = form.get("photo") ? await readPhoto(form.get("photo")) : null;
   const context = form.get("context") ? await readPhoto(form.get("context")) : null;
   if (
     !category ||
-    !photo ||
-    (form.get("context") && !context) ||
+    (form.get("photo") && !photo) ||
+    (form.get("context") && (!context || !photo)) ||
     text.length < TEXT_MIN ||
     text.length > TEXT_MAX ||
     spot.length > SPOT_MAX ||
@@ -91,7 +92,7 @@ export async function POST(request: NextRequest) {
       institution: recipients(category)
         .map((institution) => institution.name)
         .join(", "),
-      has_photo: true,
+      has_photo: Boolean(photo),
     })
     .select("id")
     .single<{ id: string }>();
@@ -115,7 +116,7 @@ export async function POST(request: NextRequest) {
       pin: newPin(),
       code,
       ip_hash: ipHash,
-      photo_type: photo.type,
+      photo_type: photo?.type ?? null,
       context_type: context?.type ?? null,
     })
     .select("number, pin")
@@ -127,7 +128,7 @@ export async function POST(request: NextRequest) {
 
   const uploads = await Promise.all(
     [
-      { kind: "principala" as const, file: photo },
+      ...(photo ? [{ kind: "principala" as const, file: photo }] : []),
       ...(context ? [{ kind: "context" as const, file: context }] : []),
     ].map(({ kind, file }) =>
       admin.storage
@@ -148,6 +149,7 @@ export async function POST(request: NextRequest) {
       code,
       token: ownerToken(report.id),
       address,
+      photos: Boolean(photo),
     },
     { headers: NO_STORE },
   );

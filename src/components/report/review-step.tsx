@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, Landmark, MapPin, Pencil, RefreshCw } from "lucide-react";
+import { AlertCircle, Landmark, MapPin, Paperclip, Pencil, RefreshCw } from "lucide-react";
 import { useId } from "react";
 
 import { BrasovMap } from "@/components/map/brasov-map";
@@ -13,18 +13,16 @@ import type { ReportPlace, ReportText } from "@/lib/report/draft";
 import type { PreparedPhoto } from "@/lib/report/photo";
 import { categoryColor, categoryLabel, type ReportCategory } from "@/lib/reports/categories";
 import { recipients } from "@/lib/reports/routing";
-import { cn } from "@/lib/utils";
 
-import { PhotoView } from "./photo-view";
 import { PlaceLabel } from "./place-step";
 
 /** Cât de aproape arată harta locul ales: destul cât să se vadă strada și vecinii. */
 const PREVIEW_ZOOM = 16.5;
 
 /**
- * Verificarea. Pe ecran lat, două coloane: în stânga ce trimiți (harta și
- * pozele una lângă alta, apoi categoria și locul, fiecare cu „Schimbă") și
- * textul; în dreapta cui pleacă și datele tale. Pe telefon, unul sub altul.
+ * Verificarea. Pe ecran lat, două coloane: în stânga harta, lată, cu locul,
+ * categoria și pozele atașate lipite dedesubt, apoi textul; în dreapta cui
+ * pleacă, numele și domiciliul. Pe telefon, unul sub altul.
  */
 export function ReviewStep({
   photos,
@@ -52,10 +50,7 @@ export function ReviewStep({
   /** Numele și domiciliul, sub cui pleacă sesizarea. */
   signature: React.ReactNode;
 }) {
-  const shown = [
-    photos[0] && { photo: photos[0], label: t.report.reviewMainPhoto },
-    context && { photo: context, label: t.report.photosContextLabel },
-  ].filter(Boolean) as { photo: PreparedPhoto; label: string }[];
+  const attached = photos.length + (photos.length > 0 && context ? 1 : 0);
 
   return (
     <div className="flex flex-1 flex-col gap-6">
@@ -67,37 +62,34 @@ export function ReviewStep({
             aria-label={t.report.reviewSummary}
             className="border-border bg-card overflow-hidden rounded-2xl border"
           >
-            <div
-              className={cn(
-                "grid h-40 gap-px sm:h-52",
-                shown.length > 1 ? "grid-cols-[2fr_1fr_1fr]" : "grid-cols-[3fr_2fr]",
-              )}
-            >
-              <div className="relative">
-                <BrasovMap
-                  className="pointer-events-none absolute inset-0"
-                  start={{ ...place.point, zoom: PREVIEW_ZOOM }}
-                  still
+            <div className="relative h-44 sm:h-56">
+              <BrasovMap
+                className="pointer-events-none absolute inset-0"
+                start={{ ...place.point, zoom: PREVIEW_ZOOM }}
+                still
+              />
+              <span className="pointer-events-none absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-full">
+                <MapPin
+                  className="fill-primary text-background size-9 drop-shadow-md"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
                 />
-                <span className="pointer-events-none absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-full">
-                  <MapPin
-                    className="fill-primary text-background size-9 drop-shadow-md"
-                    strokeWidth={1.5}
-                    aria-hidden="true"
-                  />
-                </span>
-              </div>
-              {shown.map(({ photo, label }) => (
-                <div key={photo.id} className="relative">
-                  <PhotoView src={photo.url} alt={label} className="rounded-none border-0" />
-                  <span className="bg-background/90 absolute bottom-2 left-2 rounded-full px-2.5 py-1 text-xs font-medium shadow-sm backdrop-blur">
-                    {label}
-                  </span>
-                </div>
-              ))}
+              </span>
             </div>
 
-            <div className="divide-border flex flex-col divide-y px-4 sm:px-5">
+            <div className="divide-border border-border flex flex-col divide-y border-t px-4 sm:px-5">
+              <Row
+                icon={
+                  <span className="bg-primary/10 text-primary grid size-9 shrink-0 place-items-center rounded-xl">
+                    <MapPin className="size-4" aria-hidden="true" />
+                  </span>
+                }
+                action={t.report.reviewChange}
+                actionLabel={t.report.reviewChangePlace}
+                onAction={onEditPlace}
+              >
+                <PlaceLabel place={place} />
+              </Row>
               <Row
                 icon={
                   <span
@@ -110,25 +102,19 @@ export function ReviewStep({
                     />
                   </span>
                 }
-                label={t.report.reviewCategory}
                 action={t.report.reviewChange}
                 actionLabel={t.report.reviewChangePhotos}
                 onAction={onEditPhotos}
               >
                 <p className="font-semibold">{categoryLabel(category)}</p>
-              </Row>
-              <Row
-                icon={
-                  <span className="bg-primary/10 text-primary grid size-9 shrink-0 place-items-center rounded-xl">
-                    <MapPin className="size-4" aria-hidden="true" />
-                  </span>
-                }
-                label={t.report.reviewPlace}
-                action={t.report.reviewChange}
-                actionLabel={t.report.reviewChangePlace}
-                onAction={onEditPlace}
-              >
-                <PlaceLabel place={place} />
+                <p className="text-muted-foreground flex items-center gap-1.5 text-sm">
+                  <Paperclip className="size-3.5 shrink-0" aria-hidden="true" />
+                  {attached === 0
+                    ? t.report.reviewNoPhotos
+                    : attached === 1
+                      ? t.report.reviewOnePhoto
+                      : t.report.reviewPhotos.replace("{n}", String(attached))}
+                </p>
               </Row>
             </div>
           </section>
@@ -136,7 +122,7 @@ export function ReviewStep({
           <ReportTextField text={text} onText={onText} onRewrite={onRewrite} />
         </div>
 
-        <div className="flex min-w-0 flex-col gap-6">
+        <div className="flex min-w-0 flex-col gap-4 lg:row-span-2">
           <Recipients category={category} />
           {signature}
         </div>
@@ -145,17 +131,15 @@ export function ReviewStep({
   );
 }
 
-/** Un rând din rezumat: semnul, ce s-a ales și butonul care duce înapoi la pasul lui. */
+/** Un rând de sub hartă: semnul, ce s-a ales și butonul care duce înapoi la pasul lui. */
 function Row({
   icon,
-  label,
   action,
   actionLabel,
   onAction,
   children,
 }: {
   icon: React.ReactNode;
-  label: string;
   action: string;
   actionLabel: string;
   onAction: () => void;
@@ -164,10 +148,7 @@ function Row({
   return (
     <div className="flex items-center gap-3 py-3.5">
       {icon}
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-muted-foreground text-xs font-medium">{label}</span>
-        {children}
-      </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">{children}</div>
       <Button type="button" variant="outline" size="sm" aria-label={actionLabel} onClick={onAction}>
         <Pencil aria-hidden="true" />
         {action}

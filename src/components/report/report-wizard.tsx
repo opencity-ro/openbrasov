@@ -115,7 +115,7 @@ export function ReportWizard() {
   // Cum a ales omul să trimită; după un refresh, ecranul arată toate căile.
   const [via, setVia] = useState<SendChoice | null>(null);
   // Semnătura stă doar în browser (petitioner.ts).
-  const [petitioner, setPetitioner] = useState<Petitioner>({ name: "", home: "" });
+  const [petitioner, setPetitioner] = useState<Petitioner>({ first: "", last: "", home: "" });
   const [remember, setRemember] = useState(false);
   const [signTried, setSignTried] = useState(false);
   const [restored, setRestored] = useState(false);
@@ -248,7 +248,7 @@ export function ReportWizard() {
   // dacă s-a schimbat ceva din ce intră în ea (categoria, problema, locul).
   const source =
     details.category && paragraph && place
-      ? JSON.stringify([details.category, paragraph.value.trim(), place])
+      ? JSON.stringify([details.category, paragraph.value.trim(), place, photos.length > 0])
       : null;
   const writing = step === "review" && source !== null && text?.source !== source;
   useEffect(() => {
@@ -260,6 +260,7 @@ export function ReportWizard() {
     form.append("latitude", String(place.point.latitude));
     form.append("longitude", String(place.point.longitude));
     if (place.spot) form.append("spot", place.spot);
+    if (photos.length > 0) form.append("photos", "1");
     void fetch("/api/sesizare/text", { method: "POST", body: form })
       .then((response) => (response.ok ? response.json() : null))
       .catch(() => null)
@@ -372,8 +373,8 @@ export function ReportWizard() {
         step={step}
         done={
           {
-            // Jumătate pentru poză, restul pentru categorie.
-            photos: (photos.length > 0 ? 0.5 : 0) + (details.category ? 0.5 : 0),
+            // Gata când e aleasă categoria; poza singură e jumătate.
+            photos: details.category ? 1 : photos.length > 0 ? 0.5 : 0,
             details: paragraph ? 1 : writingProblem ? 0.5 : 0,
             place: place ? 1 : 0,
             // Restul pasului 4 se umple când emailul e deschis.
@@ -402,8 +403,9 @@ export function ReportWizard() {
               onReplace={replacePhoto}
               onContext={changeContext}
               analyzing={guessing}
-              category={
+              category={(inline) => (
                 <CategoryField
+                  inline={inline}
                   details={details}
                   invalid={photoTried && !details.category}
                   onChange={(next) => {
@@ -412,14 +414,14 @@ export function ReportWizard() {
                     setDetails(next);
                   }}
                 />
-              }
+              )}
             />
             <Actions>
               <Button
                 size="xl"
                 className="flex-1 text-sm sm:flex-none"
                 // Cât se uită AI-ul la poză se așteaptă: categoria vine din ea.
-                disabled={photos.length === 0 || guessing}
+                disabled={guessing}
                 onClick={() => {
                   setPhotoTried(true);
                   if (details.category) return setStep("details");
@@ -543,24 +545,22 @@ export function ReportWizard() {
                 />
               }
             />
-            {photos[0] && (
-              <SendBar
-                category={details.category}
-                place={place}
-                photo={photos[0]}
-                context={context}
-                text={textReady && text ? text.value.trim() : null}
-                petitioner={petitioner}
-                onInvalid={() => setSignTried(true)}
-                onSent={(created, choice) => {
-                  savePetitioner(petitioner, remember);
-                  setSent(created);
-                  setVia(choice);
-                  setStep("send");
-                }}
-                onBack={() => setStep("place")}
-              />
-            )}
+            <SendBar
+              category={details.category}
+              place={place}
+              photo={photos[0] ?? null}
+              context={context}
+              text={textReady && text ? text.value.trim() : null}
+              petitioner={petitioner}
+              onInvalid={() => setSignTried(true)}
+              onSent={(created, choice) => {
+                savePetitioner(petitioner, remember);
+                setSent(created);
+                setVia(choice);
+                setStep("send");
+              }}
+              onBack={() => setStep("place")}
+            />
           </>
         )}
 

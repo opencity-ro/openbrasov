@@ -1,7 +1,7 @@
 import type { Petitioner } from "./email";
 
 /**
- * Numele și domiciliul omului, pentru semnătura din email. Nu pleacă niciodată
+ * Prenumele, numele și domiciliul omului, pentru finalul emailului. Nu pleacă niciodată
  * spre server: stau în filă cât e sesizarea în lucru și, dacă omul a bifat
  * „Ține minte”, și pe dispozitiv, pentru data viitoare.
  */
@@ -9,17 +9,25 @@ import type { Petitioner } from "./email";
 /** Aceeași cheie în filă (sessionStorage) și pe dispozitiv (localStorage). */
 const KEY = "openbrasov:petent";
 
-export const NAME_MIN = 3;
-export const NAME_MAX = 100;
+export const NAME_MIN = 2;
+export const NAME_MAX = 60;
 export const HOME_MIN = 5;
 export const HOME_MAX = 200;
 
 function read(storage: Storage): Petitioner | null {
   try {
-    const value = JSON.parse(storage.getItem(KEY) ?? "null") as Partial<Petitioner> | null;
-    return typeof value?.name === "string" && typeof value.home === "string"
-      ? { name: value.name, home: value.home }
-      : null;
+    const value = JSON.parse(storage.getItem(KEY) ?? "null") as
+      (Partial<Petitioner> & { name?: unknown }) | null;
+    if (typeof value?.home !== "string") return null;
+    if (typeof value.first === "string" && typeof value.last === "string") {
+      return { first: value.first, last: value.last, home: value.home };
+    }
+    // Forma veche, cu numele întreg într-o singură rubrică.
+    if (typeof value.name === "string") {
+      const [first = "", ...rest] = value.name.trim().split(/\s+/);
+      return { first, last: rest.join(" "), home: value.home };
+    }
+    return null;
   } catch {
     return null;
   }
@@ -33,7 +41,11 @@ export function loadPetitioner(): { petitioner: Petitioner | null; remembered: b
 
 export function savePetitioner(petitioner: Petitioner, remember: boolean): void {
   try {
-    const value = JSON.stringify({ name: petitioner.name.trim(), home: petitioner.home.trim() });
+    const value = JSON.stringify({
+      first: petitioner.first.trim(),
+      last: petitioner.last.trim(),
+      home: petitioner.home.trim(),
+    });
     window.sessionStorage.setItem(KEY, value);
     if (remember) window.localStorage.setItem(KEY, value);
     else window.localStorage.removeItem(KEY);
@@ -51,7 +63,8 @@ export function forgetPetitionerInTab(): void {
   }
 }
 
-export const petitionerProblem = ({ name, home }: Petitioner) => ({
-  name: name.trim().length < NAME_MIN ? ("nameNeeded" as const) : null,
+export const petitionerProblem = ({ first, last, home }: Petitioner) => ({
+  first: first.trim().length < NAME_MIN ? ("firstNeeded" as const) : null,
+  last: last.trim().length < NAME_MIN ? ("lastNeeded" as const) : null,
   home: home.trim().length < HOME_MIN ? ("homeNeeded" as const) : null,
 });

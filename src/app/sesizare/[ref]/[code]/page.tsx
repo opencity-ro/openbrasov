@@ -59,7 +59,7 @@ const load = cache(async (ref: string, code: string) => {
   if (expired) return null;
 
   const paths = [
-    photoPath(link.reportId, "principala"),
+    ...(link.photoType ? [photoPath(link.reportId, "principala")] : []),
     ...(link.contextType ? [photoPath(link.reportId, "context")] : []),
   ];
   const { data: signed } = await admin.storage

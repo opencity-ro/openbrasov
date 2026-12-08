@@ -62,6 +62,8 @@ export type SentReport = {
   token: string;
   address: string;
   confirmed: boolean;
+  /** Sesizarea are poze (lipsește la cele mai vechi, care aveau mereu). */
+  photos?: boolean;
 };
 
 export type ReportDraft = {
@@ -165,13 +167,13 @@ export async function loadDraft(): Promise<ReportDraft | null> {
     const context = stored.context ? await restore(stored.context) : null;
     const details = stored.details ?? EMPTY_DETAILS;
     const problem = stored.problem ?? null;
-    // Fără poză, categorie, problemă sau loc, pașii de după nu au ce arăta: te întorci unde lipsește ceva.
+    // Fără categorie, problemă sau loc, pașii de după nu au ce arăta: te întorci unde lipsește ceva.
     const after = (step: ReportStep) =>
       REPORT_STEPS.indexOf(stored.step) > REPORT_STEPS.indexOf(step);
     const sent = stored.sent ?? null;
     const step: ReportStep = sent
       ? "send"
-      : photos.length === 0 || (after("photos") && !details.category)
+      : after("photos") && !details.category
         ? "photos"
         : after("details") && !problem
           ? "details"

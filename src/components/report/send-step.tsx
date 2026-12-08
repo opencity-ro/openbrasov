@@ -85,14 +85,17 @@ export function emailFor(
     text,
     address: sent.address,
     reference: sent.reference,
-    photosUrl: `${window.location.origin}${photosPath(sent.reference, sent.code)}`,
+    photosUrl:
+      sent.photos === false
+        ? null
+        : `${window.location.origin}${photosPath(sent.reference, sent.code)}`,
     petitioner,
   });
 }
 
 /**
- * Datele tale: numele și domiciliul care semnează emailul, cu greșelile sub câmp după prima
- * încercare. Cu cont, numele vine din profil dacă rubrica e goală.
+ * Numele și domiciliul, în două carduri, cu greșelile sub câmp după prima
+ * încercare. Cu cont, numele vine din profil dacă rubricile sunt goale.
  */
 export function Signature({
   petitioner,
@@ -108,7 +111,7 @@ export function Signature({
   tried: boolean;
 }) {
   const id = useId();
-  const problem = tried ? petitionerProblem(petitioner) : { name: null, home: null };
+  const problem = tried ? petitionerProblem(petitioner) : { first: null, last: null, home: null };
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   useEffect(() => {
     const supabase = createClient();
@@ -121,67 +124,82 @@ export function Signature({
         .select("display_name")
         .eq("id", user.id)
         .maybeSingle();
-      const name = profile?.display_name?.trim().slice(0, NAME_MAX);
-      if (name) onChange((current) => (current.name.trim() ? current : { ...current, name }));
+      const [first = "", ...rest] = (profile?.display_name ?? "").trim().split(/\s+/);
+      if (!first) return;
+      onChange((current) =>
+        current.first.trim() || current.last.trim()
+          ? current
+          : {
+              ...current,
+              first: first.slice(0, NAME_MAX),
+              last: rest.join(" ").slice(0, NAME_MAX),
+            },
+      );
     });
   }, [onChange]);
 
-  return (
-    <section
-      aria-labelledby={`${id}-title`}
-      aria-describedby={`${id}-why`}
-      className="border-border bg-card flex flex-col gap-5 rounded-2xl border p-4 sm:p-5"
-    >
-      <div className="flex flex-col gap-1">
-        <h2 id={`${id}-title`} className="font-semibold">
-          {t.report.send.signatureTitle}
-        </h2>
-        <p id={`${id}-why`} className="text-muted-foreground text-sm leading-relaxed">
-          {t.report.send.signatureWhy}
+  const field = (key: "first" | "last", label: string, autoComplete: string) => (
+    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+      <Label htmlFor={`${id}-${key}`} className="sr-only">
+        {label}
+      </Label>
+      <Input
+        id={`${id}-${key}`}
+        name={key}
+        required
+        placeholder={label}
+        autoComplete={autoComplete}
+        maxLength={NAME_MAX}
+        value={petitioner[key]}
+        aria-invalid={problem[key] ? true : undefined}
+        aria-describedby={problem[key] ? `${id}-${key}-error` : `${id}-name-why`}
+        onChange={(event) => onChange({ ...petitioner, [key]: event.target.value })}
+      />
+      {problem[key] && (
+        <p id={`${id}-${key}-error`} className="text-destructive text-sm">
+          {t.report.send[problem[key]]}
         </p>
-      </div>
+      )}
+    </div>
+  );
 
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor={`${id}-name`}>{t.report.send.nameLabel}</Label>
-          <Input
-            id={`${id}-name`}
-            name="name"
-            autoComplete="name"
-            maxLength={NAME_MAX}
-            value={petitioner.name}
-            aria-invalid={problem.name ? true : undefined}
-            aria-describedby={problem.name ? `${id}-name-error` : undefined}
-            onChange={(event) => onChange({ ...petitioner, name: event.target.value })}
-          />
-          {problem.name && (
-            <p id={`${id}-name-error`} className="text-destructive text-sm">
-              {t.report.send[problem.name]}
-            </p>
-          )}
-          {signedIn === false && (
-            <p className="text-muted-foreground text-sm">
-              {t.report.send.accountAsk}{" "}
-              <Link
-                href={SIGN_IN}
-                className="text-primary font-medium underline underline-offset-4 hover:no-underline"
-              >
-                {t.report.send.accountLink}
-              </Link>{" "}
-              {t.report.send.accountGain}
-            </p>
-          )}
+  return (
+    <div className="flex flex-col gap-4">
+      <section aria-labelledby={`${id}-name-title`} className={CARD}>
+        <CardHead id={`${id}-name`} title={t.report.send.nameTitle} why={t.report.send.nameWhy} />
+        <div className="flex flex-col gap-3 sm:flex-row lg:flex-col xl:flex-row">
+          {field("first", t.report.send.firstLabel, "given-name")}
+          {field("last", t.report.send.lastLabel, "family-name")}
         </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor={`${id}-home`}>{t.report.send.homeLabel}</Label>
+        {signedIn === false && (
+          <p className="text-muted-foreground text-sm">
+            {t.report.send.accountAsk}{" "}
+            <Link
+              href={SIGN_IN}
+              className="text-foreground font-medium underline underline-offset-4 hover:no-underline"
+            >
+              {t.report.send.accountLink}
+            </Link>
+          </p>
+        )}
+      </section>
+
+      <section aria-labelledby={`${id}-home-title`} className={CARD}>
+        <CardHead id={`${id}-home`} title={t.report.send.homeTitle} why={t.report.send.homeWhy} />
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={`${id}-home-input`} className="sr-only">
+            {t.report.send.homeTitle}
+          </Label>
           <Input
-            id={`${id}-home`}
+            id={`${id}-home-input`}
             name="home"
+            required
+            placeholder={t.report.send.homePlaceholder}
             autoComplete="street-address"
             maxLength={HOME_MAX}
             value={petitioner.home}
             aria-invalid={problem.home ? true : undefined}
-            aria-describedby={problem.home ? `${id}-home-error` : undefined}
+            aria-describedby={problem.home ? `${id}-home-error` : `${id}-home-why`}
             onChange={(event) => onChange({ ...petitioner, home: event.target.value })}
           />
           {problem.home && (
@@ -190,21 +208,46 @@ export function Signature({
             </p>
           )}
         </div>
-        <label className="flex items-start gap-3 text-sm leading-snug">
+        <label className="flex items-start gap-2.5 text-sm leading-snug">
           <Checkbox
             checked={remember}
             onCheckedChange={(value) => onRemember(value === true)}
             className="mt-0.5"
           />
-          {t.report.send.remember}
+          <span>
+            {t.report.send.remember}{" "}
+            <span className="text-muted-foreground">{t.report.send.rememberNote}</span>
+          </span>
         </label>
-      </div>
+      </section>
 
-      <p className="bg-muted/60 text-muted-foreground flex gap-2.5 rounded-xl p-3 text-sm leading-relaxed">
+      <p className="text-muted-foreground flex gap-2.5 px-1 text-sm leading-relaxed">
         <Mail className="text-primary mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        {t.report.send.fromYou}
+        <span>
+          <strong className="text-foreground font-semibold">{t.report.send.fromYouLead}</strong>{" "}
+          {t.report.send.fromYou}
+        </span>
       </p>
-    </section>
+    </div>
+  );
+}
+
+const CARD = "border-border bg-card flex flex-col gap-3 rounded-2xl border p-4 sm:p-5";
+
+/** Titlul unui card cu date cerute, steluța de obligatoriu și de ce le cerem. */
+function CardHead({ id, title, why }: { id: string; title: string; why: string }) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      <h2 id={`${id}-title`} className="font-semibold">
+        {title}{" "}
+        <span className="text-destructive" aria-hidden="true">
+          *
+        </span>
+      </h2>
+      <p id={`${id}-why`} className="text-muted-foreground text-sm leading-snug">
+        {why}
+      </p>
+    </div>
   );
 }
 
@@ -226,7 +269,8 @@ export function SendBar({
 }: {
   category: ReportCategory;
   place: ReportPlace;
-  photo: PreparedPhoto;
+  /** `null` când sesizarea pleacă fără poză. */
+  photo: PreparedPhoto | null;
   context: PreparedPhoto | null;
   /** `null` cât textul nu e gata de trimis. */
   text: string | null;
@@ -247,7 +291,7 @@ export function SendBar({
 
   const send = async (choice: SendChoice) => {
     const problem = petitionerProblem(petitioner);
-    if (problem.name || problem.home || text === null) {
+    if (problem.first || problem.last || problem.home || text === null) {
       onInvalid();
       requestAnimationFrame(() =>
         document.querySelector<HTMLElement>("[aria-invalid='true']")?.focus(),
@@ -265,8 +309,8 @@ export function SendBar({
     form.append("latitude", String(place.point.latitude));
     form.append("longitude", String(place.point.longitude));
     if (place.spot) form.append("spot", place.spot);
-    form.append("photo", photo.blob);
-    if (context) form.append("context", context.blob);
+    if (photo) form.append("photo", photo.blob);
+    if (photo && context) form.append("context", context.blob);
     if (proof) form.append(TURNSTILE_FIELD, proof);
 
     setBusy(true);
@@ -294,6 +338,7 @@ export function SendBar({
       token: body.token,
       address: body.address,
       confirmed: false,
+      photos: body.photos !== false,
     };
     const email = emailFor(category, text, sent, petitioner);
     if (web && tab) tab.location.href = mailLink(choice, email);
