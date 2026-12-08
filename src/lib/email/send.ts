@@ -45,6 +45,8 @@ function transport(): Transporter {
 export const SENDERS = {
   /** Conectare, coduri, schimbări de cont: tot ce ține de siguranța contului. */
   security: process.env.EMAIL_FROM_SECURITY ?? "Open Brașov Login <security@mail.openbrasov.ro>",
+  /** Copiile emailurilor de sesizare, redirecționate în căsuța noastră. */
+  reports: process.env.EMAIL_FROM_REPORTS ?? "Open Brașov Sesizări <sesizari@mail.openbrasov.ro>",
 } as const;
 
 export async function sendEmail(message: {

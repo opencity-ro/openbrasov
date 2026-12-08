@@ -116,3 +116,16 @@ export async function findByReference(
     contextType: data.context_type,
   };
 }
+
+/**
+ * Sesizarea iese pe hartă. O confirmă butonul „Da, am trimis” sau copia
+ * emailului ajunsă la adresa din CC, care vine prima; a doua nu schimbă nimic.
+ */
+export async function markSent(admin: SupabaseClient, reportId: string): Promise<boolean> {
+  const { error } = await admin
+    .from("reports")
+    .update({ sent_at: new Date().toISOString() })
+    .eq("id", reportId)
+    .is("sent_at", null);
+  return !error;
+}

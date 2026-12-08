@@ -41,14 +41,18 @@ const SECTIONS: LegalSection[] = [
         <li>
           <strong>Sesizările</strong>: categoria, locul, textul și pozele (cea principală și, dacă o
           adaugi, cea de context) ajung pe serverele noastre când apeși „Pregătește emailul”. Rămân
-          ascunse până confirmi că ai trimis emailul; atunci apar public pe hartă, cu poza și, dacă
-          ai cont, cu numele afișat mascat. O sesizare neconfirmată se șterge după 7 zile, cu tot cu
-          poze. Pentru limita de sesizări păstrăm o zi amprenta adresei IP, nu adresa însăși.
+          ascunse până se confirmă că ai trimis emailul; atunci apar public pe hartă, cu poza și,
+          dacă ai cont, cu numele afișat mascat. O sesizare neconfirmată se șterge după 7 zile, cu
+          tot cu poze. Pentru limita de sesizări păstrăm o zi amprenta adresei IP, nu adresa însăși.
         </li>
         <li>
-          <strong>Numele și domiciliul de pe sesizare nu ajung la noi.</strong> Le scrii în pagină,
-          iar ele intră doar în emailul pe care îl trimiți tu, din contul tău de mail. Dacă bifezi
-          „Ține minte pe acest dispozitiv”, rămân salvate doar în browserul tău.
+          <strong>Copia emailului de sesizare.</strong> Numele și domiciliul le scrii în pagină și
+          intră în emailul pe care îl trimiți tu, din contul tău de mail. În CC-ul lui e adresa
+          noastră, așa că primim o copie a emailului întreg: adresa ta de email, numele, domiciliul,
+          textul și linkul spre poze. Din ea aflăm că sesizarea a plecat și o punem pe hartă. Copia
+          stă 30 de zile la furnizorul nostru de email și cel mult un an în căsuța noastră de email,
+          ca dovadă a trimiterii. Dacă bifezi „Ține minte pe acest dispozitiv”, numele și domiciliul
+          rămân salvate și în browserul tău.
         </li>
         <li>
           <strong>Date tehnice strict necesare</strong> funcționării, cum ar fi cookie-ul care te
@@ -101,8 +105,10 @@ const SECTIONS: LegalSection[] = [
         antrenarea modelelor. Pentru limita de cereri păstrăm 24 de ore amprenta adresei IP, nu
         adresa însăși. Emailul sesizării pleacă din contul tău de mail direct la instituții, care
         primesc numele, domiciliul și adresa ta de email, textul și linkul spre pozele sesizării;
-        oricine are acest link vede pozele, locul și data, fără numele tău. Nu transmitem datele
-        altor terți, cu excepția cazurilor cerute de lege.
+        oricine are acest link vede pozele, locul și data, fără numele tău. Copia din CC o primește
+        pentru noi Resend, furnizorul nostru de email, care ne-o trimite mai departe în căsuța
+        noastră de email, găzduită de Google (Gmail). Nu transmitem datele altor terți, cu excepția
+        cazurilor cerute de lege.
       </p>
     ),
   },
@@ -146,5 +152,5 @@ const SECTIONS: LegalSection[] = [
 ];
 
 export default function PrivacyPage() {
-  return <LegalPage title={t.legal.privacyTitle} updated="2026-12-07" sections={SECTIONS} />;
+  return <LegalPage title={t.legal.privacyTitle} updated="2026-12-08" sections={SECTIONS} />;
 }

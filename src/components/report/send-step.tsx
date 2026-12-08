@@ -493,6 +493,15 @@ export function SendScreen({
     ({ confirm: onConfirmed, back: onBack, cancel: onCancel })[kind]();
   };
 
+  const copies = (
+    <div className="flex flex-wrap gap-2">
+      <CopyButton label={t.report.send.copyTo} value={email.to.join(", ")} />
+      <CopyButton label={t.report.send.copyCc} value={email.cc.join(", ")} />
+      <CopyButton label={t.report.send.copySubject} value={email.subject} />
+      <CopyButton label={t.report.send.copyBody} value={email.body} />
+    </div>
+  );
+
   return (
     <>
       <div className="flex flex-col gap-6">
@@ -510,13 +519,15 @@ export function SendScreen({
           <span className="font-heading text-2xl font-bold tabular-nums">{sent.reference}</span>
         </p>
 
-        {manual && (
-          <div className="flex flex-wrap gap-2">
-            <CopyButton label={t.report.send.copyTo} value={email.to.join(", ")} />
-            <CopyButton label={t.report.send.copySubject} value={email.subject} />
-            <CopyButton label={t.report.send.copyBody} value={email.body} />
-          </div>
-        )}
+        <p className="text-muted-foreground flex max-w-prose items-start gap-2 text-sm leading-relaxed">
+          <Mail className="text-primary mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span>
+            <strong className="text-foreground font-semibold">{t.report.send.ccLead}</strong>{" "}
+            {t.report.send.ccNote}
+          </span>
+        </p>
+
+        {manual && copies}
 
         <div className="flex flex-col gap-2">
           <p className="text-muted-foreground text-sm">{t.report.send.openAgain}</p>
@@ -534,13 +545,7 @@ export function SendScreen({
               </Button>
             ))}
           </div>
-          {!manual && (
-            <div className="flex flex-wrap gap-2">
-              <CopyButton label={t.report.send.copyTo} value={email.to.join(", ")} />
-              <CopyButton label={t.report.send.copySubject} value={email.subject} />
-              <CopyButton label={t.report.send.copyBody} value={email.body} />
-            </div>
-          )}
+          {!manual && copies}
         </div>
 
         {toPrimaria && (

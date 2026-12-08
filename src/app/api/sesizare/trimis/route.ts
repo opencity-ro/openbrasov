@@ -1,11 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { findByReference, ownerToken, sameSecret } from "@/lib/report/submission";
+import { findByReference, markSent, ownerToken, sameSecret } from "@/lib/report/submission";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
  * „Da, am trimis”: sesizarea iese pe hartă. Doar browserul care a creat-o are
- * dovada (`token`); o a doua confirmare nu schimbă nimic.
+ * dovada (`token`). Poate fi deja confirmată de copia din CC; atunci nu schimbă nimic.
  */
 
 const NO_STORE = { "Cache-Control": "private, no-store" };
@@ -24,11 +24,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false }, { status: 404, headers: NO_STORE });
   }
 
-  const { error } = await admin
-    .from("reports")
-    .update({ sent_at: new Date().toISOString() })
-    .eq("id", link.reportId)
-    .is("sent_at", null);
-  if (error) return NextResponse.json({ ok: false }, { status: 500, headers: NO_STORE });
+  if (!(await markSent(admin, link.reportId)))
+    return NextResponse.json({ ok: false }, { status: 500, headers: NO_STORE });
   return NextResponse.json({ ok: true, id: link.reportId }, { headers: NO_STORE });
 }
