@@ -14,7 +14,10 @@ describe("verificarea textului scris de AI", () => {
 
   it("recunoaște un detaliu și scris altfel", () => {
     expect(mentions("Dintr-o țeavă spartă curge apă.", "Țeavă spartă, curge apă")).toBe(true);
-    expect(mentions("Pe trotuar curge apă de ieri.", "Țeavă spartă, curge apă")).toBe(true);
+    expect(mentions("Pe trotuar curge apă dintr-o țeavă.", "Țeavă spartă, curge apă")).toBe(true);
+    expect(mentions("Pe trotuar curge apă de ieri.", "Țeavă spartă, curge apă")).toBe(false);
+    expect(mentions("Gropile sunt adânci.", "Groapă adâncă")).toBe(true);
+    expect(mentions("Gropile sunt prezente de 2 săptămâni.", "Groapă adâncă")).toBe(false);
     expect(mentions("Semaforul nu funcționează.", "Groapă adâncă")).toBe(false);
   });
 
@@ -41,6 +44,15 @@ describe("verificarea textului scris de AI", () => {
     expect(
       textProblems({ facts: "Pe trotuar este o problemă care trebuie rezolvată.", effect }, input),
     ).toContain("lipsește: Țeavă spartă, curge apă");
+  });
+
+  it("respinge „aproximativ” pus de la AI, nu și pe cel spus de om", () => {
+    const pothole = { details: [], description: "e asa de 2 saptamani" };
+    const facts = "Groapa există de aproximativ 2 săptămâni.";
+    expect(textProblems({ facts, effect }, pothole).join()).toContain("aproximativ");
+    expect(
+      textProblems({ facts, effect }, { details: [], description: "e asa de vreo 2 saptamani" }),
+    ).toEqual([]);
   });
 
   it("cere un efect, fără cifre și fără adresă", () => {

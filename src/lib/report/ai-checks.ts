@@ -20,16 +20,20 @@ export function fixDiacritics(text: string): string {
 const COMMON = new Set(["langa", "pentru", "dintre", "acolo", "foarte", "fiecare", "aceeasi"]);
 
 /**
- * Detaliul bifat apare în text? Cel puțin unul dintre cuvintele lui de
- * conținut (de peste patru litere) trebuie regăsit, după rădăcină, ca
- * „Țeavă spartă” să se potrivească și cu „o țeavă s-a spart”.
+ * Detaliul bifat apare în text? Cuvintele lui de conținut (de peste patru
+ * litere) trebuie regăsite după rădăcină, ca „Țeavă spartă” să se potrivească
+ * și cu „o țeavă s-a spart”. La un detaliu de trei cuvinte sau mai lung poate
+ * lipsi unul, reformulat; la unul scurt, ca „Groapă adâncă”, nu: „adâncă” e
+ * exact informația pe care omul a bifat-o.
  */
 export function mentions(text: string, detail: string): boolean {
   const words = plain(text).match(/[a-z]+/g) ?? [];
   const roots = (plain(detail).match(/[a-z]+/g) ?? [])
     .filter((word) => word.length > 4 && !COMMON.has(word))
-    .map((word) => word.slice(0, 4));
-  return roots.length === 0 || roots.some((root) => words.some((word) => word.startsWith(root)));
+    // Rădăcina scurtă prinde și formele cu vocala schimbată („groapă”, „gropi”).
+    .map((word) => word.slice(0, word.length > 6 ? 4 : 3));
+  const missing = roots.filter((root) => !words.some((word) => word.startsWith(root))).length;
+  return missing <= Math.floor(roots.length / 3);
 }
 
 /** Ce nu are ce căuta în partea scrisă de AI: deschideri, adrese, cereri, legi, telefoane. */
@@ -61,7 +65,8 @@ export function textProblems(
     if (found) problems.push(`interzis în ${name}: ${found}`);
   }
   for (const detail of details) {
-    if (!mentions(facts, detail) && !mentions(facts, formalDetail(detail))) {
+    const text = `${facts} ${effect}`;
+    if (!mentions(text, detail) && !mentions(text, formalDetail(detail))) {
       problems.push(`lipsește: ${detail}`);
     }
   }
@@ -71,6 +76,11 @@ export function textProblems(
     if (!known.has(number) && number !== "00") problems.push(`cifră nouă: ${number}`);
   }
   if (/\d/.test(effect)) problems.push("cifră în efect");
+  // „Aproximativ” schimbă ce a spus omul: „de 2 săptămâni” nu e „de circa 2 săptămâni”.
+  const hedge = facts.match(/\b(aproximativ|circa|în jur de)\b/i)?.[0];
+  if (hedge && !/aprox|circa|vreo|\bcam\b|in jur/.test(plain(description))) {
+    problems.push(`adăugat de la tine: ${hedge}`);
+  }
   const foreign = `${facts} ${effect}`.match(FOREIGN)?.[0];
   if (foreign) problems.push(`cuvânt străin: ${foreign}`);
   return problems;
