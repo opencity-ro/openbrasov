@@ -9,14 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { inServiceArea } from "@/lib/geo/area";
 import { t } from "@/lib/messages";
 import { saveConsent, useConsent } from "@/lib/report/consent";
-import {
-  DESCRIPTION_MIN,
-  detailsProblem,
-  plainProblem,
-  SURE_CONFIDENCE,
-  TEXT_MAX,
-  TEXT_MIN,
-} from "@/lib/report/details";
+import { detailsProblem, SURE_CONFIDENCE, TEXT_MAX, TEXT_MIN } from "@/lib/report/details";
 import {
   clearDraft,
   EMPTY_DETAILS,
@@ -30,6 +23,7 @@ import {
   type SentReport,
 } from "@/lib/report/draft";
 import type { Petitioner } from "@/lib/report/email";
+import { templateProblem } from "@/lib/report/letter";
 import { forgetPetitionerInTab, loadPetitioner, savePetitioner } from "@/lib/report/petitioner";
 import { MAX_PHOTOS, type PreparedPhoto } from "@/lib/report/photo";
 import { REPORT_CATEGORIES } from "@/lib/reports/categories";
@@ -106,8 +100,6 @@ export function ReportWizard() {
   // Paragraful despre problemă (pasul 2) și sesizarea întreagă (pasul 4).
   const [problemText, setProblemText] = useState<ReportText | null>(null);
   const [writingProblem, setWritingProblem] = useState(false);
-  // AI-ul n-a reușit: descrierea omului ține locul textului.
-  const [aiFailed, setAiFailed] = useState(false);
   // Omul s-a întors de la text la bife și descriere.
   const [editDetails, setEditDetails] = useState(false);
   const [text, setText] = useState<ReportText | null>(null);
@@ -222,6 +214,7 @@ export function ReportWizard() {
 
   const writeParagraph = () => {
     if (!details.category || !problemSource) return;
+    const { category } = details;
     const source = problemSource;
     const form = new FormData();
     form.append("category", details.category);
@@ -232,15 +225,15 @@ export function ReportWizard() {
     void fetch("/api/sesizare/text", { method: "POST", body: form })
       .then((response) => (response.ok ? response.json() : null))
       .catch(() => null)
-      .then((answer: { problem?: unknown } | null) => {
+      .then((answer: { problem?: unknown; ai?: unknown } | null) => {
         setWritingProblem(false);
         const value = typeof answer?.problem === "string" ? answer.problem.trim() : "";
-        if (value) {
-          setProblemText({ value, source });
-          setAiFailed(false);
-        } else {
-          setAiFailed(true);
-        }
+        // Fără răspuns de la server, același șablon se completează aici.
+        setProblemText(
+          value
+            ? { value, source, ai: answer?.ai === true }
+            : { value: templateProblem(category, details.checks, details.description), source },
+        );
       });
   };
 
@@ -248,7 +241,7 @@ export function ReportWizard() {
   // dacă s-a schimbat ceva din ce intră în ea (categoria, problema, locul).
   const source =
     details.category && paragraph && place
-      ? JSON.stringify([details.category, paragraph.value.trim(), place, photos.length > 0])
+      ? JSON.stringify([details.category, paragraph.value.trim(), place])
       : null;
   const writing = step === "review" && source !== null && text?.source !== source;
   useEffect(() => {
@@ -260,7 +253,6 @@ export function ReportWizard() {
     form.append("latitude", String(place.point.latitude));
     form.append("longitude", String(place.point.longitude));
     if (place.spot) form.append("spot", place.spot);
-    if (photos.length > 0) form.append("photos", "1");
     void fetch("/api/sesizare/text", { method: "POST", body: form })
       .then((response) => (response.ok ? response.json() : null))
       .catch(() => null)
@@ -276,18 +268,15 @@ export function ReportWizard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [writing, source]);
 
-  // Ce lipsește la descriere. Fără AI, descrierea omului devine textul, deci e obligatorie.
+  // Ce lipsește la bife sau la descriere.
   const problem = !details.category
     ? null
-    : (detailsProblem({
+    : detailsProblem({
         category: details.category,
         details: details.checks,
         description: details.description,
         sure: guessIsSure(details),
-      }) ??
-      (aiFailed && !paragraph && details.description.trim().length < DESCRIPTION_MIN
-        ? ("description" as const)
-        : null));
+      });
 
   const textReady =
     text !== null &&
@@ -345,7 +334,6 @@ export function ReportWizard() {
     setPlace(null);
     setDetails(EMPTY_DETAILS);
     setProblemText(null);
-    setAiFailed(false);
     setText(null);
     setSent(null);
     setVia(null);
@@ -446,9 +434,8 @@ export function ReportWizard() {
               problem={tried ? problem : null}
               onChange={setDetails}
               paragraph={paragraph}
-              aiFailed={aiFailed}
               onParagraph={(value) =>
-                problemSource && setProblemText({ value, source: problemSource })
+                problemSource && setProblemText({ ...paragraph, value, source: problemSource })
               }
               onRewrite={writeParagraph}
             />
@@ -480,13 +467,6 @@ export function ReportWizard() {
                   }
                   // Textul de dinainte e încă bun: îl arătăm din nou, fără să-l rescriem.
                   if (paragraph) return setEditDetails(false);
-                  if (aiFailed && problemSource) {
-                    setProblemText({
-                      value: plainProblem(details.checks, details.description),
-                      source: problemSource,
-                    });
-                    return setStep("place");
-                  }
                   writeParagraph();
                 }}
               >
@@ -495,7 +475,7 @@ export function ReportWizard() {
                     <Loader2 className="animate-spin" aria-hidden="true" />
                     {t.report.detailsWriting}
                   </>
-                ) : detailsView === "text" || paragraph || aiFailed ? (
+                ) : detailsView === "text" || paragraph ? (
                   <>
                     {t.report.next}
                     <ArrowRight aria-hidden="true" />

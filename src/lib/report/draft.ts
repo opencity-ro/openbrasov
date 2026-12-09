@@ -42,7 +42,7 @@ export type ReportDetails = {
  * Un text și din ce a fost scris, ca să se scrie din nou doar când ceva s-a
  * schimbat: paragraful despre problemă (pasul 2) sau sesizarea întreagă (pasul 4).
  */
-export type ReportText = { value: string; source: string; failed?: boolean };
+export type ReportText = { value: string; source: string; failed?: boolean; ai?: boolean };
 
 export const EMPTY_DETAILS: ReportDetails = {
   category: null,

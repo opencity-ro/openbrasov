@@ -186,7 +186,6 @@ export function DetailsStep({
   problem,
   onChange,
   paragraph,
-  aiFailed,
   onParagraph,
   onRewrite,
 }: {
@@ -195,29 +194,23 @@ export function DetailsStep({
   /** Ce lipsește, arătat după ce omul a încercat să meargă mai departe. */
   problem: "description" | "detailsOrDescription" | "tooLong" | null;
   onChange: (details: ReportDetails) => void;
-  /** Textul scris de AI pentru bifele și descrierea de acum, dacă există. */
+  /** Partea despre problemă, scrisă pentru bifele și descrierea de acum, dacă există. */
   paragraph: ReportText | null;
-  aiFailed: boolean;
   onParagraph: (value: string) => void;
   onRewrite: () => void;
 }) {
   const ids = { description: useId(), hint: useId(), text: useId() };
   const { category, checks, description } = details;
   const options = detailOptions(category);
-  const needsDescription =
-    category === "other" ||
-    (!guessIsSure(details) && checks.length === 0) ||
-    (aiFailed && !paragraph);
+  const needsDescription = category === "other" || (!guessIsSure(details) && checks.length === 0);
   const descriptionProblem = problem === "description" || problem === "detailsOrDescription";
 
   const hint =
-    aiFailed && !paragraph
-      ? t.report.detailsAiFailed
-      : category === "other"
-        ? t.report.detailsDescriptionNeeded
-        : needsDescription
-          ? t.report.detailsNeeded
-          : t.report.detailsDescriptionOptional;
+    category === "other"
+      ? t.report.detailsDescriptionNeeded
+      : needsDescription
+        ? t.report.detailsNeeded
+        : t.report.detailsDescriptionOptional;
 
   const header = (title: string) => (
     <div className="flex flex-col gap-1.5">
@@ -255,7 +248,7 @@ export function DetailsStep({
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-3">
             <Label htmlFor={ids.text} className="flex items-center gap-2 text-base font-semibold">
-              <Sparkles className="text-primary size-4" aria-hidden="true" />
+              {paragraph.ai && <Sparkles className="text-primary size-4" aria-hidden="true" />}
               {t.report.detailsText}
             </Label>
             <Button type="button" variant="outline" size="sm" onClick={onRewrite}>
@@ -274,7 +267,7 @@ export function DetailsStep({
             onChange={(event) => onParagraph(event.target.value)}
           />
           <p id={ids.hint} className="text-muted-foreground text-sm">
-            {t.report.detailsTextHint}
+            {paragraph.ai ? t.report.detailsTextHint : t.report.detailsTextHintPlain}
           </p>
         </div>
       </div>
@@ -346,19 +339,13 @@ export function DetailsStep({
         />
         <p
           id={ids.hint}
-          role={descriptionProblem || (aiFailed && !paragraph) ? "alert" : undefined}
+          role={descriptionProblem ? "alert" : undefined}
           className={cn(
             "flex items-center gap-1.5 text-sm",
-            descriptionProblem
-              ? "text-destructive font-medium"
-              : aiFailed && !paragraph
-                ? "text-foreground font-medium"
-                : "text-muted-foreground",
+            descriptionProblem ? "text-destructive font-medium" : "text-muted-foreground",
           )}
         >
-          {(descriptionProblem || (aiFailed && !paragraph)) && (
-            <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
-          )}
+          {descriptionProblem && <AlertCircle className="size-4 shrink-0" aria-hidden="true" />}
           {hint}
         </p>
       </div>

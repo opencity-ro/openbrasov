@@ -2,18 +2,19 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { inServiceArea } from "@/lib/geo/area";
 import { resolveAddress } from "@/lib/geo/reverse-geocode";
-import { composeReport, takeAiTurn, writeProblem } from "@/lib/report/ai";
+import { takeAiTurn, writeProblem } from "@/lib/report/ai";
 import { DESCRIPTION_MAX, detailsProblem, knownDetails, TEXT_MAX } from "@/lib/report/details";
+import { composeLetter, templateProblem } from "@/lib/report/letter";
 import { REPORT_CATEGORIES } from "@/lib/reports/categories";
 
 /**
  * Textul sesizării, în două feluri de cereri:
  *
- * - fără `problem` (pasul 2): AI-ul scrie paragraful despre problemă din
- *   categorie, bife și descriere. Poza și locul nu trec pe aici. Fără AI
- *   (limită, pană, text respins), `problem` vine `null` și omul o scrie el.
- * - cu `problem` (pasul 4): paragraful, așa cum l-a lăsat omul, intră în
- *   scheletul sesizării, cu adresa locului. Aici nu lucrează AI-ul.
+ * - fără `problem` (pasul 2): partea despre problemă (faptele și efectul), din
+ *   categorie, bife și descriere. O scrie AI-ul; fără el (limită, pană, text
+ *   respins), o scrie șablonul, în același stil. Poza și locul nu trec pe aici.
+ * - cu `problem` (pasul 4): partea despre problemă, așa cum a lăsat-o omul,
+ *   intră în scrisoare, cu adresa locului, legea și cererea. Fără AI.
  *
  * Legile nu trec pe aici: le pune pagina, din tabelul nostru.
  */
@@ -45,10 +46,12 @@ export async function POST(request: NextRequest) {
     ) {
       return fail();
     }
-    const { label } = await resolveAddress(point.latitude, point.longitude);
-    const address = spot && spot !== label ? `${spot}, ${label}` : label;
+    const { label, kind } = await resolveAddress(point.latitude, point.longitude);
     return NextResponse.json(
-      { ok: true, text: composeReport({ category, address }, problem, form.get("photos") === "1") },
+      {
+        ok: true,
+        text: composeLetter(category, { label, kind, spot: spot || null, point }, problem),
+      },
       { headers: NO_STORE },
     );
   }
@@ -62,5 +65,12 @@ export async function POST(request: NextRequest) {
   const written = (await takeAiTurn("text"))
     ? await writeProblem({ category, details, description })
     : null;
-  return NextResponse.json({ ok: true, problem: written }, { headers: NO_STORE });
+  return NextResponse.json(
+    {
+      ok: true,
+      problem: written ?? templateProblem(category, details, description),
+      ai: written !== null,
+    },
+    { headers: NO_STORE },
+  );
 }

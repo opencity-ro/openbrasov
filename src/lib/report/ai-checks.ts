@@ -1,3 +1,5 @@
+import { formalDetail } from "./letter";
+
 /**
  * Verificările textului scris de AI, înainte să ajungă la om. Un text care nu
  * trece se mai cere o dată; dacă nici a doua oară nu trece, sesizarea primește
@@ -30,28 +32,46 @@ export function mentions(text: string, detail: string): boolean {
   return roots.length === 0 || roots.some((root) => words.some((word) => word.startsWith(root)));
 }
 
-/** Ce nu are ce căuta în paragraful despre problemă: adresări, cereri, legi, telefoane. */
+/** Ce nu are ce căuta în partea scrisă de AI: deschideri, adrese, cereri, legi, telefoane. */
 const FORBIDDEN =
-  /subsemnat|stimat|vă rog|vă solicit|solicităm|\blegea?\b|\bart\.|\bO\.?U?\.?G\.?\b|ordonanț|petiți|cu stimă|\d{6,}|@/i;
+  /subsemnat|stimat|aduc la cuno|la adresa|vă rog|vă solicit|solicităm|\blegea?\b|\bart\.|\bO\.?U?\.?G\.?\b|ordonanț|petiți|cu stimă|\d{6,}|@/i;
+
+/** Cuvinte englezești care scapă uneori modelului în mijlocul unei fraze românești. */
+const FOREIGN =
+  /\b(the|and|with|of|is|vicinity|nearby|area|street|road|however|which|this|that|please)\b/i;
 
 /**
- * Ce e greșit în text, față de ce a dat omul; listă goală dacă e bun. Cifrele
- * noi (o dimensiune, o dată) sunt invenții: orice cifră din text trebuie să
- * fie și în ce a scris sau a ales omul.
+ * Ce e greșit la fapte și la efect, față de ce a dat omul; listă goală dacă e
+ * bun. Cifrele noi (o dimensiune, o dată) sunt invenții: orice cifră din fapte
+ * trebuie să fie și în ce a scris sau a ales omul, iar efectul nu are cifre.
  */
 export function textProblems(
-  text: string,
+  { facts, effect }: { facts: string; effect: string },
   { details, description }: { details: string[]; description: string },
 ): string[] {
   const problems: string[] = [];
-  if (text.length < 30) problems.push("prea scurt");
-  if (text.length > 400 + description.length * 1.5) problems.push("prea lung");
-  if (FORBIDDEN.test(text)) problems.push(`interzis: ${text.match(FORBIDDEN)?.[0]}`);
-  for (const detail of details) if (!mentions(text, detail)) problems.push(`lipsește: ${detail}`);
+  if (facts.length > 400 + description.length * 1.5) problems.push("fapte prea lungi");
+  if (effect.length < 30) problems.push("efect lipsă sau prea scurt");
+  if (effect.length > 300) problems.push("efect prea lung");
+  for (const [name, text] of [
+    ["fapte", facts],
+    ["efect", effect],
+  ]) {
+    const found = text.match(FORBIDDEN)?.[0];
+    if (found) problems.push(`interzis în ${name}: ${found}`);
+  }
+  for (const detail of details) {
+    if (!mentions(facts, detail) && !mentions(facts, formalDetail(detail))) {
+      problems.push(`lipsește: ${detail}`);
+    }
+  }
   const known = new Set(`${description} ${details.join(" ")}`.match(/\d+/g) ?? []);
-  for (const number of text.match(/\d+/g) ?? []) {
+  for (const number of facts.match(/\d+/g) ?? []) {
     // „ora 21” devine des „ora 21:00”; minutele zero nu spun nimic nou.
     if (!known.has(number) && number !== "00") problems.push(`cifră nouă: ${number}`);
   }
+  if (/\d/.test(effect)) problems.push("cifră în efect");
+  const foreign = `${facts} ${effect}`.match(FOREIGN)?.[0];
+  if (foreign) problems.push(`cuvânt străin: ${foreign}`);
   return problems;
 }

@@ -18,22 +18,39 @@ describe("verificarea textului scris de AI", () => {
     expect(mentions("Semaforul nu funcționează.", "Groapă adâncă")).toBe(false);
   });
 
-  it("primește un text care spune doar ce a dat omul", () => {
-    const text = "Dintr-o țeavă spartă curge apă pe trotuar de ieri dimineață.";
-    expect(textProblems(text, input)).toEqual([]);
+  const effect = "Apa care curge deteriorează trotuarul și îngreunează trecerea pietonilor.";
+
+  it("primește faptele care spun doar ce a dat omul", () => {
+    const facts = "Dintr-o țeavă spartă curge apă pe trotuar de ieri dimineață.";
+    expect(textProblems({ facts, effect }, input)).toEqual([]);
+  });
+
+  it("primește fapte goale când nu e nimic bifat și descrierea n-are sens", () => {
+    expect(textProblems({ facts: "", effect }, { details: [], description: "asdfgh" })).toEqual([]);
   });
 
   it("respinge cifrele inventate, legile, cererile și telefoanele", () => {
-    const text =
+    const facts =
       "Dintr-o țeavă spartă curge apă de 3 zile, conform Legea 241/2006. Vă rog să interveniți, tel 0722123456.";
-    const problems = textProblems(text, input).join(" | ");
+    const problems = textProblems({ facts, effect }, input).join(" | ");
     expect(problems).toContain("cifră nouă: 3");
     expect(problems).toContain("interzis");
   });
 
   it("respinge textul care uită un detaliu bifat", () => {
-    expect(textProblems("Pe trotuar este o problemă care trebuie rezolvată.", input)).toContain(
-      "lipsește: Țeavă spartă, curge apă",
-    );
+    expect(
+      textProblems({ facts: "Pe trotuar este o problemă care trebuie rezolvată.", effect }, input),
+    ).toContain("lipsește: Țeavă spartă, curge apă");
+  });
+
+  it("cere un efect, fără cifre și fără adresă", () => {
+    const facts = "Dintr-o țeavă spartă curge apă.";
+    expect(textProblems({ facts, effect: "" }, input)).toContain("efect lipsă sau prea scurt");
+    expect(
+      textProblems({ facts, effect: "Apa a inundat 3 subsoluri de pe strada Lungă." }, input),
+    ).toContain("cifră în efect");
+    expect(
+      textProblems({ facts: `${facts} Locul este la adresa Strada Lungă.`, effect }, input).join(),
+    ).toContain("interzis");
   });
 });
