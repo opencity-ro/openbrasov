@@ -927,7 +927,7 @@
         "footer": "ID-ul sesizării: {reference}. Sesizare creată prin Open Brașov (openbrasov.ro)."
       },
       "sentTitle": "Apasă Trimite în email",
-      "sentBody": "Emailul s-a deschis gata scris. Când pleacă, ne ajunge o copie și sesizarea se confirmă aici singură.",
+      "sentBody": "Emailul s-a deschis precompletat. După ce îl trimiți, statusul se actualizează automat și sesizarea se confirmă.",
       "statusWaiting": "În așteptare",
       "statusConfirmed": "Confirmată",
       "waitTime": "Timp trecut:",
