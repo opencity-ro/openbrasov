@@ -633,6 +633,11 @@ export function SendScreen({
       <p className="text-muted-foreground text-sm">{t.report.send.copyLead}</p>
       <div className="flex flex-wrap gap-2">
         <CopyButton label={t.report.send.copyTo} value={email.to.join(", ")} />
+        <CopyButton
+          label={t.report.send.copyBcc}
+          value={email.bcc.join(", ")}
+          copiedLabel={t.report.send.copiedBcc}
+        />
         <CopyButton label={t.report.send.copySubject} value={email.subject} />
         <CopyButton label={t.report.send.copyBody} value={email.body} />
       </div>
@@ -829,7 +834,16 @@ async function copyText(value: string): Promise<void> {
   if (!copied) throw new Error("copy failed");
 }
 
-function CopyButton({ label, value }: { label: string; value: string }) {
+function CopyButton({
+  label,
+  value,
+  copiedLabel = t.report.send.copied,
+}: {
+  label: string;
+  value: string;
+  /** Ce scrie butonul 2 secunde după copiere. */
+  copiedLabel?: string;
+}) {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return;
@@ -849,7 +863,7 @@ function CopyButton({ label, value }: { label: string; value: string }) {
       }
     >
       {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-      <span aria-live="polite">{copied ? t.report.send.copied : label}</span>
+      <span aria-live="polite">{copied ? copiedLabel : label}</span>
     </Button>
   );
 }
