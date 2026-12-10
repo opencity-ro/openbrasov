@@ -193,7 +193,7 @@ export async function POST(request: NextRequest) {
     return fail(500);
   }
 
-  // Echipa află de sesizare ca ciornă; confirmarea vine la „Da, am trimis”.
+  // Echipa află de sesizare ca ciornă; confirmarea vine cu copia din BCC.
   after(() => notifyTeam(admin, report.id, "draft"));
   return NextResponse.json(
     {

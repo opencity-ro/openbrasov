@@ -10,8 +10,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * Copia emailului de sesizare, primită de Resend la adresa de dovadă din BCC
  * (`sesizare-<id>@openbrasov.ro`) și anunțată aici printr-un webhook semnat.
  * Webhookul aduce doar adresele și subiectul; conținutul emailului (cu numele
- * și domiciliul omului) nu îl cerem niciodată. Copia confirmă sesizarea la fel
- * ca butonul „Da, am trimis”.
+ * și domiciliul omului) nu îl cerem niciodată. Copia e singurul lucru care
+ * confirmă sesizarea.
  */
 
 const NO_STORE = { "Cache-Control": "private, no-store" };

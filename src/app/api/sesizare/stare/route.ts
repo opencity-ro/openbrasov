@@ -5,7 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
  * A ajuns copia emailului? Ecranul de trimitere întreabă din câteva în câteva
- * secunde, ca sesizarea să se confirme singură, fără butonul „Da, am trimis”.
+ * secunde, ca sesizarea să se confirme singură când ajunge copia din BCC.
  * Răspunde doar browserului care a creat sesizarea (`token`).
  */
 

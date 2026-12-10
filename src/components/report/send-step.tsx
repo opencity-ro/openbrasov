@@ -523,12 +523,12 @@ const POLL_MS = 4000;
 const elapsed = (seconds: number) =>
   seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min`;
 
-/** Starea sesizării, sus pe card: în așteptare (cu punct care pulsează) sau confirmată. */
+/** Starea sesizării: în așteptare (cu punct care pulsează) sau confirmată. */
 function StatusBadge({ confirmed }: { confirmed: boolean }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-2 self-start rounded-full px-3 py-1 text-sm font-semibold",
+        "inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-semibold",
         confirmed ? "bg-primary/12 text-primary" : "text-[var(--brand-orange)]",
       )}
       style={
@@ -550,12 +550,37 @@ function StatusBadge({ confirmed }: { confirmed: boolean }) {
   );
 }
 
+/** Semnul din mijloc: plicul care așteaptă, cu unde care pleacă din el, apoi bifa. */
+function ProofMark({ confirmed }: { confirmed: boolean }) {
+  if (confirmed) {
+    return (
+      <span className="bg-primary text-primary-foreground animate-in fade-in zoom-in-50 flex size-16 items-center justify-center rounded-full duration-300 motion-reduce:animate-none">
+        <Check className="size-8" strokeWidth={2.5} aria-hidden="true" />
+      </span>
+    );
+  }
+  return (
+    <span className="relative flex size-16 items-center justify-center text-[var(--brand-orange)]">
+      <span
+        className="absolute inset-0 animate-ping rounded-full bg-current opacity-20 [animation-duration:2s] motion-reduce:hidden"
+        aria-hidden="true"
+      />
+      <span
+        className="relative flex size-16 items-center justify-center rounded-full"
+        style={{ backgroundColor: "color-mix(in oklab, var(--brand-orange) 16%, transparent)" }}
+      >
+        <Mail className="size-7" aria-hidden="true" />
+      </span>
+    </span>
+  );
+}
+
 /**
- * Ecranul de trimitere: emailul e deja deschis în aplicația aleasă. Copia din
- * BCC confirmă sesizarea la server; ecranul întreabă din câteva în câteva
+ * Ecranul de trimitere: emailul e deja deschis în aplicația aleasă. Doar copia
+ * din BCC confirmă sesizarea; ecranul întreabă serverul din câteva în câteva
  * secunde și trece singur pe „Confirmată”. Până atunci omul poate redeschide
- * emailul, copia de mână, confirma cu butonul sau renunța. Înapoi nu se mai
- * poate: sesizarea are deja ID-ul ei.
+ * emailul, copia de mână sau renunța. Înapoi nu se mai poate: sesizarea are
+ * deja ID-ul ei.
  */
 export function SendScreen({
   category,
@@ -573,7 +598,7 @@ export function SendScreen({
   /** Anulată sau gata: o sesizare nouă, de la capăt. */
   onRestart: () => void;
 }) {
-  const [busy, setBusy] = useState<"confirm" | "cancel" | null>(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
   const [seconds, setSeconds] = useState(0);
@@ -614,18 +639,16 @@ export function SendScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [confirmed, sent.reference, sent.token]);
 
-  const act = async (kind: "confirm" | "cancel") => {
-    setBusy(kind);
+  const cancel = async () => {
+    setBusy(true);
     setError(null);
-    const answer = await call(
-      kind === "confirm" ? "/api/sesizare/trimis" : "/api/sesizare/anulare",
-    );
-    setBusy(null);
+    const answer = await call("/api/sesizare/anulare");
+    setBusy(false);
     if (!answer?.ok) {
-      setError(kind === "confirm" ? t.report.send.confirmFailed : t.report.send.undoFailed);
+      setError(t.report.send.undoFailed);
       return;
     }
-    (kind === "confirm" ? onConfirmed : onRestart)();
+    onRestart();
   };
 
   const copies = (
@@ -647,56 +670,60 @@ export function SendScreen({
   return (
     <>
       <div className="flex flex-col gap-6">
-        <div className="flex flex-col gap-3">
-          <div role="status" aria-live="polite" className="flex">
+        <section
+          className={cn(
+            "flex flex-col items-center gap-4 rounded-3xl border px-5 py-8 text-center transition-colors sm:px-8 sm:py-10",
+            confirmed ? "border-primary/30 bg-primary/5" : "border-border bg-card",
+          )}
+        >
+          <ProofMark confirmed={confirmed} />
+          <div role="status" aria-live="polite">
             <StatusBadge confirmed={confirmed} />
           </div>
-          <h1 className="font-heading text-3xl font-bold">
-            {confirmed
-              ? t.report.send.doneTitle
-              : manual
-                ? t.report.send.manualTitle
-                : t.report.send.sentTitle}
-          </h1>
-          <p className="text-muted-foreground max-w-prose leading-relaxed">
-            {confirmed
-              ? t.report.send.doneBody
-              : manual
-                ? t.report.send.manualBody
-                : t.report.send.sentBody}
+          <div className="flex max-w-md flex-col gap-2">
+            <h1 className="font-heading text-3xl font-bold text-balance">
+              {confirmed
+                ? t.report.send.doneTitle
+                : manual
+                  ? t.report.send.manualTitle
+                  : t.report.send.sentTitle}
+            </h1>
+            <p className="text-muted-foreground leading-relaxed text-pretty">
+              {confirmed
+                ? t.report.send.doneBody
+                : manual
+                  ? t.report.send.manualBody
+                  : t.report.send.sentBody}
+            </p>
+          </div>
+
+          {!confirmed && (
+            <div className="flex w-full max-w-xs flex-col items-center gap-2">
+              <div
+                className="bg-muted relative h-1.5 w-full overflow-hidden rounded-full"
+                aria-hidden="true"
+              >
+                <span
+                  className="animate-wait-slide absolute inset-y-0 left-0 w-2/5 rounded-full motion-reduce:w-full motion-reduce:animate-none motion-reduce:opacity-40"
+                  style={{
+                    backgroundImage:
+                      "linear-gradient(90deg, transparent, var(--brand-orange), transparent)",
+                  }}
+                />
+              </div>
+              <p className="text-muted-foreground text-sm tabular-nums">
+                {t.report.send.waitTime.replace("{time}", elapsed(seconds))}
+              </p>
+            </div>
+          )}
+
+          <p className="border-border mt-2 flex flex-col items-center gap-0.5 border-t pt-4 sm:w-full sm:max-w-xs">
+            <span className="text-muted-foreground text-sm">{t.report.send.referenceLabel}</span>
+            <span className="font-heading text-2xl font-bold tabular-nums">{sent.reference}</span>
           </p>
-        </div>
+        </section>
 
-        {confirmed ? (
-          <div className="border-primary/30 bg-primary/5 animate-in fade-in zoom-in-95 flex max-w-xl items-center gap-3 rounded-2xl border p-4 duration-300 motion-reduce:animate-none">
-            <span className="bg-primary text-primary-foreground flex size-9 shrink-0 items-center justify-center rounded-full">
-              <Check className="size-5" aria-hidden="true" />
-            </span>
-            <p className="text-sm leading-snug font-medium">{t.report.send.confirmedNote}</p>
-          </div>
-        ) : (
-          <div className="border-border bg-card flex max-w-xl flex-col gap-3 rounded-2xl border p-4">
-            <div className="flex items-baseline justify-between gap-3">
-              <p className="font-semibold">{t.report.send.waitTitle}</p>
-              <span className="text-muted-foreground text-sm tabular-nums">{elapsed(seconds)}</span>
-            </div>
-            <div className="bg-muted relative h-2 overflow-hidden rounded-full" aria-hidden="true">
-              <span
-                className="animate-wait-slide absolute inset-y-0 left-0 w-2/5 rounded-full motion-reduce:w-full motion-reduce:animate-none motion-reduce:opacity-40"
-                style={{
-                  backgroundImage:
-                    "linear-gradient(90deg, transparent, var(--brand-orange), transparent)",
-                }}
-              />
-            </div>
-            <p className="text-muted-foreground text-sm leading-snug">{t.report.send.waitNote}</p>
-          </div>
-        )}
-
-        <p className="flex flex-col gap-0.5">
-          <span className="text-muted-foreground text-sm">{t.report.send.referenceLabel}</span>
-          <span className="font-heading text-2xl font-bold tabular-nums">{sent.reference}</span>
-        </p>
+        {!confirmed && <p className="text-muted-foreground text-sm">{t.report.send.waitNote}</p>}
 
         {manual && copies}
 
@@ -754,12 +781,7 @@ export function SendScreen({
               <Button variant="outline" size="sm" onClick={() => setAsking(false)}>
                 {t.report.send.cancelNo}
               </Button>
-              <Button
-                variant="destructive"
-                size="sm"
-                disabled={busy !== null}
-                onClick={() => void act("cancel")}
-              >
+              <Button variant="destructive" size="sm" disabled={busy} onClick={() => void cancel()}>
                 {t.report.send.cancelYes}
               </Button>
             </div>
@@ -788,27 +810,16 @@ export function SendScreen({
             </Button>
           </>
         ) : (
-          <>
-            <Button
-              variant="outline"
-              size="xl"
-              className="text-sm"
-              disabled={busy !== null}
-              onClick={() => setAsking(true)}
-            >
-              <X aria-hidden="true" />
-              {t.report.send.cancel}
-            </Button>
-            <Button
-              size="xl"
-              className="flex-1 text-sm sm:ml-auto sm:flex-none"
-              disabled={busy !== null}
-              onClick={() => void act("confirm")}
-            >
-              <Send aria-hidden="true" />
-              {busy === "confirm" ? t.report.send.confirming : t.report.send.confirm}
-            </Button>
-          </>
+          <Button
+            variant="outline"
+            size="xl"
+            className="text-sm"
+            disabled={busy}
+            onClick={() => setAsking(true)}
+          >
+            <X aria-hidden="true" />
+            {t.report.send.cancel}
+          </Button>
         )}
       </Actions>
     </>

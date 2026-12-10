@@ -121,7 +121,7 @@ export async function findByReference(
 }
 
 /**
- * Sesizarea iese pe hartă, când omul apasă „Da, am trimis”. A doua apăsare nu
+ * Sesizarea iese pe hartă, când ajunge copia din BCC. A doua copie nu
  * mai schimbă nimic.
  */
 export async function markSent(admin: SupabaseClient, reportId: string): Promise<boolean> {

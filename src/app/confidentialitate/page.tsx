@@ -42,16 +42,17 @@ const SECTIONS: LegalSection[] = [
         <li>
           <strong>Sesizările</strong>: categoria, locul, textul și pozele (cea principală și, dacă o
           adaugi, cea de context) ajung pe serverele noastre când alegi aplicația de mail. Rămân
-          ascunse până confirmi că ai trimis emailul; atunci apar public pe hartă, cu poza și, dacă
-          ai cont, cu numele afișat mascat. O sesizare neconfirmată se șterge după 7 zile, cu tot cu
-          poze. Pentru limita de sesizări păstrăm o zi amprenta adresei IP, nu adresa însăși.
+          ascunse până ajunge la noi copia emailului trimis; atunci apar public pe hartă, cu poza
+          și, dacă ai cont, cu numele afișat mascat. O sesizare neconfirmată se șterge după 7 zile,
+          cu tot cu poze. Pentru limita de sesizări păstrăm o zi amprenta adresei IP, nu adresa
+          însăși.
         </li>
         <li>
           <strong>Detaliile interne ale sesizării.</strong> Odată cu sesizarea primim prenumele și
           numele cu care semnezi (fără domiciliu), bifele și descrierea scurtă, textul așa cum l-a
           scris AI-ul și dacă categoria a ales-o AI-ul sau tu. Le folosim ca să verificăm sesizările
           și să îmbunătățim textele scrise automat. Ni le trimitem pe email, cu pozele și textul,
-          când alegi aplicația de mail și încă o dată când confirmi trimiterea. Se șterg de pe
+          când alegi aplicația de mail și încă o dată când se confirmă trimiterea. Se șterg de pe
           serverele noastre odată cu sesizarea.
         </li>
         <li>
@@ -65,8 +66,7 @@ const SECTIONS: LegalSection[] = [
           de email, care ne anunță doar adresa la care a sosit; din ea aflăm că emailul a plecat și
           confirmăm sesizarea singuri. Conținutul copiei (inclusiv numele și domiciliul tău) nu îl
           cerem, nu îl deschidem și nu îl păstrăm pe serverele noastre; rămâne doar la Resend, care
-          o șterge singur după 30 de zile. Dacă ștergi adresa din BCC, confirmi cu butonul „Da, am
-          trimis”.
+          o șterge singur după 30 de zile. Fără adresa din BCC sesizarea nu se poate confirma.
         </li>
         <li>
           <strong>Date tehnice strict necesare</strong> funcționării, cum ar fi cookie-ul care te
