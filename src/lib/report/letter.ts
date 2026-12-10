@@ -100,9 +100,9 @@ function where({ label, kind, point, spot }: LetterPlace): string {
   );
 }
 
-/** Prima literă mică, ca faptele să continue fraza de deschidere; o sigla rămâne cum e. */
+/** Prima literă mică, ca faptele să continue fraza de deschidere; o siglă rămâne cum e. */
 const continuing = (text: string) =>
-  /^\p{Lu}\p{Ll}/u.test(text) ? text.charAt(0).toLowerCase() + text.slice(1) : text;
+  /^\p{Lu}(?!\p{Lu})/u.test(text) ? text.charAt(0).toLowerCase() + text.slice(1) : text;
 
 /**
  * Sesizarea întreagă, în trei paragrafe. Cu `lead`, faptele (scrise de AI ca

@@ -84,6 +84,26 @@ describe("verificarea textului scris de AI", () => {
     ).toEqual([]);
   });
 
+  it("respinge culoarea desenului și împrejurimile din poză, nu și semaforul pe roșu", () => {
+    const input = { details: [], description: "" };
+    const effect = "Desenele afectează aspectul zonei și curățenia spațiului public.";
+    expect(
+      textProblems(
+        { facts: "Pe un zid a fost desenat un graffiti, sub formă de text roșu.", effect },
+        input,
+      ).join(),
+    ).toContain("roșu");
+    expect(
+      textProblems(
+        { facts: "Un autoturism stă într-o zonă cu vegetație de lângă apă.", effect },
+        input,
+      ).join(),
+    ).toContain("împrejurimi");
+    expect(
+      textProblems({ facts: "Semaforul rămâne tot timpul pe roșu pentru pietoni.", effect }, input),
+    ).toEqual([]);
+  });
+
   it("respinge gerunziul legat de alt subiect", () => {
     const input = { details: [], description: "" };
     const facts = "Un autoturism este parcat pe trotuar.";

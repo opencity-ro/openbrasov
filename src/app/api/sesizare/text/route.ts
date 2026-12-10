@@ -4,7 +4,7 @@ import { inServiceArea } from "@/lib/geo/area";
 import { resolveAddress } from "@/lib/geo/reverse-geocode";
 import { takeAiTurn, writeProblem } from "@/lib/report/ai";
 import { DESCRIPTION_MAX, detailsProblem, knownDetails } from "@/lib/report/details";
-import { composeLetter, templateProblem } from "@/lib/report/letter";
+import { composeLetter, looksLikeText, templateProblem } from "@/lib/report/letter";
 import { REPORT_CATEGORIES } from "@/lib/reports/categories";
 import { photoDataUrl, readPhoto } from "@/lib/server/photo-upload";
 
@@ -51,8 +51,11 @@ export async function POST(request: NextRequest) {
   // Poza e opțională: o sesizare se poate face și fără ea.
   const photo = await readPhoto(form.get("photo"));
 
+  // Fără poză, bife sau descriere cu sens, AI-ul n-are ce scrie: nu consumă din limită.
+  const material = photo !== null || details.length > 0 || looksLikeText(description);
+
   const [written, { label, kind }] = await Promise.all([
-    takeAiTurn("text").then((allowed) =>
+    (material ? takeAiTurn("text") : Promise.resolve(false)).then((allowed) =>
       allowed
         ? writeProblem({
             category,

@@ -51,6 +51,14 @@ describe("scrisoarea sesizării", () => {
     expect(third).toMatch(/^Vă solicit să /);
   });
 
+  it("trece în literă mică și un cuvânt de o literă, dar nu o siglă", () => {
+    const place = { label: "Strada Lungă 12", kind: "street" as const, spot: null, point };
+    const first = (facts: string) =>
+      composeLetter("stray_animal", place, { facts, effect: "" }, true).split("\n\n")[0];
+    expect(first("O haită de câini latră noaptea.")).toContain(", o haită de câini");
+    expect(first("ANAF a lăsat aici un panou.")).toContain(", ANAF a lăsat");
+  });
+
   it("fără faptele AI-ului, deschide cu problema categoriei", () => {
     const letter = composeLetter(
       "pothole",

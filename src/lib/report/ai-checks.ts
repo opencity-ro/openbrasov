@@ -88,6 +88,11 @@ export function textProblems(
   const identity =
     `${facts} ${effect}`.match(IDENTITY)?.[0] ?? `${facts} ${effect}`.match(PLATE)?.[0];
   if (identity) problems.push(`fără legătură cu problema: ${identity}`);
+  // Culoarea unui desen sau a unei inscripții nu ajută; „semaforul rămâne pe roșu" rămâne voie.
+  const paint = facts.match(
+    /\b(text|inscrip\p{L}*|graffiti|desen\p{L}*)\b[^.]{0,30}?\b(roș\p{L}*|negr\p{L}*|neagr\p{L}*|albastr\p{L}*|galben\p{L}*|verzi|verde|alb|albe|albă)\b/iu,
+  )?.[2];
+  if (paint) problems.push(`fără legătură cu problema: ${paint}`);
   // „Aproximativ” schimbă ce a spus omul: „de 2 săptămâni” nu e „de circa 2 săptămâni”.
   const hedge = facts.match(/\b(aproximativ|circa|în jur de)\b/i)?.[0];
   if (hedge && !/aprox|circa|vreo|\bcam\b|in jur/.test(plain(description))) {
@@ -100,6 +105,9 @@ export function textProblems(
       `gerunziu legat greșit („${dangling.slice(1).trim()}”): scrie cine e obligat, într-o propoziție proprie`,
     );
   }
+  // Ce se vede în spatele problemei, în poză, nu ajută instituția.
+  const scenery = facts.match(/în fundal|zon[aă] cu vegeta\p{L}*|lângă apă/iu)?.[0];
+  if (scenery) problems.push(`împrejurimi fără legătură cu problema: ${scenery}`);
   const foreign = `${facts} ${effect}`.match(FOREIGN)?.[0];
   if (foreign) problems.push(`cuvânt străin: ${foreign}`);
   return problems;
