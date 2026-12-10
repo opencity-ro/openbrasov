@@ -6,13 +6,15 @@ import { takeAiTurn, writeProblem } from "@/lib/report/ai";
 import { DESCRIPTION_MAX, detailsProblem, knownDetails } from "@/lib/report/details";
 import { composeLetter, templateProblem } from "@/lib/report/letter";
 import { REPORT_CATEGORIES } from "@/lib/reports/categories";
+import { photoDataUrl, readPhoto } from "@/lib/server/photo-upload";
 
 /**
  * Textul sesizării, întreg: trei paragrafe, ca o scrisoare către instituție.
  * Partea despre problemă (faptele și efectul) o scrie AI-ul din categorie,
  * bife și descriere; fără el (limită, pană, text respins), o scrie șablonul,
- * în același stil. Adresa locului, legea și cererea le pune scheletul, din
- * tabelele noastre, niciodată AI-ul. Poza nu trece pe aici.
+ * în același stil, și se uită la prima poză, dacă există, ca să scrie ce se
+ * vede în ea. Adresa locului, legea și cererea le pune scheletul, din
+ * tabelele noastre, niciodată AI-ul.
  */
 
 const NO_STORE = { "Cache-Control": "private, no-store" };
@@ -46,10 +48,19 @@ export async function POST(request: NextRequest) {
   const details = knownDetails(category, form.getAll("detail").map(String));
   // Pe server nu știm cât de sigur a fost AI-ul; cerem doar ce trebuie mereu.
   if (detailsProblem({ category, details, description, sure: true })) return fail();
+  // Poza e opțională: o sesizare se poate face și fără ea.
+  const photo = await readPhoto(form.get("photo"));
 
   const [written, { label, kind }] = await Promise.all([
     takeAiTurn("text").then((allowed) =>
-      allowed ? writeProblem({ category, details, description }) : null,
+      allowed
+        ? writeProblem({
+            category,
+            details,
+            description,
+            photo: photo ? photoDataUrl(photo) : null,
+          })
+        : null,
     ),
     resolveAddress(point.latitude, point.longitude),
   ]);

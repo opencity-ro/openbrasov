@@ -267,7 +267,7 @@ export function DetailsStep({
             onChange={(event) => onParagraph(event.target.value)}
           />
           <p id={ids.hint} className="text-muted-foreground text-sm">
-            {paragraph.ai ? t.report.detailsTextHint : t.report.detailsTextHintPlain}
+            {t.report.detailsTextHint}
           </p>
         </div>
       </div>

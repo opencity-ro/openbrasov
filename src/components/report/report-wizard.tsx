@@ -222,6 +222,8 @@ export function ReportWizard() {
     form.append("latitude", String(place.point.latitude));
     form.append("longitude", String(place.point.longitude));
     if (place.spot) form.append("spot", place.spot);
+    // Prima poză: AI-ul vede din ea câte vehicule sunt, ce fel de problemă e.
+    if (photos[0]) form.append("photo", photos[0].blob);
     setWritingProblem(true);
     setEditDetails(false);
     void fetch("/api/sesizare/text", { method: "POST", body: form })

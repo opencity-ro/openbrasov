@@ -83,9 +83,10 @@ export type LetterPlace = {
 
 /** Unde e problema, în propoziția de deschidere. Un cod de loc nu spune nimic unui funcționar. */
 function where({ label, kind, point }: LetterPlace): string {
+  // „Lângă …" vine și la o stradă, când punctul nu e chiar pe ea: nu e o adresă.
+  if (label.startsWith("Lângă ")) return letter.landmark.replace("{label}", `l${label.slice(1)}`);
   if (kind === "street") return letter.street.replace("{label}", label);
-  if (kind === "landmark")
-    return letter.landmark.replace("{label}", label.replace(/^Lângă/, "lângă"));
+  if (kind === "landmark") return letter.landmark.replace("{label}", label);
   const area = label.includes(", ") ? label.slice(label.indexOf(", ") + 2) : "Brașov";
   return letter.area
     .replace("{area}", area)

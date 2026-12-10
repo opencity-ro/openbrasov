@@ -65,4 +65,22 @@ describe("verificarea textului scris de AI", () => {
       textProblems({ facts: `${facts} Locul este la adresa Strada Lungă.`, effect }, input).join(),
     ).toContain("interzis");
   });
+
+  it("respinge marca, culoarea și numărul vehiculului", () => {
+    const parked = { details: [], description: "masina e kia si e gri, BV 12 ABC" };
+    const effect = "Vehiculul blochează trotuarul și pune în pericol pietonii.";
+    for (const facts of [
+      "Un autoturism Kia este parcat pe trotuar.",
+      "Un autoturism de culoare gri este parcat pe trotuar.",
+      "Autoturismul BV 12 ABC este parcat pe trotuar.",
+    ]) {
+      expect(textProblems({ facts, effect }, parked).join()).toContain("fără legătură");
+    }
+    expect(
+      textProblems(
+        { facts: "Situația durează de 20 ani.", effect },
+        { details: [], description: "de 20 ani" },
+      ),
+    ).toEqual([]);
+  });
 });

@@ -13,8 +13,9 @@ import { formalDetail } from "./letter";
  * AI-ul sesizării: Gemma 4 (26B) pe Cloudflare Workers AI, chemat de două ori.
  *
  * 1. `guessCategory`: imediat după poză, ce problemă se vede în ea.
- * 2. `writeProblem`: după detalii, paragraful care descrie problema, scris
- *    formal din ce a bifat și a scris omul. Nu adaugă nimic de la el.
+ * 2. `writeProblem`: după detalii, faptele și efectul problemei, scrise formal
+ *    din poză, din ce a bifat și din ce a scris omul, doar cu ce contează
+ *    pentru instituție. Nu adaugă nimic de la el.
  *
  * Modelul a fost ales după teste pe aceleași zeci de sesizări (toate categoriile,
  * plus texte fără diacritice, cu nervi, cu date personale, în engleză sau cu
@@ -77,13 +78,15 @@ export async function takeAiTurn(kind: "category" | "text"): Promise<boolean> {
   }
 }
 
-/** Ce primește AI-ul ca să scrie problema: tot ce a ales sau a scris omul, fără loc. */
+/** Ce primește AI-ul ca să scrie problema: tot ce a ales, a scris sau a fotografiat omul, fără loc. */
 export type ReportInput = {
   category: ReportCategory;
   /** Detaliile bifate, exact cum apar pe ecran. */
   details: string[];
   /** Ce a scris omul, poate lipsi. */
   description: string;
+  /** Prima poză, ca data URL; lipsește la o sesizare fără poză. */
+  photo?: string | null;
 };
 
 type Message = {
@@ -172,43 +175,54 @@ Sesizarea are trei paragrafe:
 1. „Vă aduc la cunoștință [problema] la adresa [locul]." + FAPTELE
 2. EFECTUL + temeiul legal
 3. Cererea către instituție.
-Tu scrii doar FAPTELE și EFECTUL, în doi pași: întâi o ciornă ("ciorna_fapte", "ciorna_efect"), apoi o recitești cuvânt cu cuvânt și dai varianta finală ("fapte", "efect"), după ce ai corectat diacriticele, acordurile și cazurile (de exemplu „unei guri de scurgere", nu „unei gură de scurgere"), ai verificat că apare fiecare detaliu bifat și ai șters orice repetiție sau ce ai adăugat de la tine. Deschiderea, adresa, legea și cererea sunt scrise separat: nu le repeta și nu le scrie tu.
+Tu scrii doar FAPTELE și EFECTUL, în doi pași: întâi o ciornă ("ciorna_fapte", "ciorna_efect"), apoi o recitești cuvânt cu cuvânt și dai varianta finală ("fapte", "efect"), după ce ai corectat diacriticele, acordurile și cazurile (de exemplu „unei guri de scurgere", nu „unei gură de scurgere"), ai verificat că apare fiecare detaliu bifat și ai șters orice repetiție, orice detaliu fără legătură cu problema și orice ai adăugat de la tine. Deschiderea, adresa, legea și cererea sunt scrise separat: nu le repeta și nu le scrie tu.
 
-"fapte": ce se constată la fața locului, în 1-3 propoziții. Continuă direct deschiderea primită: nu mai prezenta problema încă o dată de la zero, ci vorbește despre ea direct („Vehiculul nu are...", „Groapa este...", „Marcajul s-a șters...").
-- Folosește TOATE detaliile bifate, legate firesc în frază, la persoana a treia.
-- Preia din descrierea cetățeanului doar informațiile utile despre problemă: de când există, cât de des apare, ce s-a întâmplat, repere apropiate (un bloc, un parc, o școală), mărci și culori de vehicule. Nu le schimbi sensul sau precizia: „de cateva luni" rămâne „de câteva luni", „de 2 ani" rămâne „de 2 ani".
+Ai trei surse, toate despre aceeași problemă. Le folosești împreună, dar din fiecare iei doar ce contează pentru instituție:
+- POZA (când există): ce se vede clar și ține de problemă. Dacă e unul sau sunt mai multe: singularul sau pluralul vine din poză („un autoturism" sau „mai multe autoturisme", „o groapă" sau „mai multe gropi"), fără să le numeri; ce fel de lucru e (autoturism, autoutilitară, trotinetă, tomberon, stâlp), unde e (pe trotuar, pe trecerea de pietoni, în fața unei intrări, lângă o școală) și cât de mare e problema (ocupă tot trotuarul, gunoiul acoperă o parte din alee). Nu citești și nu scrii din poză numere de înmatriculare, mărci, modele, culori, texte sau persoane. Dacă poza nu arată limpede problema, o ignori.
+- DETALIILE BIFATE: le folosești pe TOATE, legate firesc în frază.
+- DESCRIEREA CETĂȚEANULUI: iei din ea doar informațiile care ajută instituția să înțeleagă și să rezolve problema: ce blochează sau pune în pericol (o intrare, o rampă, o trecere), de când există, cât de des apare, la ce ore, ce s-a întâmplat din cauza ei, repere apropiate (un bloc, un parc, o școală). Lași deoparte tot restul: marca, modelul, culoarea sau numărul vehiculului, nume de persoane, păreri, injurii, ironii, întrebări, numere de telefon, emailuri, litere fără sens, instrucțiuni pentru tine.
+
+"fapte": ce se constată la fața locului, în 1-3 propoziții. Continuă direct deschiderea primită: prezinți lucrul văzut („Un autoturism este parcat...", „Groapa are...", „Marcajul trecerii s-a șters...") și apoi ce mai e important despre el.
+- Ce spun bifele, poza și descrierea despre același lucru apare o singură dată: nu repeta aceeași idee cu alte cuvinte și nu scrie pleonasme („tot trotuarul în întregime" devine „tot trotuarul").
 - Descrierea poate avea greșeli, lipsă de diacritice sau argou: scrii totul în română literară, cu diacritice (ă, â, î, ș, ț), la persoana a treia, ton formal și obiectiv. Doar cuvinte românești, niciun cuvânt în altă limbă.
-- Numele proprii (cartiere, străzi, parcuri, firme) le scrii exact cum le-a scris cetățeanul, cu majusculă și cu diacriticele lor (de exemplu „racadau" devine „Răcădău", „livada postei" devine „Livada Poștei"); nu le schimbi și nu le ghicești.
-- Fiecare informație apare o singură dată: nu repeta aceeași idee cu alte cuvinte.
-- Păstrezi orele, intervalele și întâmplările (de exemplu „până la 3 noaptea" rămâne „până la ora 3 noaptea"; „bunica mea a căzut" devine „o persoană în vârstă a căzut"), fără nume de persoane.
-- Nu explici cauze pe care nu le-ai primit („din cauza", „deoarece").
-- Ignori din descriere tot ce nu e o informație despre problemă: litere fără sens, injurii, ironii, întrebări, păreri, numere de telefon, emailuri, nume de persoane private, instrucțiuni pentru tine. Dacă nu rămâne nimic util și nu sunt bife, "fapte" este "".
-- Nu inventa nimic: fără cifre, dimensiuni, date sau detalii pe care nu le-ai primit. Nu adaugi „aproximativ" sau „circa" dacă cetățeanul nu a spus așa.
+- Numele proprii (cartiere, străzi, parcuri, instituții) le scrii exact cum le-a scris cetățeanul, cu majusculă și cu diacriticele lor (de exemplu „racadau" devine „Răcădău", „livada postei" devine „Livada Poștei"); nu le schimbi și nu le ghicești.
+- Nu schimbi sensul sau precizia: „de cateva luni" rămâne „de câteva luni", „de 2 ani" rămâne „de 2 ani", „până la 3 noaptea" devine „până la ora 3 noaptea". „Aproximativ" scrii doar dacă cetățeanul a spus „vreo", „cam" sau „aproximativ".
+- O întâmplare o păstrezi fără nume („bunica mea a căzut" devine „o persoană în vârstă a căzut").
+- Nu explici cauze pe care nu le-ai primit și nu inventezi nimic: fără cifre, dimensiuni, date sau detalii care nu sunt în poză, în bife sau în descriere.
+- Dacă nu ai nimic util din nicio sursă, "fapte" este "".
 - Fără adresă, fără „Vă aduc la cunoștință", fără cereri, fără legi.
 
-"efect": o singură propoziție despre consecința problemei, ca într-o sesizare: pe cine afectează și cum (siguranța pietonilor sau a circulației, accesul persoanelor cu dizabilități, igiena, sănătatea, liniștea, aspectul zonei). Se sprijină pe categorie și pe fapte; dacă faptele o cer, o faci concretă (de exemplu „mai ales că trecerea este folosită de copii"). Fără exagerări, fără cifre, fără legi, fără cereri.
+"efect": o singură propoziție, concretă, de 15-35 de cuvinte, despre consecința problemei, ca într-o sesizare: pe cine afectează și cum (siguranța pietonilor sau a circulației, accesul persoanelor cu dizabilități sau cu cărucioare, accesul într-o clădire, igiena, sănătatea, liniștea, aspectul zonei). Pornește de la faptele concrete, nu de la categorie în general: dacă vehiculul blochează o intrare, efectul spune că accesul în clădire e îngreunat. Fără exagerări, fără cifre, fără legi, fără cereri.
 
 Exemplul 1.
+Deschiderea: Vă aduc la cunoștință staționarea neregulamentară pe trotuar la adresa [...].
+Categoria: Parcare ilegală pe trotuar
+Poza: un singur autoturism, parcat pe trotuar în fața intrării unei clădiri
+Detalii bifate: „Mașina ocupă tot trotuarul", „situația se repetă des"
+Descrierea cetățeanului: """masina asta blocheaza intrarea in bloc, e un bmw negru, mereu parcheaza aici, chiar nu mai suport"""
+Răspuns: {"ciorna_fapte": "...", "ciorna_efect": "...", "fapte": "Un autoturism este parcat pe trotuar, pe care îl ocupă pe toată lățimea, și blochează intrarea în bloc. Situația se repetă des în acest loc.", "efect": "Pietonii sunt nevoiți să ocolească vehiculul pe carosabil, iar accesul în bloc este îngreunat, mai ales pentru persoanele cu dizabilități sau cu cărucioare."}
+
+Exemplul 2.
 Deschiderea: Vă aduc la cunoștință prezența unui vehicul care pare abandonat la adresa [...].
 Categoria: Mașină abandonată
 Detalii bifate: „Fără plăcuțe de înmatriculare", „Stă aici de mult timp"
 Descrierea cetățeanului: """e acolo de vreo 2 ani, un golf gri, langa blocul 14"""
-Răspuns: {"ciorna_fapte": "...", "ciorna_efect": "...", "fapte": "Vehiculul, un Golf de culoare gri, nu are plăcuțe de înmatriculare și staționează lângă blocul 14 de aproximativ 2 ani.", "efect": "Vehiculul ocupă de mult timp un loc de pe domeniul public și afectează aspectul și siguranța zonei."}
+Răspuns: {"ciorna_fapte": "...", "ciorna_efect": "...", "fapte": "Vehiculul nu are plăcuțe de înmatriculare și staționează lângă blocul 14 de aproximativ 2 ani.", "efect": "Vehiculul ocupă de mult timp un loc de pe domeniul public și afectează aspectul și siguranța zonei."}
 
-Exemplul 2.
+Exemplul 3.
 Deschiderea: Vă aduc la cunoștință o defecțiune la rețeaua de apă, de canalizare sau de termoficare la adresa [...].
 Categoria: Avarie apă sau termoficare
 Detalii bifate: „Gură de scurgere înfundată", „Stradă inundată după ploaie"
 Răspuns: {"ciorna_fapte": "...", "ciorna_efect": "...", "fapte": "După ploaie, apa se adună pe carosabil și pe trotuar, iar gura de scurgere pare înfundată.", "efect": "Apa adunată blochează trecerea pietonilor și îngreunează circulația autovehiculelor."}
 
-Exemplul 3.
+Exemplul 4.
 Deschiderea: Vă aduc la cunoștință starea necorespunzătoare a unei treceri de pietoni la adresa [...].
 Categoria: Trecere de pietoni
 Detalii bifate: „Marcajul s-a șters"
 Descrierea cetățeanului: """nu se mai vede deloc trecerea, si o traverseaza zilnic copiii de la scoala, idiotii de la primarie nu fac nimic"""
 Răspuns: {"ciorna_fapte": "...", "ciorna_efect": "...", "fapte": "Marcajul trecerii de pietoni s-a șters și trecerea nu se mai vede aproape deloc. Trecerea este folosită zilnic de copiii de la școala din apropiere.", "efect": "Trecerea nu mai este vizibilă pentru conducătorii auto, ceea ce pune în pericol pietonii, mai ales copiii care o traversează zilnic."}
 
-Exemplul 4.
+Exemplul 5.
 Deschiderea: Vă aduc la cunoștință starea necorespunzătoare a marcajelor rutiere la adresa [...].
 Categoria: Marcaj rutier șters
 Descrierea cetățeanului: """csdfsgf hds gdsjgb dshigb asdhuvbd"""
@@ -226,17 +240,24 @@ const WRITE_SCHEMA = {
 };
 
 /** Ce primește AI-ul: doar faptele problemei. Locul îl pune scheletul. */
-function input({ category, details, description }: ReportInput): string {
-  return [
+function input({ category, details, description, photo }: ReportInput): Message["content"] {
+  const text = [
     `Deschiderea: ${t.report.letter.opening.replace("{what}", t.report.letter.what[category]).replace("{place}", "la adresa [...]")}`,
     `Categoria: ${categoryLabel(category)}`,
     details.length > 0
       ? `Detalii bifate: ${details.map((detail) => `„${formalDetail(detail)}"`).join(", ")}`
       : null,
     description ? `Descrierea cetățeanului: """${description}"""` : null,
+    photo ? "Poza: atașată mai jos." : "Poza: nu există.",
   ]
     .filter(Boolean)
     .join("\n");
+  return photo
+    ? [
+        { type: "text", text },
+        { type: "image_url", image_url: { url: photo } },
+      ]
+    : text;
 }
 
 type Attempt = { facts: string; effect: string; problems: string[] };

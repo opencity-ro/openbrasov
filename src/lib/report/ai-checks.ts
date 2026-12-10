@@ -40,6 +40,15 @@ export function mentions(text: string, detail: string): boolean {
 const FORBIDDEN =
   /subsemnat|stimat|aduc la cuno|la adresa|vă rog|vă solicit|solicităm|\blegea?\b|\bart\.|\bO\.?U?\.?G\.?\b|ordonanț|petiți|cu stimă|\d{6,}|@/i;
 
+/**
+ * Ce identifică un vehicul, dar nu ajută instituția: marca, modelul, culoarea,
+ * numărul. Instituția vede vehiculul la fața locului și în poză.
+ */
+const IDENTITY =
+  /\bculoa|\b(kia|dacia|logan|sandero|duster|bmw|audi|volkswagen|vw|golf|passat|mercedes|ford|opel|renault|skoda|toyota|hyundai|peugeot|fiat|honda|volvo|tesla|nissan|mazda|citro[eë]n|seat|suzuki|porsche|lexus|jeep|mitsubishi)\b/i;
+/** Un număr de înmatriculare („BV 12 ABC"); cu litere mari, ca „de 20 ani" să nu pară unul. */
+const PLATE = /\b[A-Z]{1,2}[ -]?\d{2,3}[ -]?[A-Z]{3}\b/;
+
 /** Cuvinte englezești care scapă uneori modelului în mijlocul unei fraze românești. */
 const FOREIGN =
   /\b(the|and|with|of|is|vicinity|nearby|area|street|road|however|which|this|that|please)\b/i;
@@ -76,6 +85,9 @@ export function textProblems(
     if (!known.has(number) && number !== "00") problems.push(`cifră nouă: ${number}`);
   }
   if (/\d/.test(effect)) problems.push("cifră în efect");
+  const identity =
+    `${facts} ${effect}`.match(IDENTITY)?.[0] ?? `${facts} ${effect}`.match(PLATE)?.[0];
+  if (identity) problems.push(`fără legătură cu problema: ${identity}`);
   // „Aproximativ” schimbă ce a spus omul: „de 2 săptămâni” nu e „de circa 2 săptămâni”.
   const hedge = facts.match(/\b(aproximativ|circa|în jur de)\b/i)?.[0];
   if (hedge && !/aprox|circa|vreo|\bcam\b|in jur/.test(plain(description))) {
