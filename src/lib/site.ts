@@ -29,3 +29,6 @@ export function resolveSiteUrl(env: Record<string, string | undefined> = process
 }
 
 export const SITE_URL = resolveSiteUrl();
+
+/** Adresa la care oamenii ne scriu despre cont, date și orice problemă legală. */
+export const LEGAL_CONTACT = "openbrasov@gmail.com";

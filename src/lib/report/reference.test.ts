@@ -2,22 +2,24 @@ import { describe, expect, it } from "vitest";
 
 import { formatReference, isPhotoCode, parseReference, photosPath } from "./reference";
 
-describe("numărul sesizării", () => {
+describe("ID-ul sesizării", () => {
   it("se scrie și se citește înapoi la fel", () => {
-    expect(formatReference(1, "48763893")).toBe("1-48763893");
-    expect(parseReference("1-48763893")).toEqual({ number: 1, pin: "48763893" });
-    expect(parseReference("1204-00000007")).toEqual({ number: 1204, pin: "00000007" });
+    expect(formatReference(1, "K7M2QX9A")).toBe("1-K7M2QX9A");
+    expect(parseReference("1-K7M2QX9A")).toEqual({ number: 1, pin: "K7M2QX9A" });
+    expect(parseReference(" 1204-k7m2qx9a ")).toEqual({ number: 1204, pin: "K7M2QX9A" });
   });
 
   it("refuză ce nu are forma lui", () => {
     for (const bad of [
       "",
-      "0-48763893",
-      "1-4876389",
-      "1-487638931",
-      "01-48763893",
-      "a-48763893",
-      "1_48763893",
+      "0-K7M2QX9A",
+      "1-K7M2QX9",
+      "1-K7M2QX9AB",
+      "01-K7M2QX9A",
+      "a-K7M2QX9A",
+      "1_K7M2QX9A",
+      "1-K7M2QX90",
+      "1-K7M2QXIA",
     ]) {
       expect(parseReference(bad)).toBeNull();
     }
@@ -34,6 +36,6 @@ describe("codul linkului de poze", () => {
   });
 
   it("dă calea paginii", () => {
-    expect(photosPath("1-48763893", "k7m2qx")).toBe("/sesizare/1-48763893/k7m2qx");
+    expect(photosPath("1-K7M2QX9A", "k7m2qx")).toBe("/sesizare/1-K7M2QX9A/k7m2qx");
   });
 });

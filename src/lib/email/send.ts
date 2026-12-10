@@ -57,7 +57,14 @@ export async function sendEmail(message: {
   text: string;
   /** Poze afișate în text, prin `cid:`. */
   attachments?: { filename: string; content: Buffer; contentType: string; cid: string }[];
+  /** Același fir de discuție pentru emailurile despre același lucru. */
+  messageId?: string;
+  references?: string;
 }): Promise<void> {
-  const { from, ...rest } = message;
-  await transport().sendMail({ from: SENDERS[from], ...rest });
+  const { from, references, ...rest } = message;
+  await transport().sendMail({
+    from: SENDERS[from],
+    ...rest,
+    ...(references ? { inReplyTo: references, references } : {}),
+  });
 }

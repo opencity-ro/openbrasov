@@ -103,11 +103,10 @@ const SECTIONS: LegalSection[] = [
       <p>
         Sesizarea o trimiți tu, din contul tău de mail, semnată cu numele și domiciliul tău, așa cum
         cere legea pentru o petiție. Noi pregătim emailul și păstrăm pozele, la care duce linkul din
-        email. În BCC-ul emailului e adresa noastră, pe care instituția nu o vede: copia care ajunge
-        la ea confirmă că sesizarea a plecat. Echipa noastră primește atunci detaliile sesizării, cu
-        numele tău, dar fără domiciliu. O poți confirma și tu, cu butonul „Da, am trimis”; apasă-l
-        doar dacă ai trimis-o cu adevărat. Sesizarea apare pe hartă abia după confirmare. Ce nu se
-        confirmă în 7 zile se șterge de la noi.
+        email. Emailul merge doar la instituție; noi nu suntem în copie. Echipa noastră primește
+        detaliile sesizării, cu numele tău, dar fără domiciliu. După ce trimiți emailul, confirmă cu
+        butonul „Da, am trimis”; apasă-l doar dacă ai trimis-o cu adevărat. Sesizarea apare pe hartă
+        abia după confirmare. Ce nu se confirmă în 7 zile se șterge de la noi.
       </p>
     ),
   },
@@ -147,5 +146,5 @@ const SECTIONS: LegalSection[] = [
 ];
 
 export default function TermsPage() {
-  return <LegalPage title={t.legal.termsTitle} updated="2026-12-08" sections={SECTIONS} />;
+  return <LegalPage title={t.legal.termsTitle} updated="2026-12-10" sections={SECTIONS} />;
 }

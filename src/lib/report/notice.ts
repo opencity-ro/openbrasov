@@ -5,7 +5,8 @@ import { coordinates, mapsUrl } from "./email";
 import type { GeoPoint } from "./photo";
 
 /**
- * Emailul pentru echipă, când o sesizare a fost trimisă: cine a semnat (fără
+ * Emailul pentru echipă despre o sesizare, ca ciornă (omul și-a deschis emailul
+ * gata scris) sau confirmată (spune că l-a trimis): cine a semnat (fără
  * domiciliu), ce, unde, cum s-a ales categoria, bifele, descrierea, poza și
  * textul, cu ce a schimbat omul în textul scris de AI.
  *
@@ -14,6 +15,7 @@ import type { GeoPoint } from "./photo";
  */
 
 export type NoticeData = {
+  status: "draft" | "confirmed";
   reference: string;
   sentAt: Date;
   name: string;
@@ -111,12 +113,20 @@ export function composeNotice(data: NoticeData): { subject: string; html: string
   const author =
     data.textAuthor === "ai" ? "Scris de AI" : "Scris după șablon (AI-ul nu a fost disponibil)";
   const changed = !sameText(data.originalText, data.finalText);
-  const subject = `Sesizare trimisă nr. ${data.reference}: ${label}, ${data.address}`;
+  const status = data.status === "draft" ? "Ciornă" : "Confirmată";
+  const statusNote =
+    data.status === "draft"
+      ? "Omul și-a deschis emailul gata scris; încă n-a confirmat că l-a trimis."
+      : "Omul a confirmat că a trimis emailul. Sesizarea e acum pe hartă.";
+  const stamp = data.status === "draft" ? "Pregătită" : "Confirmată";
+  // Același subiect pentru ciornă și confirmare: stau în același fir.
+  const subject = `Sesizarea ${data.reference}: ${label}, ${data.address}`;
 
   const text = [
-    `Sesizare trimisă nr. ${data.reference}`,
+    `Sesizarea ${data.reference} · ${status}`,
+    statusNote,
     "",
-    `Trimisă: ${when(data.sentAt)}`,
+    `${stamp}: ${when(data.sentAt)}`,
     `Semnată de: ${data.name} (domiciliul nu ajunge la noi)`,
     `Instituția: ${data.institution}`,
     `Locul: ${data.address}`,
@@ -184,13 +194,17 @@ export function composeNotice(data: NoticeData): { subject: string; html: string
 <tr><td align="center" style="padding:32px 12px;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="card" style="max-width:640px;background:#ffffff;border:1px solid #dfe4e0;border-radius:20px;color:#14171a;font-family:${FONT};">
     <tr><td class="pad" style="padding:22px 36px;background:#14171a;border-radius:20px 20px 0 0;">
-      <p style="margin:0;font-size:13px;letter-spacing:0.4px;text-transform:uppercase;color:#9aa5a0;">Open Brașov · sesizare trimisă</p>
-      <h1 style="margin:6px 0 0;font-size:24px;line-height:1.25;font-weight:800;color:#ffffff;">Nr. ${escape(data.reference)} · ${escape(label)}</h1>
+      <p style="margin:0;font-size:13px;letter-spacing:0.4px;text-transform:uppercase;color:#9aa5a0;">Open Brașov · sesizare · ${status.toLowerCase()}</p>
+      <h1 style="margin:6px 0 0;font-size:24px;line-height:1.25;font-weight:800;color:#ffffff;">${escape(data.reference)} · ${escape(label)}</h1>
     </td></tr>
     ${section(
       "Sesizarea",
       table(
-        row("Trimisă", escape(when(data.sentAt))) +
+        row(
+          "Status",
+          `${badge(status, data.status === "draft" ? "#fff1d6" : "#dcf3e3")}<br><span style="font-size:13px;color:${MUTED};">${escape(statusNote)}</span>`,
+        ) +
+          row(stamp, escape(when(data.sentAt))) +
           row(
             "Semnată de",
             `${escape(data.name)} <span style="color:${MUTED};font-size:13px;">(domiciliul nu ajunge la noi)</span>`,
@@ -233,7 +247,7 @@ export function composeNotice(data: NoticeData): { subject: string; html: string
           ? `<p style="margin:0 0 8px;font-size:13px;color:${MUTED};">Ce a schimbat omul (<span style="background:#fde2e1;color:#a4161a;">șters</span>, <span style="background:#dcf3e3;color:#0a5c2b;">adăugat</span>):</p>${box(diff)}<p style="margin:16px 0 8px;font-size:13px;color:${MUTED};">Textul trimis:</p>${box(paragraphs(data.finalText))}`
           : box(paragraphs(data.finalText))),
     )}
-    <tr><td class="pad" style="padding:28px 36px 32px;"><p style="margin:0;font-size:12px;line-height:1.6;color:${MUTED};">Email intern Open Brașov, trimis automat când sesizarea a fost confirmată ca trimisă.</p></td></tr>
+    <tr><td class="pad" style="padding:28px 36px 32px;"><p style="margin:0;font-size:12px;line-height:1.6;color:${MUTED};">Email intern Open Brașov, trimis automat: o dată când sesizarea e pregătită (ciornă) și încă o dată când omul confirmă că a trimis-o.</p></td></tr>
   </table>
 </td></tr>
 </table>

@@ -7,7 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { fingerprint } from "@/lib/auth/login-code";
 import type { PhotoType } from "@/lib/server/photo-upload";
 
-import { CODE_ALPHABET, CODE_LENGTH, parseReference, PIN_LENGTH } from "./reference";
+import { CODE_ALPHABET, CODE_LENGTH, parseReference, PIN_ALPHABET, PIN_LENGTH } from "./reference";
 
 /**
  * Sesizarea trimisă: creată ascunsă când omul își pregătește emailul, arătată
@@ -24,7 +24,10 @@ export type PhotoKind = "principala" | "context";
 export const photoPath = (reportId: string, kind: PhotoKind) => `${reportId}/${kind}`;
 
 export function newPin(): string {
-  return String(randomInt(0, 10 ** PIN_LENGTH)).padStart(PIN_LENGTH, "0");
+  return Array.from(
+    { length: PIN_LENGTH },
+    () => PIN_ALPHABET[randomInt(PIN_ALPHABET.length)],
+  ).join("");
 }
 
 export function newCode(): string {
@@ -118,8 +121,8 @@ export async function findByReference(
 }
 
 /**
- * Sesizarea iese pe hartă. O confirmă butonul „Da, am trimis” sau copia
- * emailului ajunsă la adresa din BCC, care vine prima; a doua nu schimbă nimic.
+ * Sesizarea iese pe hartă, când omul apasă „Da, am trimis”. A doua apăsare nu
+ * mai schimbă nimic.
  */
 export async function markSent(admin: SupabaseClient, reportId: string): Promise<boolean> {
   const { error } = await admin

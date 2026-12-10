@@ -6,7 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
  * „Da, am trimis”: sesizarea iese pe hartă. Doar browserul care a creat-o are
- * dovada (`token`). Poate fi deja confirmată de copia din BCC; atunci nu schimbă nimic.
+ * dovada (`token`). A doua apăsare nu mai schimbă nimic.
  */
 
 const NO_STORE = { "Cache-Control": "private, no-store" };
@@ -27,6 +27,6 @@ export async function POST(request: NextRequest) {
 
   if (!(await markSent(admin, link.reportId)))
     return NextResponse.json({ ok: false }, { status: 500, headers: NO_STORE });
-  after(() => notifyTeam(admin, link.reportId));
+  after(() => notifyTeam(admin, link.reportId, "confirmed"));
   return NextResponse.json({ ok: true, id: link.reportId }, { headers: NO_STORE });
 }

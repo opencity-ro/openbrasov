@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 
 import { fingerprint } from "@/lib/auth/login-code";
 import { isHuman } from "@/lib/auth/turnstile";
@@ -13,6 +13,7 @@ import {
   TEXT_MIN,
 } from "@/lib/report/details";
 import { looksLikeName, NAME_MAX } from "@/lib/report/petitioner";
+import { notifyTeam } from "@/lib/report/notify";
 import { formatReference } from "@/lib/report/reference";
 import {
   mayCreate,
@@ -191,6 +192,8 @@ export async function POST(request: NextRequest) {
     return fail(500);
   }
 
+  // Echipa află de sesizare ca ciornă; confirmarea vine la „Da, am trimis”.
+  after(() => notifyTeam(admin, report.id, "draft"));
   return NextResponse.json(
     {
       ok: true,

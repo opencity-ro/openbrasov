@@ -4,44 +4,56 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { sendEmail } from "@/lib/email/send";
 import type { ReportCategory } from "@/lib/reports/categories";
-import { SITE_URL } from "@/lib/site";
+import { LEGAL_CONTACT, SITE_URL } from "@/lib/site";
 
 import type { CategorySource } from "./details";
 import { composeNotice } from "./notice";
 import { formatReference, photosPath } from "./reference";
 import { photoPath, REPORT_PHOTOS_BUCKET } from "./submission";
 
-/**
- * Trimite echipei detaliile unei sesizări confirmate, o singură dată: primul
- * apel își ia rândul (`notified_at`), iar dacă emailul nu pleacă, îl lasă
- * liber pentru următoarea confirmare (copia din BCC sau butonul). Fără
- * `REPORT_COPIES_TO` nu trimite nimic.
- */
-export async function notifyTeam(admin: SupabaseClient, reportId: string): Promise<void> {
-  const to = process.env.REPORT_COPIES_TO;
-  if (!to) return;
+export type NoticeStatus = "draft" | "confirmed";
 
-  const { data: details } = await admin
-    .from("report_details")
-    .update({ notified_at: new Date().toISOString() })
-    .eq("report_id", reportId)
-    .is("notified_at", null)
-    .select(
-      "petitioner_name, category_source, ai_category, checks, short_description, text_author, original_text",
-    )
-    .maybeSingle<{
-      petitioner_name: string;
-      category_source: CategorySource;
-      ai_category: ReportCategory | null;
-      checks: string[];
-      short_description: string;
-      text_author: "ai" | "template";
-      original_text: string;
-    }>();
-  // Deja trimis, sau o sesizare de dinainte de detalii.
+/**
+ * Trimite echipei detaliile unei sesizări: o dată ca ciornă, când omul își
+ * deschide emailul gata scris, și încă o dată, confirmată, când spune că l-a
+ * trimis. Confirmarea pleacă o singură dată: primul apel își ia rândul
+ * (`notified_at`), iar dacă emailul nu pleacă, îl lasă liber pentru o nouă
+ * apăsare. Ajunge la `REPORT_COPIES_TO` sau, implicit, la adresa noastră de contact.
+ */
+export async function notifyTeam(
+  admin: SupabaseClient,
+  reportId: string,
+  status: NoticeStatus,
+): Promise<void> {
+  const to = process.env.REPORT_COPIES_TO || LEGAL_CONTACT;
+
+  const columns =
+    "petitioner_name, category_source, ai_category, checks, short_description, text_author, original_text";
+  const query =
+    status === "confirmed"
+      ? admin
+          .from("report_details")
+          .update({ notified_at: new Date().toISOString() })
+          .eq("report_id", reportId)
+          .is("notified_at", null)
+          .select(columns)
+      : admin.from("report_details").select(columns).eq("report_id", reportId);
+  const { data: details } = await query.maybeSingle<{
+    petitioner_name: string;
+    category_source: CategorySource;
+    ai_category: ReportCategory | null;
+    checks: string[];
+    short_description: string;
+    text_author: "ai" | "template";
+    original_text: string;
+  }>();
+  // Confirmarea a plecat deja, sau sesizarea e de dinainte de detalii.
   if (!details) return;
-  const release = () =>
-    admin.from("report_details").update({ notified_at: null }).eq("report_id", reportId);
+  const release = async () => {
+    if (status === "confirmed") {
+      await admin.from("report_details").update({ notified_at: null }).eq("report_id", reportId);
+    }
+  };
 
   try {
     const [{ data: report }, { data: link }] = await Promise.all([
@@ -100,6 +112,7 @@ export async function notifyTeam(admin: SupabaseClient, reportId: string): Promi
 
     const reference = formatReference(link.number, link.pin);
     const notice = composeNotice({
+      status,
       reference,
       sentAt: new Date(),
       name: details.petitioner_name,
@@ -119,8 +132,11 @@ export async function notifyTeam(admin: SupabaseClient, reportId: string): Promi
     });
     await sendEmail({
       from: "reports",
+      ...(status === "draft" ? { messageId: `<sesizare-${reportId}@openbrasov.ro>` } : {}),
       to,
       ...notice,
+      // Ciorna și confirmarea aceleiași sesizări stau în același fir.
+      ...(status === "confirmed" ? { references: `<sesizare-${reportId}@openbrasov.ro>` } : {}),
       attachments: attachments.map(({ filename, content, contentType, cid }) => ({
         filename,
         content,

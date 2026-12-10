@@ -26,7 +26,8 @@ describe("ce a schimbat omul în text", () => {
 });
 
 const base = {
-  reference: "1-48763893",
+  status: "draft" as const,
+  reference: "1-K7M2QX9A",
   sentAt: new Date("2026-12-10T10:00:00Z"),
   name: "Ana Pop",
   category: "pothole" as const,

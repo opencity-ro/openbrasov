@@ -4,7 +4,7 @@
 -- până confirmă că l-a trimis (`sent_at`). Ce nu se confirmă în 7 zile se
 -- șterge de pe server, cu tot cu poze.
 --
--- Numărul, pinul și codul linkului de poze stau într-un tabel separat, intern:
+-- ID-ul (număr + pin), pinul și codul linkului de poze stau într-un tabel separat, intern:
 -- tabelul de sesizări e public (citire directă și Realtime), deci nimic secret
 -- nu are voie să stea în el.
 
@@ -62,7 +62,7 @@ grant select on public.public_reports to anon, authenticated;
 create table public.report_links (
   report_id uuid primary key references public.reports (id) on delete cascade,
   number bigint generated always as identity unique,
-  pin text not null check (pin ~ '^[0-9]{8}$'),
+  pin text not null check (pin ~ '^[2-9A-HJKMNP-Z]{8}$'),
   code text not null check (code ~ '^[a-z0-9]{6}$'),
   -- Se golește după o zi: limitele nu privesc mai departe de atât.
   ip_hash text,

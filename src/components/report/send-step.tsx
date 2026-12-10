@@ -527,7 +527,6 @@ export function SendScreen({
   const copies = (
     <div className="flex flex-wrap gap-2">
       <CopyButton label={t.report.send.copyTo} value={email.to.join(", ")} />
-      <CopyButton label={t.report.send.copyBcc} value={email.bcc.join(", ")} />
       <CopyButton label={t.report.send.copySubject} value={email.subject} />
       <CopyButton label={t.report.send.copyBody} value={email.body} />
     </div>
@@ -548,14 +547,6 @@ export function SendScreen({
         <p className="flex flex-col gap-0.5">
           <span className="text-muted-foreground text-sm">{t.report.send.referenceLabel}</span>
           <span className="font-heading text-2xl font-bold tabular-nums">{sent.reference}</span>
-        </p>
-
-        <p className="text-muted-foreground flex max-w-prose items-start gap-2 text-sm leading-relaxed">
-          <Mail className="text-primary mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          <span>
-            <strong className="text-foreground font-semibold">{t.report.send.bccLead}</strong>{" "}
-            {t.report.send.bccNote}
-          </span>
         </p>
 
         {manual && copies}

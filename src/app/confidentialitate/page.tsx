@@ -41,26 +41,23 @@ const SECTIONS: LegalSection[] = [
         </li>
         <li>
           <strong>Sesizările</strong>: categoria, locul, textul și pozele (cea principală și, dacă o
-          adaugi, cea de context) ajung pe serverele noastre când apeși „Pregătește emailul”. Rămân
-          ascunse până se confirmă că ai trimis emailul; atunci apar public pe hartă, cu poza și,
-          dacă ai cont, cu numele afișat mascat. O sesizare neconfirmată se șterge după 7 zile, cu
-          tot cu poze. Pentru limita de sesizări păstrăm o zi amprenta adresei IP, nu adresa însăși.
+          adaugi, cea de context) ajung pe serverele noastre când alegi aplicația de mail. Rămân
+          ascunse până confirmi că ai trimis emailul; atunci apar public pe hartă, cu poza și, dacă
+          ai cont, cu numele afișat mascat. O sesizare neconfirmată se șterge după 7 zile, cu tot cu
+          poze. Pentru limita de sesizări păstrăm o zi amprenta adresei IP, nu adresa însăși.
         </li>
         <li>
           <strong>Detaliile interne ale sesizării.</strong> Odată cu sesizarea primim prenumele și
           numele cu care semnezi (fără domiciliu), bifele și descrierea scurtă, textul așa cum l-a
           scris AI-ul și dacă categoria a ales-o AI-ul sau tu. Le folosim ca să verificăm sesizările
-          și să îmbunătățim textele scrise automat. Când sesizarea e confirmată, ni le trimitem pe
-          email, cu pozele și textul trimis. Se șterg odată cu sesizarea.
+          și să îmbunătățim textele scrise automat. Ni le trimitem pe email, cu pozele și textul,
+          când alegi aplicația de mail și încă o dată când confirmi trimiterea. Se șterg de pe
+          serverele noastre odată cu sesizarea.
         </li>
         <li>
-          <strong>Copia emailului de sesizare.</strong> Numele și domiciliul le scrii în pagină și
-          intră în emailul pe care îl trimiți tu, din contul tău de mail. În BCC-ul lui (ascuns de
-          instituție) e adresa noastră, așa că primim o copie a emailului întreg: adresa ta de
-          email, numele, domiciliul, textul și linkul spre poze. Din ea aflăm că sesizarea a plecat
-          și o punem pe hartă. Copia stă 30 de zile la furnizorul nostru de email, ca dovadă a
-          trimiterii, și nu o mutăm în căsuța noastră. Dacă bifezi „Ține minte pe acest dispozitiv”,
-          numele și domiciliul rămân salvate și în browserul tău.
+          <strong>Domiciliul</strong> îl scrii în pagină și intră doar în emailul pe care îl trimiți
+          tu, din contul tău de mail, la instituție. La noi nu ajunge. Dacă bifezi „Ține minte pe
+          acest dispozitiv”, numele și domiciliul rămân salvate în browserul tău.
         </li>
         <li>
           <strong>Date tehnice strict necesare</strong> funcționării, cum ar fi cookie-ul care te
@@ -113,11 +110,10 @@ const SECTIONS: LegalSection[] = [
         antrenarea modelelor. Pentru limita de cereri păstrăm 24 de ore amprenta adresei IP, nu
         adresa însăși. Emailul sesizării pleacă din contul tău de mail direct la instituții, care
         primesc numele, domiciliul și adresa ta de email, textul și linkul spre pozele sesizării;
-        oricine are acest link vede pozele, locul și data, fără numele tău. Copia din BCC o primește
-        și o păstrează pentru noi Resend, furnizorul nostru de email. Tot prin Resend ne trimitem
-        detaliile interne ale sesizării (numele, fără domiciliu, pozele și textul) în căsuța noastră
-        de email, găzduită de Google (Gmail). Nu transmitem datele altor terți, cu excepția
-        cazurilor cerute de lege.
+        oricine are acest link vede pozele, locul și data, fără numele tău. Detaliile interne ale
+        sesizării (numele, fără domiciliu, pozele și textul) ni le trimitem prin Resend, furnizorul
+        nostru de email, în căsuța noastră de email, găzduită de Google (Gmail). Nu transmitem
+        datele altor terți, cu excepția cazurilor cerute de lege.
       </p>
     ),
   },
@@ -161,5 +157,5 @@ const SECTIONS: LegalSection[] = [
 ];
 
 export default function PrivacyPage() {
-  return <LegalPage title={t.legal.privacyTitle} updated="2026-12-08" sections={SECTIONS} />;
+  return <LegalPage title={t.legal.privacyTitle} updated="2026-12-10" sections={SECTIONS} />;
 }
