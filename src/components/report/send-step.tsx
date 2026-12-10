@@ -95,6 +95,38 @@ export function emailFor(
   });
 }
 
+/** Omul confirmă că datele sunt corecte; fără bifă, aplicațiile de mail stau închise. */
+export function Agreement({
+  agreed,
+  onAgree,
+}: {
+  agreed: boolean;
+  onAgree: (agreed: boolean) => void;
+}) {
+  return (
+    <label
+      className={cn(
+        "flex items-start gap-3 rounded-2xl border p-4 text-sm leading-snug font-medium transition-colors sm:p-5",
+        agreed ? "border-primary/40 bg-primary/5" : "border-border bg-card",
+      )}
+    >
+      <Checkbox
+        checked={agreed}
+        onCheckedChange={(value) => onAgree(value === true)}
+        aria-required="true"
+        className="mt-0.5"
+      />
+      <span>
+        {t.report.send.agree}
+        <span className="text-destructive" aria-hidden="true">
+          {" "}
+          *
+        </span>
+      </span>
+    </label>
+  );
+}
+
 /**
  * Numele și domiciliul, în două carduri, cu greșelile sub câmp după prima
  * încercare. Cu cont, numele vine din profil dacă rubricile sunt goale, numele
@@ -105,17 +137,12 @@ export function Signature({
   onChange,
   remember,
   onRemember,
-  agreed,
-  onAgree,
   tried,
 }: {
   petitioner: Petitioner;
   onChange: Dispatch<SetStateAction<Petitioner>>;
   remember: boolean;
   onRemember: (remember: boolean) => void;
-  /** Omul confirmă că datele sunt corecte; fără bifă, aplicațiile de mail stau închise. */
-  agreed: boolean;
-  onAgree: (agreed: boolean) => void;
   tried: boolean;
 }) {
   const id = useId();
@@ -239,27 +266,6 @@ export function Signature({
           </span>
         </label>
       </section>
-
-      <label
-        className={cn(
-          "flex items-start gap-3 rounded-2xl border p-4 text-sm leading-snug font-medium transition-colors sm:p-5",
-          agreed ? "border-primary/40 bg-primary/5" : "border-border bg-card",
-        )}
-      >
-        <Checkbox
-          checked={agreed}
-          onCheckedChange={(value) => onAgree(value === true)}
-          aria-required="true"
-          className="mt-0.5"
-        />
-        <span>
-          {t.report.send.agree}
-          <span className="text-destructive" aria-hidden="true">
-            {" "}
-            *
-          </span>
-        </span>
-      </label>
     </div>
   );
 }

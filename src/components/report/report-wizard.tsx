@@ -45,7 +45,7 @@ import { CategoryField, DetailsStep, guessIsSure } from "./details-step";
 import { PhotosStep } from "./photos-step";
 import { PlaceStep } from "./place-step";
 import { ReviewStep } from "./review-step";
-import { emailFor, SendBar, SendScreen, Signature, type SendChoice } from "./send-step";
+import { Agreement, emailFor, SendBar, SendScreen, Signature, type SendChoice } from "./send-step";
 
 /** Omul vede 4 pași: trimiterea e ultima parte a pasului 4, nu un pas nou. */
 const SHOWN_STEPS = 4;
@@ -518,11 +518,10 @@ export function ReportWizard() {
                   onChange={setPetitioner}
                   remember={remember}
                   onRemember={setRemember}
-                  agreed={agreed}
-                  onAgree={setAgreed}
                   tried={signTried}
                 />
               }
+              agreement={<Agreement agreed={agreed} onAgree={setAgreed} />}
             />
             <SendBar
               category={details.category}

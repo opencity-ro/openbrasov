@@ -29,6 +29,7 @@ export function ReviewStep({
   onEditPlace,
   category,
   signature,
+  agreement,
 }: {
   photos: PreparedPhoto[];
   context: PreparedPhoto | null;
@@ -39,6 +40,8 @@ export function ReviewStep({
   category: ReportCategory;
   /** Numele și domiciliul, sub cui pleacă sesizarea. */
   signature: React.ReactNode;
+  /** Bifa de confirmare: pe ecran lat sub cum pleacă, pe telefon după semnătură. */
+  agreement: React.ReactNode;
 }) {
   const attached = photos.length + (photos.length > 0 && context ? 1 : 0);
 
@@ -116,6 +119,8 @@ export function ReviewStep({
           <Recipients category={category} />
           {signature}
         </div>
+
+        {agreement}
       </div>
     </div>
   );
