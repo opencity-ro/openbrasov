@@ -394,11 +394,6 @@
     "detailsNeeded": "Bifează una dintre opțiunile de mai sus sau scrie pe scurt ce e problema.",
     "detailsDescriptionNeeded": "Scrie pe scurt ce e problema.",
     "detailsCount": "{n} din {max}",
-    "reviewText": "Textul sesizării",
-    "reviewWriting": "Scriem sesizarea…",
-    "reviewTextHint": "Poți modifica textul înainte să-l trimiți.",
-    "reviewTextRetry": "Încearcă din nou",
-    "reviewTextFailed": "Nu am putut scrie textul acum.",
     "reviewRecipients": "Pleacă la",
     "reviewEmergency": "Dacă e un pericol chiar acum, sună la 112.",
     "details": {

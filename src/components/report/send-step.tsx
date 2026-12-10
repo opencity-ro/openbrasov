@@ -220,15 +220,20 @@ export function Signature({
           </span>
         </label>
       </section>
-
-      <p className="text-muted-foreground flex gap-2.5 px-1 text-sm leading-relaxed">
-        <Mail className="text-primary mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        <span>
-          <strong className="text-foreground font-semibold">{t.report.send.fromYouLead}</strong>{" "}
-          {t.report.send.fromYou}
-        </span>
-      </p>
     </div>
+  );
+}
+
+/** Cum pleacă sesizarea: din emailul omului, nu de la noi. */
+export function SendNote() {
+  return (
+    <p className="text-muted-foreground flex gap-2.5 px-1 text-sm leading-relaxed">
+      <Mail className="text-primary mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      <span>
+        <strong className="text-foreground font-semibold">{t.report.send.fromYouLead}</strong>{" "}
+        {t.report.send.fromYou}
+      </span>
+    </p>
   );
 }
 

@@ -250,10 +250,9 @@ export function ReportWizard() {
   };
 
   // O ciornă veche (sau un loc schimbat) poate ajunge la verificare fără text
-  // potrivit: te întorci la descriere, unde se scrie din nou.
-  useEffect(() => {
-    if (step === "review" && !paragraph && !writingProblem) setStep("details");
-  }, [step, paragraph, writingProblem]);
+  // potrivit: te întorci la descriere, unde se scrie din nou. Se schimbă în
+  // timpul randării, nu într-un efect, ca pasul greșit să nu apară deloc.
+  if (step === "review" && !paragraph && !writingProblem) setStep("details");
 
   // Ce lipsește la bife sau la descriere.
   const problem = !details.category
@@ -494,9 +493,6 @@ export function ReportWizard() {
               onEditPhotos={() => setStep("photos")}
               onEditPlace={() => setStep("place")}
               category={details.category}
-              text={paragraph}
-              onText={(value) => paragraph && setProblemText({ ...paragraph, value })}
-              onRewrite={writeParagraph}
               signature={
                 <Signature
                   petitioner={petitioner}

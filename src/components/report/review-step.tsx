@@ -1,27 +1,24 @@
 "use client";
 
-import { AlertCircle, Landmark, MapPin, Paperclip, Pencil, RefreshCw } from "lucide-react";
-import { useId } from "react";
+import { Landmark, MapPin, Paperclip, Pencil } from "lucide-react";
 
 import { BrasovMap } from "@/components/map/brasov-map";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Textarea } from "@/components/ui/textarea";
 import { t } from "@/lib/messages";
-import { TEXT_MAX } from "@/lib/report/details";
-import type { ReportPlace, ReportText } from "@/lib/report/draft";
+import type { ReportPlace } from "@/lib/report/draft";
 import type { PreparedPhoto } from "@/lib/report/photo";
 import { categoryColor, categoryLabel, type ReportCategory } from "@/lib/reports/categories";
 import { recipients } from "@/lib/reports/routing";
 
 import { PlaceLabel } from "./place-step";
+import { SendNote } from "./send-step";
 
 /** Cât de aproape arată harta locul ales: destul cât să se vadă strada și vecinii. */
 const PREVIEW_ZOOM = 16.5;
 
 /**
  * Verificarea. Pe ecran lat, două coloane: în stânga harta, lată, cu locul,
- * categoria și pozele atașate lipite dedesubt, apoi textul; în dreapta cui
+ * categoria și pozele atașate lipite dedesubt, apoi cum pleacă; în dreapta cui
  * pleacă, numele și domiciliul. Pe telefon, unul sub altul.
  */
 export function ReviewStep({
@@ -31,9 +28,6 @@ export function ReviewStep({
   onEditPhotos,
   onEditPlace,
   category,
-  text,
-  onText,
-  onRewrite,
   signature,
 }: {
   photos: PreparedPhoto[];
@@ -43,10 +37,6 @@ export function ReviewStep({
   onEditPhotos: () => void;
   onEditPlace: () => void;
   category: ReportCategory;
-  /** `null` cât se scrie. */
-  text: ReportText | null;
-  onText: (value: string) => void;
-  onRewrite: () => void;
   /** Numele și domiciliul, sub cui pleacă sesizarea. */
   signature: React.ReactNode;
 }) {
@@ -119,7 +109,7 @@ export function ReviewStep({
             </div>
           </section>
 
-          <ReportTextField text={text} onText={onText} onRewrite={onRewrite} />
+          <SendNote />
         </div>
 
         <div className="flex min-w-0 flex-col gap-4 lg:row-span-2">
@@ -154,76 +144,6 @@ function Row({
         {action}
       </Button>
     </div>
-  );
-}
-
-/** Textul sesizării: schelet cât se scrie, apoi un câmp în care omul îl poate modifica. */
-function ReportTextField({
-  text,
-  onText,
-  onRewrite,
-}: {
-  text: ReportText | null;
-  onText: (value: string) => void;
-  onRewrite: () => void;
-}) {
-  const title = useId();
-  const hint = useId();
-  return (
-    <section className="flex flex-col gap-3">
-      <h2 className="text-base font-semibold" id={title}>
-        {t.report.reviewText}
-      </h2>
-      {text === null ? (
-        <div
-          role="status"
-          className="border-border flex min-h-48 flex-col gap-3 rounded-xl border p-4"
-        >
-          <p className="text-primary flex items-center gap-2 text-sm font-medium">
-            <span className="relative flex size-2">
-              <span className="bg-primary absolute inline-flex size-full animate-ping rounded-full opacity-60 motion-reduce:hidden" />
-              <span className="bg-primary relative inline-flex size-2 rounded-full" />
-            </span>
-            {t.report.reviewWriting}
-          </p>
-          <Skeleton className="h-4 w-11/12" />
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-4/5" />
-          <Skeleton className="mt-2 h-4 w-full" />
-          <Skeleton className="h-4 w-2/3" />
-        </div>
-      ) : text.failed ? (
-        <div
-          role="alert"
-          className="border-destructive/25 bg-destructive/5 flex min-h-48 flex-col items-center justify-center gap-3 rounded-xl border p-4 text-sm font-medium"
-        >
-          <p className="flex items-center gap-2">
-            <AlertCircle className="text-destructive size-4 shrink-0" aria-hidden="true" />
-            {t.report.reviewTextFailed}
-          </p>
-          <Button type="button" variant="outline" size="sm" onClick={onRewrite}>
-            <RefreshCw aria-hidden="true" />
-            {t.report.reviewTextRetry}
-          </Button>
-        </div>
-      ) : (
-        <>
-          <Textarea
-            name="text"
-            autoComplete="off"
-            value={text.value}
-            maxLength={TEXT_MAX}
-            aria-labelledby={title}
-            aria-describedby={hint}
-            className="min-h-80 sm:text-base"
-            onChange={(event) => onText(event.target.value)}
-          />
-          <p id={hint} className="text-muted-foreground text-sm">
-            {t.report.reviewTextHint}
-          </p>
-        </>
-      )}
-    </section>
   );
 }
 
