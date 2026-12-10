@@ -68,7 +68,12 @@ export async function POST(request: NextRequest) {
   return NextResponse.json(
     {
       ok: true,
-      text: composeLetter(category, { label, kind, spot: spot || null, point }, problem),
+      text: composeLetter(
+        category,
+        { label, kind, spot: spot || null, point },
+        problem,
+        written !== null,
+      ),
       ai: written !== null,
     },
     { headers: NO_STORE },

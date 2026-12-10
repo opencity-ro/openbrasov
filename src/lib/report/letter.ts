@@ -53,15 +53,18 @@ function sentence(text: string): string {
   return /[.!?…]$/.test(capital) ? capital : `${capital}.`;
 }
 
+/** Partea despre problemă: ce se constată la fața locului și ce efect are. */
+export type Problem = { facts: string; effect: string };
+
 /**
  * Faptele și efectul fără AI: bifele, descrierea (dacă seamănă a text) și
- * efectul obișnuit al categoriei. Două paragrafe, despărțite de un rând gol.
+ * efectul obișnuit al categoriei.
  */
 export function templateProblem(
   category: ReportCategory,
   details: readonly string[],
   description: string,
-): string {
+): Problem {
   const facts = [
     details.length > 0 && letter.checks.replace("{checks}", details.map(formalDetail).join(", ")),
     looksLikeText(description) &&
@@ -69,7 +72,7 @@ export function templateProblem(
         ? letter.description.replace("{description}", sentence(description))
         : sentence(description)),
   ].filter(Boolean);
-  return [facts.join(" "), letter.effect[category]].filter(Boolean).join("\n\n");
+  return { facts: facts.join(" "), effect: letter.effect[category] };
 }
 
 export type LetterPlace = {
@@ -82,41 +85,51 @@ export type LetterPlace = {
 };
 
 /** Unde e problema, în propoziția de deschidere. Un cod de loc nu spune nimic unui funcționar. */
-function where({ label, kind, point }: LetterPlace): string {
+function where({ label, kind, point, spot }: LetterPlace): string {
+  const near = spot && !label.includes(spot) ? `, ${letter.near.replace("{spot}", spot)}` : "";
   // „Lângă …" vine și la o stradă, când punctul nu e chiar pe ea: nu e o adresă.
-  if (label.startsWith("Lângă ")) return letter.landmark.replace("{label}", `l${label.slice(1)}`);
-  if (kind === "street") return letter.street.replace("{label}", label);
-  if (kind === "landmark") return letter.landmark.replace("{label}", label);
+  if (label.startsWith("Lângă "))
+    return letter.landmark.replace("{label}", `l${label.slice(1)}`) + near;
+  if (kind === "street") return letter.street.replace("{label}", label) + near;
+  if (kind === "landmark") return letter.landmark.replace("{label}", label) + near;
   const area = label.includes(", ") ? label.slice(label.indexOf(", ") + 2) : "Brașov";
-  return letter.area
-    .replace("{area}", area)
-    .replace("{point}", `${point.latitude.toFixed(5)}, ${point.longitude.toFixed(5)}`);
+  return (
+    letter.area
+      .replace("{area}", area)
+      .replace("{point}", `${point.latitude.toFixed(5)}, ${point.longitude.toFixed(5)}`) + near
+  );
 }
 
+/** Prima literă mică, ca faptele să continue fraza de deschidere; o sigla rămâne cum e. */
+const continuing = (text: string) =>
+  /^\p{Lu}\p{Ll}/u.test(text) ? text.charAt(0).toLowerCase() + text.slice(1) : text;
+
 /**
- * Sesizarea întreagă. `problem` e partea despre problemă, cum a lăsat-o omul:
- * primul paragraf intră după deschidere, al doilea (efectul) înaintea legii.
+ * Sesizarea întreagă, în trei paragrafe. Cu `lead`, faptele (scrise de AI ca
+ * să înceapă cu lucrul văzut: „Un autoturism este parcat...") intră chiar în
+ * prima frază, după loc. Altfel, deschiderea numește problema după categorie,
+ * iar faptele vin după ea.
  */
 export function composeLetter(
   category: ReportCategory,
   place: LetterPlace,
-  problem: string,
+  { facts, effect }: Problem,
+  lead = false,
 ): string {
-  const [facts = "", ...rest] = problem
-    .trim()
-    .split(/\n\s*\n/)
-    .map((part) => part.replace(/\s+/g, " ").trim())
-    .filter(Boolean);
-  const spot = place.spot && !place.label.includes(place.spot) ? place.spot : null;
+  const clean = (text: string) => text.replace(/\s+/g, " ").trim();
+  const shown = clean(facts);
+  const opening =
+    lead && shown
+      ? letter.openingFacts.replace("{place}", where(place)).replace("{facts}", continuing(shown))
+      : [
+          letter.opening.replace("{what}", letter.what[category]).replace("{place}", where(place)),
+          shown,
+        ]
+          .filter(Boolean)
+          .join(" ");
   return [
-    [
-      letter.opening.replace("{what}", letter.what[category]).replace("{place}", where(place)),
-      spot && letter.near.replace("{spot}", spot),
-      facts,
-    ]
-      .filter(Boolean)
-      .join(" "),
-    [...rest, letter.law[category]].join(" "),
+    opening,
+    [clean(effect), letter.law[category]].filter(Boolean).join(" "),
     letter.request.replace("{request}", t.report.requests[category]),
   ].join("\n\n");
 }

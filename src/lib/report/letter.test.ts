@@ -15,12 +15,11 @@ describe("scrisoarea sesizării", () => {
   });
 
   it("scrie faptele din bife și descriere, fără telefon", () => {
-    const text = templateProblem(
+    const { facts, effect } = templateProblem(
       "pothole",
       ["Groapă adâncă"],
       "e asa de 2 saptamani, sunati-ma la 0722 111 222",
     );
-    const [facts, effect] = text.split("\n\n");
     expect(facts).toContain("La fața locului se constată:");
     expect(facts).toContain("E asa de 2 saptamani");
     expect(facts).not.toContain("0722");
@@ -28,41 +27,60 @@ describe("scrisoarea sesizării", () => {
   });
 
   it("ignoră descrierea fără sens și păstrează doar efectul categoriei", () => {
-    expect(templateProblem("road_marking", [], "csdfsgf hds gdsjgb dshigb")).toBe(
-      t.report.letter.effect.road_marking,
-    );
+    expect(templateProblem("road_marking", [], "csdfsgf hds gdsjgb dshigb")).toEqual({
+      facts: "",
+      effect: t.report.letter.effect.road_marking,
+    });
   });
 
-  it("pune adresa, faptele, legea și cererea în trei paragrafe", () => {
+  it("pune lucrul văzut în prima frază, cu locul și reperul", () => {
     const letter = composeLetter(
       "abandoned_vehicle",
       { label: "Strada Lungă 12, Centrul Vechi", kind: "street", spot: "Parcul Tractorul", point },
-      "Vehiculul nu are plăcuțe.\n\nVehiculul ocupă domeniul public.",
+      {
+        facts: "Un vehicul fără plăcuțe staționează aici de mult timp.",
+        effect: "Vehiculul ocupă domeniul public.",
+      },
+      true,
     );
     const [first, second, third] = letter.split("\n\n");
-    expect(first).toMatch(/^Vă aduc la cunoștință .* la adresa Strada Lungă 12, Centrul Vechi\./);
-    expect(first).toContain("Locul se află lângă Parcul Tractorul.");
-    expect(first).toMatch(/Vehiculul nu are plăcuțe\.$/);
+    expect(first).toBe(
+      "Vă aduc la cunoștință că la adresa Strada Lungă 12, Centrul Vechi, în apropiere de Parcul Tractorul, un vehicul fără plăcuțe staționează aici de mult timp.",
+    );
     expect(second).toMatch(/^Vehiculul ocupă domeniul public\. Potrivit/);
     expect(third).toMatch(/^Vă solicit să /);
+  });
+
+  it("fără faptele AI-ului, deschide cu problema categoriei", () => {
+    const letter = composeLetter(
+      "pothole",
+      { label: "Strada Lungă 12", kind: "street", spot: null, point },
+      { facts: "La fața locului se constată: groapă adâncă.", effect: "Groapa e periculoasă." },
+    );
+    expect(letter.split("\n\n")[0]).toBe(
+      `Vă aduc la cunoștință ${t.report.letter.what.pothole} la adresa Strada Lungă 12. La fața locului se constată: groapă adâncă.`,
+    );
   });
 
   it("nu arată coduri de loc: zona și coordonatele în locul lor", () => {
     const letter = composeLetter(
       "pothole",
       { label: "8GQ2+X4, Tractorul", kind: "code", spot: null, point },
-      "Groapa este adâncă.",
+      { facts: "Groapa este adâncă.", effect: "" },
     );
     expect(letter).not.toContain("8GQ2");
     expect(letter).toContain("în zona Tractorul (coordonate GPS: 45.64213, 25.58891)");
   });
 
-  it("scrie reperul cu literă mică, în mijlocul frazei", () => {
-    const letter = composeLetter(
-      "pothole",
-      { label: "Lângă Parcul Central, Centru", kind: "landmark", spot: null, point },
-      "",
-    );
-    expect(letter).toContain("lângă Parcul Central, Centru.");
+  it("nu scrie „la adresa Lângă”: reperul vine cu literă mică", () => {
+    for (const kind of ["landmark", "street"] as const) {
+      const letter = composeLetter(
+        "pothole",
+        { label: "Lângă Bulevardul Eroilor, Centru", kind, spot: null, point },
+        { facts: "", effect: "" },
+      );
+      expect(letter).toContain(" lângă Bulevardul Eroilor, Centru.");
+      expect(letter).not.toContain("la adresa Lângă");
+    }
   });
 });
