@@ -64,32 +64,82 @@ export function forgetPetitionerInTab(): void {
 }
 
 /**
- * Grupurile de consoane cu care poate începe un cuvânt: românești („str”, „spl”)
- * și din numele germane sau maghiare des întâlnite în Brașov („sch”, „sz”, „gy”).
- * „hf” sau „tk” la început înseamnă litere bătute la întâmplare.
+ * Grupurile de consoane cu care poate începe un cuvânt: românești („str”, „spl”),
+ * din numele germane, maghiare sau poloneze („sch”, „sz”, „prz”) și câteva din
+ * alte limbi („ng”, „zh”). „hf” sau „tk” la început înseamnă litere la întâmplare.
  */
 const ONSETS = new Set(
   (
     "bl br cl cr dr fl fr gl gr pl pr tr vr vl ch chr chl gh sc scr scl sp spl spr st str sf sfr " +
     "sl sm sn sv sch schw schm schl schn schr sh sz szcz zs cs gy ny ly ty zb zg zm zn zv zl zr " +
-    "hr ps pt ts tz kr kl kn th thr ph wr wh dz dj gn mn"
+    "hr ps pt ts tz kr kl kn th thr ph phl phr pf wr wh dz dj gn mn ng zh dv brz krz prz trz grz " +
+    "cz pst tsk tskh sk sw tw"
   ).split(" "),
 );
 
-/** Rânduri de tastatură: „asdf”, „qwer” sunt degete plimbate, nu nume. */
-const KEYBOARD = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
+/** Începuturi rare: într-un cuvânt de patru litere sau mai scurt („sfas”) sunt bătute la întâmplare. */
+const RARE_ONSETS = new Set("sf zb zg zm zn zv zl zr pt gn mn dz ps pst tsk".split(" "));
+
+/**
+ * Cum se poate termina un cuvânt după ultima vocală, când sunt două consoane
+ * sau mai multe: „nt”, „rd”, „sch”, „cs”. „sf” sau „fh” la final nu există.
+ */
+const CODAS = new Set(
+  (
+    "nt nd ng nk ns nz nc nn rt rd rg rk rm rn rs rz rf rv rp rb rc rr rl st sk sc sh ss sz sp " +
+    "ck ct ch cs cz ks kt ll lt ld lf lk lm ls lz lp lv lb mp mb ms mm mn ft ff fs pt ps pp " +
+    "tt ts tz th gh gs gt zs zz dt ds dd bs gg hn hm hl hr ht hs nh ph wn ws wl rh lh"
+  ).split(" "),
+);
+
+const pairsOf = (cluster: string) =>
+  Array.from({ length: cluster.length - 1 }, (_, i) => cluster.slice(i, i + 2));
+
+/** Un grup de consoane din mijloc: un final posibil urmat de un început posibil. */
+const splits = (cluster: string) =>
+  Array.from({ length: cluster.length + 1 }, (_, i) => [
+    cluster.slice(0, i),
+    cluster.slice(i),
+  ]).some(
+    ([end, start]) =>
+      (end.length <= 1 || pairsOf(end).every((pair) => CODAS.has(pair))) &&
+      (start.length <= 1 || ONSETS.has(start)),
+  );
+
+/**
+ * Perechi de litere care nu apar în nume: „q” fără „u”, „h” după o consoană care
+ * nu face cu ea un sunet („fh”), „x” sau „j” înaintea unei consoane, „vv”, „jj”.
+ */
+const ODD_PAIRS =
+  /q(?!u)|[bfjmqvx]h|h[^aeiouylmnrstdkw]|x[^aeiouyctp]|[^aeiouylnr]x|j[^aeiouydnlc]|w[^aeiouyslrhnkczt]|(vv|jj|qq|xx|hh|ww|yy)/;
+
+/** Rânduri de tastatură, în ambele sensuri: „asdf”, „poiu” sunt degete plimbate, nu nume. */
+const KEYBOARD = ["qwertyuiop", "asdfghjkl", "zxcvbnm"].flatMap((row) => [
+  row,
+  [...row].reverse().join(""),
+]);
+
+/** Ce scriu oamenii când nu vor să-și dea numele. */
+const PLACEHOLDERS = new Set(
+  "test nume prenume anonim anonimus nimeni nimic ceva cineva bla blabla lorem ipsum admin user".split(
+    " ",
+  ),
+);
 
 const plainWord = (word: string) =>
-  word.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/ß/g, "ss");
+  word.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/ß/g, "ss");
 
 /**
  * Seamănă a cuvânt dintr-un nume sau dintr-o adresă? Nu e un dicționar: prinde
- * doar ce nu poate fi scris de un om cu intenție (fără vocale, cinci consoane la
- * rând, un început imposibil, aceeași literă de trei ori, „asdf”).
+ * ce nu scrie un om cu intenție (fără vocale, cinci consoane la rând, un început
+ * sau un final imposibil, aceeași literă de trei ori, „asdf”). Un șir scurt care
+ * se poate citi („Stan”, „Ion”) trece: fără dicționar nu se poate mai mult.
  */
 export function looksLikeWord(word: string): boolean {
-  const w = plainWord(word);
+  let w = plainWord(word);
   if (!/^[a-z]+$/.test(w)) return false;
+  // „McDonald”: prefixul se citește separat.
+  if (/^mc[^aeiouy]/.test(w)) w = w.slice(2);
   if (!/[aeiouy]/.test(w)) return false;
   if (/(.)\1\1/.test(w)) return false;
   if (/[^aeiouy]{5,}/.test(w)) return false;
@@ -97,7 +147,18 @@ export function looksLikeWord(word: string): boolean {
   if (w.length <= 3 && w.includes("y")) return false;
   const onset = w.match(/^[^aeiouy]+/)?.[0] ?? "";
   if (onset.length >= 2 && !ONSETS.has(onset)) return false;
+  if (w.length <= 4 && RARE_ONSETS.has(onset)) return false;
+  const coda = w.match(/[^aeiouy]+$/)?.[0] ?? "";
+  if (coda.length >= 2 && !pairsOf(coda).every((pair) => CODAS.has(pair))) return false;
+  // Grupurile dintre vocale se despart într-un final și un început: „nd|r”, „s|tr”.
+  const inner = w.slice(onset.length, w.length - coda.length).match(/[^aeiouy]{3,}/g) ?? [];
+  if (!inner.every(splits)) return false;
+  if (ODD_PAIRS.test(w)) return false;
+  // Doar vocale („aeu”) sau „ii”, „uu” la început.
+  if ((w.length >= 3 && !/[^aeiouy]/.test(w)) || /^(ii|uu)/.test(w)) return false;
   for (const row of KEYBOARD) {
+    // Cuvântul întreg pe un rând („asd”, „ewq”) sau patru taste vecine oriunde în el.
+    if (w.length >= 3 && row.includes(w)) return false;
     for (let i = 0; i + 4 <= row.length; i++) if (w.includes(row.slice(i, i + 4))) return false;
   }
   return true;
@@ -111,7 +172,9 @@ export function looksLikeName(name: string): boolean {
   const value = name.trim();
   if (!/^[\p{L}][\p{L}' .-]*$/u.test(value)) return false;
   const parts = value.split(/[\s'-]+/).map((part) => part.replace(/\.$/, ""));
-  return parts.every((part) => part.length === 1 || looksLikeWord(part));
+  return parts.every(
+    (part) => part.length === 1 || (looksLikeWord(part) && !PLACEHOLDERS.has(plainWord(part))),
+  );
 }
 
 /** Prescurtările din adrese, care n-au vocale sau sunt prea scurte ca să fie judecate. */

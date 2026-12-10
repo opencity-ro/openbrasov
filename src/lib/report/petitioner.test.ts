@@ -28,6 +28,14 @@ describe("semnătura sesizării", () => {
       "Yolanda",
       "Wagner",
       "Mioara",
+      "McDonald",
+      "Nguyen",
+      "Pfeiffer",
+      "Zhang",
+      "Wójcik",
+      "Przybylski",
+      "Hrib",
+      "Stan",
     ]) {
       expect(looksLikeName(name), name).toBe(true);
     }
