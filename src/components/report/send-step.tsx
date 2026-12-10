@@ -476,8 +476,8 @@ export function SendBar({
 
 /**
  * Ecranul de trimitere: emailul e deja deschis în aplicația aleasă. Aici îl
- * poți redeschide în alta, copia de mână, confirma că a plecat, te poți
- * întoarce la verificare sau poți renunța de tot.
+ * poți redeschide în alta, copia de mână, confirma că a plecat sau poți renunța
+ * de tot. Înapoi nu se mai poate: sesizarea are deja ID-ul ei.
  */
 export function SendScreen({
   category,
@@ -485,7 +485,6 @@ export function SendScreen({
   sent,
   via,
   onConfirmed,
-  onBack,
   onCancel,
 }: {
   category: ReportCategory;
@@ -493,10 +492,9 @@ export function SendScreen({
   sent: SentReport;
   via: SendChoice | null;
   onConfirmed: () => void;
-  onBack: () => void;
   onCancel: () => void;
 }) {
-  const [busy, setBusy] = useState<"confirm" | "back" | "cancel" | null>(null);
+  const [busy, setBusy] = useState<"confirm" | "cancel" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
   const manual = via === "manual";
@@ -511,7 +509,7 @@ export function SendScreen({
       .then((response) => response.ok)
       .catch(() => false);
 
-  const act = async (kind: "confirm" | "back" | "cancel") => {
+  const act = async (kind: "confirm" | "cancel") => {
     setBusy(kind);
     setError(null);
     const ok = await call(kind === "confirm" ? "/api/sesizare/trimis" : "/api/sesizare/anulare");
@@ -520,14 +518,17 @@ export function SendScreen({
       setError(kind === "confirm" ? t.report.send.confirmFailed : t.report.send.undoFailed);
       return;
     }
-    ({ confirm: onConfirmed, back: onBack, cancel: onCancel })[kind]();
+    (kind === "confirm" ? onConfirmed : onCancel)();
   };
 
   const copies = (
-    <div className="flex flex-wrap gap-2">
-      <CopyButton label={t.report.send.copyTo} value={email.to.join(", ")} />
-      <CopyButton label={t.report.send.copySubject} value={email.subject} />
-      <CopyButton label={t.report.send.copyBody} value={email.body} />
+    <div className="flex flex-col gap-2">
+      <p className="text-muted-foreground text-sm">{t.report.send.copyLead}</p>
+      <div className="flex flex-wrap gap-2">
+        <CopyButton label={t.report.send.copyTo} value={email.to.join(", ")} />
+        <CopyButton label={t.report.send.copySubject} value={email.subject} />
+        <CopyButton label={t.report.send.copyBody} value={email.body} />
+      </div>
     </div>
   );
 
@@ -566,7 +567,7 @@ export function SendScreen({
               </Button>
             ))}
           </div>
-          {!manual && copies}
+          {!manual && <div className="mt-2">{copies}</div>}
         </div>
 
         {toPrimaria && (
@@ -589,10 +590,7 @@ export function SendScreen({
           </div>
         )}
 
-        <div className="flex flex-col gap-1 text-sm">
-          <p className="text-muted-foreground">{t.report.send.expireNote}</p>
-          <p className="text-muted-foreground">{t.report.send.backHint}</p>
-        </div>
+        <p className="text-muted-foreground text-sm">{t.report.send.expireNote}</p>
 
         {asking && (
           <div
@@ -627,16 +625,6 @@ export function SendScreen({
       </div>
 
       <Actions>
-        <Button
-          variant="outline"
-          size="xl"
-          className="text-sm"
-          disabled={busy !== null}
-          onClick={() => void act("back")}
-        >
-          <ArrowLeft aria-hidden="true" />
-          {t.report.back}
-        </Button>
         <Button
           variant="outline"
           size="xl"

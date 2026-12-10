@@ -55,6 +55,7 @@ const SHOWN_STEPS = 4;
  * plin abia când pasul chiar e gata (poza pusă, detaliile complete, locul ales,
  * emailul deschis), deci bara nu sare niciodată înaintea omului. Culoarea trece
  * din portocaliu (gol) în verde (totul gata). Stă lipită sus cât derulezi.
+ * La trimitere rămân doar bara și procentul: nu mai e un pas de parcurs.
  */
 function Progress({ step, done }: { step: Step; done: number }) {
   const index = Math.min(STEPS.indexOf(step), SHOWN_STEPS - 1);
@@ -65,13 +66,17 @@ function Progress({ step, done }: { step: Step; done: number }) {
     // se derulează doar cardul, iar bara rămâne oricum deasupra lui.
     <div className="bg-background/95 sticky top-[calc(4rem+1px)] z-10 -mx-4 -mt-6 flex flex-col gap-2 px-4 pt-4 pb-3 backdrop-blur sm:static sm:m-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
       <div className="flex items-baseline justify-between gap-3 text-sm font-medium">
-        <p className="text-muted-foreground">
-          {t.report.stepOf
-            .replace("{n}", String(index + 1))
-            .replace("{total}", String(SHOWN_STEPS))}
-          {" · "}
-          <span className="text-foreground">{t.report.steps[step]}</span>
-        </p>
+        {step === "send" ? (
+          <span />
+        ) : (
+          <p className="text-muted-foreground">
+            {t.report.stepOf
+              .replace("{n}", String(index + 1))
+              .replace("{total}", String(SHOWN_STEPS))}
+            {" · "}
+            <span className="text-foreground">{t.report.steps[step]}</span>
+          </p>
+        )}
         <p className="font-semibold tabular-nums transition-colors duration-500" style={{ color }}>
           {t.report.progress.replace("{percent}", String(percent))}
         </p>
@@ -553,12 +558,6 @@ export function ReportWizard() {
                 onConfirmed={() => {
                   forgetPetitionerInTab();
                   setSent({ ...sent, confirmed: true });
-                }}
-                onBack={() => {
-                  // Sesizarea s-a șters la noi; textul și semnătura rămân de corectat.
-                  setSent(null);
-                  setVia(null);
-                  setStep("review");
                 }}
                 onCancel={restart}
               />
