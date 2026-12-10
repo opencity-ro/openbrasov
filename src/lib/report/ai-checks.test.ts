@@ -102,6 +102,12 @@ describe("verificarea textului scris de AI", () => {
     expect(
       textProblems({ facts: "Semaforul rămâne tot timpul pe roșu pentru pietoni.", effect }, input),
     ).toEqual([]);
+    expect(
+      textProblems(
+        { facts: "Semaforul pentru pietoni rămâne tot timpul pe culoarea roșie.", effect },
+        input,
+      ),
+    ).toEqual([]);
   });
 
   it("respinge gerunziul legat de alt subiect", () => {

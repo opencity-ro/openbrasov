@@ -7,7 +7,7 @@ import { formalDetail } from "./letter";
  */
 
 /** Fără diacritice și cu litere mici, ca „Țeavă” și „teava” să se potrivească. */
-function plain(text: string): string {
+export function plain(text: string): string {
   return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
 
@@ -45,7 +45,7 @@ const FORBIDDEN =
  * numărul. Instituția vede vehiculul la fața locului și în poză.
  */
 const IDENTITY =
-  /\bculoa|\b(kia|dacia|logan|sandero|duster|bmw|audi|volkswagen|vw|golf|passat|mercedes|ford|opel|renault|skoda|toyota|hyundai|peugeot|fiat|honda|volvo|tesla|nissan|mazda|citro[eë]n|seat|suzuki|porsche|lexus|jeep|mitsubishi)\b/i;
+  /\bculoa(?!rea (roșie|verde|galbenă))|\b(kia|dacia|logan|sandero|duster|bmw|audi|volkswagen|vw|golf|passat|mercedes|ford|opel|renault|skoda|toyota|hyundai|peugeot|fiat|honda|volvo|tesla|nissan|mazda|citro[eë]n|seat|suzuki|porsche|lexus|jeep|mitsubishi)\b/i;
 /** Un număr de înmatriculare („BV 12 ABC"); cu litere mari, ca „de 20 ani" să nu pară unul. */
 const PLATE = /\b[A-Z]{1,2}[ -]?\d{2,3}[ -]?[A-Z]{3}\b/;
 
