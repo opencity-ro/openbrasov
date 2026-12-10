@@ -7,11 +7,14 @@ import {
   CircleCheck,
   Copy,
   ExternalLink,
+  Info,
   Landmark,
   Mail,
   Map as MapIcon,
   Plus,
   Send,
+  TriangleAlert,
+  User,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -22,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { TURNSTILE_FIELD } from "@/lib/auth/turnstile-field";
 import { t } from "@/lib/messages";
@@ -554,24 +558,105 @@ function StatusBadge({ confirmed }: { confirmed: boolean }) {
 function ProofMark({ confirmed }: { confirmed: boolean }) {
   if (confirmed) {
     return (
-      <span className="bg-primary text-primary-foreground animate-in fade-in zoom-in-50 flex size-16 items-center justify-center rounded-full duration-300 motion-reduce:animate-none">
-        <Check className="size-8" strokeWidth={2.5} aria-hidden="true" />
+      <span className="bg-primary text-primary-foreground animate-in fade-in zoom-in-50 flex size-14 items-center justify-center rounded-full duration-300 motion-reduce:animate-none">
+        <Check className="size-7" strokeWidth={2.5} aria-hidden="true" />
       </span>
     );
   }
   return (
-    <span className="relative flex size-16 items-center justify-center text-[var(--brand-orange)]">
+    <span className="relative flex size-14 items-center justify-center text-[var(--brand-orange)]">
       <span
         className="absolute inset-0 animate-ping rounded-full bg-current opacity-20 [animation-duration:2s] motion-reduce:hidden"
         aria-hidden="true"
       />
       <span
-        className="relative flex size-16 items-center justify-center rounded-full"
+        className="relative flex size-14 items-center justify-center rounded-full"
         style={{ backgroundColor: "color-mix(in oklab, var(--brand-orange) 16%, transparent)" }}
       >
-        <Mail className="size-7" aria-hidden="true" />
+        <Mail className="size-6" aria-hidden="true" />
       </span>
     </span>
+  );
+}
+
+/**
+ * Avertismentul despre adresa din Bcc: fără ea copia nu ne ajunge și sesizarea
+ * nu se confirmă. Butonul de info arată, pe un email de exemplu, unde e adresa.
+ */
+function BccWarning() {
+  return (
+    <div
+      role="note"
+      className="flex gap-3 rounded-2xl border border-[var(--brand-orange)]/30 bg-[var(--brand-orange)]/8 p-4"
+    >
+      <TriangleAlert
+        className="mt-0.5 size-5 shrink-0 text-[var(--brand-orange)]"
+        aria-hidden="true"
+      />
+      <p className="min-w-0 flex-1 text-sm leading-relaxed">
+        <strong className="font-semibold">{t.report.send.bccWarnTitle} </strong>
+        {t.report.send.bccWarn}
+      </p>
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="-my-1.5 -mr-1.5 shrink-0 text-[var(--brand-orange)]"
+            aria-label={t.report.send.bccExample}
+          >
+            <Info aria-hidden="true" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="end" className="w-[min(23rem,calc(100vw-2rem))] gap-3 p-3">
+          <p className="text-sm font-medium">{t.report.send.bccExampleTitle}</p>
+          {/* Un email de exemplu, desenat în pagină: adresele nu sunt ale nimănui. */}
+          <div
+            aria-hidden="true"
+            className="flex flex-col gap-2 rounded-lg bg-white p-3 text-[13px] text-neutral-800 shadow-sm"
+          >
+            <p className="border-b border-neutral-200 pb-2 font-medium text-neutral-600">
+              {t.report.send.bccExampleSubject}
+            </p>
+            <MockRecipient label="Către" address={t.report.send.bccExampleTo} />
+            <MockRecipient label="Bcc" address="sesizare-xx-xxxxxxxx@openbrasov.ro" marked />
+          </div>
+          <p className="text-muted-foreground text-xs leading-snug">
+            {t.report.send.bccExampleNote}
+          </p>
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
+}
+
+/** Un destinatar din emailul de exemplu; cel marcat e subliniat cu roșu. */
+function MockRecipient({
+  label,
+  address,
+  marked = false,
+}: {
+  label: string;
+  address: string;
+  marked?: boolean;
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      <span className="w-9 shrink-0 text-neutral-500">{label}</span>
+      <span className="flex min-w-0 items-center gap-1.5 rounded-full border border-neutral-300 py-0.5 pr-2.5 pl-0.5">
+        <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-sky-200 text-sky-700">
+          <User className="size-3" />
+        </span>
+        <span
+          className={cn(
+            "truncate",
+            marked && "font-medium underline decoration-red-600 decoration-2 underline-offset-4",
+          )}
+        >
+          {address}
+        </span>
+      </span>
+    </div>
   );
 }
 
@@ -669,10 +754,10 @@ export function SendScreen({
 
   return (
     <>
-      <div className="flex flex-col gap-6">
+      <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
         <section
           className={cn(
-            "flex flex-col items-center gap-4 rounded-3xl border px-5 py-8 text-center transition-colors sm:px-8 sm:py-10",
+            "flex flex-col items-center gap-3 rounded-3xl border px-5 py-6 text-center transition-colors sm:px-8",
             confirmed ? "border-primary/30 bg-primary/5" : "border-border bg-card",
           )}
         >
@@ -717,82 +802,91 @@ export function SendScreen({
             </div>
           )}
 
-          <p className="border-border mt-2 flex flex-col items-center gap-0.5 border-t pt-4 sm:w-full sm:max-w-xs">
+          <p className="border-border mt-1 flex w-full max-w-xs flex-col items-center gap-0.5 border-t pt-3">
             <span className="text-muted-foreground text-sm">{t.report.send.referenceLabel}</span>
             <span className="font-heading text-2xl font-bold tabular-nums">{sent.reference}</span>
           </p>
         </section>
 
-        {!confirmed && <p className="text-muted-foreground text-sm">{t.report.send.waitNote}</p>}
+        <div className="flex min-w-0 flex-col gap-5">
+          {!confirmed && <BccWarning />}
 
-        {manual && copies}
+          {manual && copies}
 
-        <div className="flex flex-col gap-2">
-          <p className="text-muted-foreground text-sm">{t.report.send.openAgain}</p>
-          <div className="flex flex-wrap gap-2">
-            {MAIL_APPS.map((app) => (
-              <Button key={app} asChild variant="outline">
-                <a
-                  href={mailLink(app, email)}
-                  target={app === "app" ? undefined : "_blank"}
-                  rel="noopener noreferrer"
-                >
-                  <AppMark app={app} />
-                  {t.report.send.apps[app]}
+          <div className="flex flex-col gap-2">
+            <p className="text-muted-foreground text-sm">{t.report.send.openAgain}</p>
+            <div className="flex flex-wrap gap-2">
+              {MAIL_APPS.map((app) => (
+                <Button key={app} asChild variant="outline">
+                  <a
+                    href={mailLink(app, email)}
+                    target={app === "app" ? undefined : "_blank"}
+                    rel="noopener noreferrer"
+                  >
+                    <AppMark app={app} />
+                    {t.report.send.apps[app]}
+                  </a>
+                </Button>
+              ))}
+            </div>
+            {!manual && <div className="mt-2">{copies}</div>}
+          </div>
+
+          {toPrimaria && (
+            <div className="text-muted-foreground flex flex-col gap-2 text-sm sm:flex-row sm:items-center sm:gap-3">
+              <p className="flex items-start gap-2">
+                <Landmark className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                {t.report.send.platform}
+              </p>
+              <Button
+                asChild
+                variant="outline"
+                size="sm"
+                className="shrink-0 self-start sm:self-center"
+              >
+                <a href={INSTITUTIONS.primaria.platform} target="_blank" rel="noopener noreferrer">
+                  {t.report.send.platformButton}
+                  <ExternalLink aria-hidden="true" />
                 </a>
               </Button>
-            ))}
-          </div>
-          {!manual && <div className="mt-2">{copies}</div>}
-        </div>
-
-        {toPrimaria && (
-          <div className="text-muted-foreground flex flex-col gap-2 text-sm sm:flex-row sm:items-center sm:gap-3">
-            <p className="flex items-start gap-2">
-              <Landmark className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-              {t.report.send.platform}
-            </p>
-            <Button
-              asChild
-              variant="outline"
-              size="sm"
-              className="shrink-0 self-start sm:self-center"
-            >
-              <a href={INSTITUTIONS.primaria.platform} target="_blank" rel="noopener noreferrer">
-                {t.report.send.platformButton}
-                <ExternalLink aria-hidden="true" />
-              </a>
-            </Button>
-          </div>
-        )}
-
-        {!confirmed && <p className="text-muted-foreground text-sm">{t.report.send.expireNote}</p>}
-
-        {asking && !confirmed && (
-          <div
-            role="alertdialog"
-            aria-labelledby="cancel-ask"
-            className="border-destructive/25 bg-destructive/5 flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <p id="cancel-ask" className="text-sm font-medium">
-              {t.report.send.cancelAsk}
-            </p>
-            <div className="flex shrink-0 gap-2">
-              <Button variant="outline" size="sm" onClick={() => setAsking(false)}>
-                {t.report.send.cancelNo}
-              </Button>
-              <Button variant="destructive" size="sm" disabled={busy} onClick={() => void cancel()}>
-                {t.report.send.cancelYes}
-              </Button>
             </div>
-          </div>
-        )}
+          )}
 
-        {error && (
-          <p role="alert" className="text-destructive text-sm font-medium">
-            {error}
-          </p>
-        )}
+          {!confirmed && (
+            <p className="text-muted-foreground text-sm">{t.report.send.expireNote}</p>
+          )}
+
+          {asking && !confirmed && (
+            <div
+              role="alertdialog"
+              aria-labelledby="cancel-ask"
+              className="border-destructive/25 bg-destructive/5 flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <p id="cancel-ask" className="text-sm font-medium">
+                {t.report.send.cancelAsk}
+              </p>
+              <div className="flex shrink-0 gap-2">
+                <Button variant="outline" size="sm" onClick={() => setAsking(false)}>
+                  {t.report.send.cancelNo}
+                </Button>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => void cancel()}
+                >
+                  {t.report.send.cancelYes}
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {error && (
+            <p role="alert" className="text-destructive text-sm font-medium">
+              {error}
+            </p>
+          )}
+        </div>
       </div>
 
       <Actions>
