@@ -911,6 +911,19 @@
       "doneTitle": "Sesizarea a plecat",
       "doneBody": "Am primit copia: emailul a plecat la instituție. Ea are 30 de zile să îți răspundă, pe emailul tău. Sesizarea e acum pe hartă.",
       "doneMap": "Vezi pe hartă",
+      "share": {
+        "title": "Dă sesizarea mai departe",
+        "body": "Cu cât o văd mai mulți vecini, cu atât e mai greu de ignorat.",
+        "text": "Am trimis o sesizare la instituții: {category}, {address}. Dacă te afectează și pe tine, uite-o aici:",
+        "facebook": "Facebook",
+        "whatsapp": "WhatsApp",
+        "more": "Alte aplicații",
+        "copy": "Copiază linkul",
+        "copied": "Link copiat",
+        "guestTitle": "Păstrează linkul.",
+        "guestBody": "Fără cont, doar prin el mai ajungi la sesizare. Cu cont, următoarele sesizări rămân legate de tine.",
+        "guestCta": "Intră în cont"
+      },
       "doneNew": "Sesizare nouă",
       "email": {
         "subject": "Sesizare {category} – {address}",
@@ -954,7 +967,9 @@
       "contextPhoto": "Poza de context",
       "photoAlt": "Fotografia problemei: {category}, {address}",
       "contextAlt": "Fotografia locului de mai departe: {address}",
-      "mapLabel": "Locul sesizării pe hartă"
+      "mapLabel": "Locul sesizării pe hartă",
+      "shareDescription": "Sesizare trimisă instituțiilor prin Open Brașov. Vezi pozele și locul exact.",
+      "shareKicker": "Sesizare trimisă instituțiilor"
     },
     "formalDetails": {
       "Denivelări de care te poți împiedica": "denivelări de care pietonii se pot împiedica",

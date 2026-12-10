@@ -17,6 +17,8 @@ import {
   TriangleAlert,
   User,
   X,
+  Bookmark,
+  Share2,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type Dispatch, type SetStateAction } from "react";
@@ -44,7 +46,7 @@ import { PROFILE_UPDATED_EVENT } from "@/lib/profile/events";
 import { HOME_MAX, looksLikeName, NAME_MAX, petitionerProblem } from "@/lib/report/petitioner";
 import type { GeoPoint, PreparedPhoto } from "@/lib/report/photo";
 import { photosPath } from "@/lib/report/reference";
-import type { ReportCategory } from "@/lib/reports/categories";
+import { categoryLabel, type ReportCategory } from "@/lib/reports/categories";
 import { CATEGORY_ROUTES, INSTITUTIONS } from "@/lib/reports/routing";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
@@ -66,9 +68,9 @@ export type SendChoice = Exclude<MailApp, "app"> | "manual";
 const CHOICES = ["gmail", "outlook", "yahoo", "manual"] as const;
 
 /** Sigla originală a aplicației (fișierele din `public/brands`), ca s-o recunoști dintr-o privire. */
-const BRANDS = new Set<string>(["gmail", "outlook", "yahoo"]);
+const BRANDS = new Set<string>(["gmail", "outlook", "yahoo", "facebook", "whatsapp"]);
 
-function AppMark({ app }: { app: SendChoice | MailApp }) {
+function AppMark({ app }: { app: SendChoice | MailApp | "facebook" | "whatsapp" }) {
   if (!BRANDS.has(app)) return <Mail aria-hidden="true" />;
   return (
     // eslint-disable-next-line @next/next/no-img-element -- SVG mic, static: nu are ce optimiza
@@ -559,13 +561,13 @@ function StatusBadge({ confirmed }: { confirmed: boolean }) {
 function ProofMark({ confirmed }: { confirmed: boolean }) {
   if (confirmed) {
     return (
-      <span className="bg-primary text-primary-foreground animate-in fade-in zoom-in-50 flex size-14 items-center justify-center rounded-full duration-300 motion-reduce:animate-none">
+      <span className="bg-primary text-primary-foreground animate-in fade-in zoom-in-50 flex size-14 shrink-0 items-center justify-center rounded-full duration-300 motion-reduce:animate-none">
         <Check className="size-7" strokeWidth={2.5} aria-hidden="true" />
       </span>
     );
   }
   return (
-    <span className="relative flex size-14 items-center justify-center text-[var(--brand-orange)]">
+    <span className="relative flex size-14 shrink-0 items-center justify-center text-[var(--brand-orange)]">
       <span
         className="absolute inset-0 animate-ping rounded-full bg-current opacity-20 [animation-duration:2s] motion-reduce:hidden"
         aria-hidden="true"
@@ -818,28 +820,32 @@ export function SendScreen({
         <div className="flex min-w-0 flex-col gap-5">
           {!confirmed && <BccWarning />}
 
-          <div className="grid gap-5 lg:grid-cols-2">
-            {manual && copies}
+          {confirmed ? (
+            <SharePanel category={category} sent={sent} />
+          ) : (
+            <div className="grid gap-5 lg:grid-cols-2">
+              {manual && copies}
 
-            <div className="flex flex-col gap-2">
-              <p className="text-muted-foreground text-sm">{t.report.send.openAgain}</p>
-              <div className="flex flex-wrap gap-2">
-                {MAIL_APPS.map((app) => (
-                  <Button key={app} asChild variant="outline">
-                    <a
-                      href={mailLink(app, email)}
-                      target={app === "app" ? undefined : "_blank"}
-                      rel="noopener noreferrer"
-                    >
-                      <AppMark app={app} />
-                      {t.report.send.apps[app]}
-                    </a>
-                  </Button>
-                ))}
+              <div className="flex flex-col gap-2">
+                <p className="text-muted-foreground text-sm">{t.report.send.openAgain}</p>
+                <div className="flex flex-wrap gap-2">
+                  {MAIL_APPS.map((app) => (
+                    <Button key={app} asChild variant="outline">
+                      <a
+                        href={mailLink(app, email)}
+                        target={app === "app" ? undefined : "_blank"}
+                        rel="noopener noreferrer"
+                      >
+                        <AppMark app={app} />
+                        {t.report.send.apps[app]}
+                      </a>
+                    </Button>
+                  ))}
+                </div>
               </div>
+              {!manual && copies}
             </div>
-            {!manual && copies}
-          </div>
+          )}
 
           {toPrimaria && (
             <div className="text-muted-foreground flex flex-col gap-2 text-sm sm:flex-row sm:items-center sm:gap-3">
@@ -930,6 +936,94 @@ export function SendScreen({
 }
 
 /**
+ * Sesizarea dată mai departe: Facebook, WhatsApp, meniul de partajare al
+ * telefonului și linkul copiat. Linkul deschide pagina publică a sesizării, cu
+ * un card de previzualizare făcut din poza ei. Fără cont, linkul e singurul drum
+ * înapoi la sesizare, așa că îl spunem pe față.
+ */
+function SharePanel({ category, sent }: { category: ReportCategory; sent: SentReport }) {
+  const id = useId();
+  const share = t.report.send.share;
+  const [url] = useState(() =>
+    typeof window === "undefined" ? "" : `${window.location.origin}/sesizare/${sent.reference}`,
+  );
+  const [native] = useState(
+    () => typeof navigator !== "undefined" && typeof navigator.share === "function",
+  );
+  const [guest, setGuest] = useState(false);
+  useEffect(() => {
+    void createClient()
+      .auth.getSession()
+      .then(({ data }) => setGuest(!data.session));
+  }, []);
+
+  const text = share.text
+    .replace("{category}", categoryLabel(category))
+    .replace("{address}", sent.address);
+  const enc = encodeURIComponent;
+  const links = [
+    { app: "facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${enc(url)}` },
+    { app: "whatsapp", href: `https://wa.me/?text=${enc(`${text} ${url}`)}` },
+  ] as const;
+
+  return (
+    <section
+      aria-labelledby={`${id}-share`}
+      className="border-border bg-card flex flex-col gap-4 rounded-3xl border p-5 sm:p-6"
+    >
+      <div className="flex flex-col gap-1">
+        <h2 id={`${id}-share`} className="font-heading text-xl font-bold">
+          {share.title}
+        </h2>
+        <p className="text-muted-foreground text-pretty">{share.body}</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {links.map(({ app, href }) => (
+          <Button key={app} asChild variant="outline">
+            <a href={href} target="_blank" rel="noopener noreferrer">
+              <AppMark app={app} />
+              {share[app]}
+            </a>
+          </Button>
+        ))}
+        {native && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() =>
+              void navigator.share({ title: share.title, text, url }).catch(() => undefined)
+            }
+          >
+            <Share2 aria-hidden="true" />
+            {share.more}
+          </Button>
+        )}
+        <CopyButton label={share.copy} value={url} copiedLabel={share.copied} size="default" />
+      </div>
+      {guest && (
+        <div className="border-border flex flex-col gap-3 border-t pt-4 text-sm sm:flex-row sm:items-center sm:justify-between">
+          <p className="flex items-start gap-2">
+            <Bookmark className="text-primary mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <span>
+              <strong>{share.guestTitle} </strong>
+              <span className="text-muted-foreground">{share.guestBody}</span>
+            </span>
+          </p>
+          <Button
+            asChild
+            variant="outline"
+            size="sm"
+            className="shrink-0 self-start sm:self-center"
+          >
+            <Link href={SIGN_IN}>{share.guestCta}</Link>
+          </Button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/**
  * Copiază textul. `navigator.clipboard` există doar pe HTTPS sau localhost; pe o
  * adresă din rețeaua locală (site-ul deschis de pe telefon) lipsește, așa că
  * atunci copiem prin selecție, cum făceau browserele dinainte.
@@ -952,9 +1046,11 @@ function CopyButton({
   label,
   value,
   copiedLabel = t.report.send.copied,
+  size = "sm",
 }: {
   label: string;
   value: string;
+  size?: "sm" | "default";
   /** Ce scrie butonul 2 secunde după copiere. */
   copiedLabel?: string;
 }) {
@@ -968,7 +1064,7 @@ function CopyButton({
     <Button
       type="button"
       variant="outline"
-      size="sm"
+      size={size}
       onClick={() =>
         void copyText(value).then(
           () => setCopied(true),
