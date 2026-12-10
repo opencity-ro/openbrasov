@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   Check,
   CircleCheck,
+  Clock,
   Copy,
   ExternalLink,
   Info,
@@ -523,9 +524,9 @@ export function SendBar({
 
 const POLL_MS = 4000;
 
-/** Secundele de la deschiderea emailului, ca „12 s” sau „2 min”. */
+/** Timpul de la deschiderea emailului, ca un cronometru: „07:12”. */
 const elapsed = (seconds: number) =>
-  seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min`;
+  [Math.floor(seconds / 60), seconds % 60].map((part) => String(part).padStart(2, "0")).join(":");
 
 /** Starea sesizării: în așteptare (cu punct care pulsează) sau confirmată. */
 function StatusBadge({ confirmed }: { confirmed: boolean }) {
@@ -754,7 +755,7 @@ export function SendScreen({
 
   return (
     <>
-      <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
+      <div className="flex flex-col gap-5">
         <section
           className={cn(
             "flex flex-col items-center gap-3 rounded-3xl border px-5 py-6 text-center transition-colors sm:px-8",
@@ -796,8 +797,12 @@ export function SendScreen({
                   }}
                 />
               </div>
-              <p className="text-muted-foreground text-sm tabular-nums">
-                {t.report.send.waitTime.replace("{time}", elapsed(seconds))}
+              <p className="text-muted-foreground flex items-center gap-1.5 text-sm">
+                <Clock className="size-4" aria-hidden="true" />
+                {t.report.send.waitTime}
+                <span className="text-foreground font-semibold tabular-nums">
+                  {elapsed(seconds)}
+                </span>
               </p>
             </div>
           )}
@@ -811,25 +816,27 @@ export function SendScreen({
         <div className="flex min-w-0 flex-col gap-5">
           {!confirmed && <BccWarning />}
 
-          {manual && copies}
+          <div className="grid gap-5 lg:grid-cols-2">
+            {manual && copies}
 
-          <div className="flex flex-col gap-2">
-            <p className="text-muted-foreground text-sm">{t.report.send.openAgain}</p>
-            <div className="flex flex-wrap gap-2">
-              {MAIL_APPS.map((app) => (
-                <Button key={app} asChild variant="outline">
-                  <a
-                    href={mailLink(app, email)}
-                    target={app === "app" ? undefined : "_blank"}
-                    rel="noopener noreferrer"
-                  >
-                    <AppMark app={app} />
-                    {t.report.send.apps[app]}
-                  </a>
-                </Button>
-              ))}
+            <div className="flex flex-col gap-2">
+              <p className="text-muted-foreground text-sm">{t.report.send.openAgain}</p>
+              <div className="flex flex-wrap gap-2">
+                {MAIL_APPS.map((app) => (
+                  <Button key={app} asChild variant="outline">
+                    <a
+                      href={mailLink(app, email)}
+                      target={app === "app" ? undefined : "_blank"}
+                      rel="noopener noreferrer"
+                    >
+                      <AppMark app={app} />
+                      {t.report.send.apps[app]}
+                    </a>
+                  </Button>
+                ))}
+              </div>
             </div>
-            {!manual && <div className="mt-2">{copies}</div>}
+            {!manual && copies}
           </div>
 
           {toPrimaria && (

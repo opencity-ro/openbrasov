@@ -930,7 +930,7 @@
       "sentBody": "Emailul s-a deschis gata scris. Când pleacă, ne ajunge o copie și sesizarea se confirmă aici singură.",
       "statusWaiting": "În așteptare",
       "statusConfirmed": "Confirmată",
-      "waitTime": "Așteptăm copia de {time}",
+      "waitTime": "Timp trecut:",
       "bccWarnTitle": "Nu șterge adresa din Bcc.",
       "bccWarn": "Prin ea vedem automat că emailul a plecat. Fără ea, sesizarea nu se confirmă.",
       "bccExample": "Arată unde e adresa din Bcc",
