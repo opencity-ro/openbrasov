@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { formatReference, isPhotoCode, parseReference, photosPath } from "./reference";
+import {
+  formatReference,
+  isPhotoCode,
+  parseReference,
+  photosPath,
+  proofAddress,
+  referenceFromProof,
+} from "./reference";
 
 describe("ID-ul sesizării", () => {
   it("se scrie și se citește înapoi la fel", () => {
@@ -23,6 +30,23 @@ describe("ID-ul sesizării", () => {
     ]) {
       expect(parseReference(bad)).toBeNull();
     }
+  });
+});
+
+describe("adresa de dovadă din BCC", () => {
+  it("duce la ID-ul sesizării, oricum ar fi scrisă", () => {
+    expect(proofAddress("10-TRHTZCGQ")).toBe("sesizare-10-trhtzcgq@openbrasov.ro");
+    expect(referenceFromProof("sesizare-10-trhtzcgq@openbrasov.ro")).toBe("10-TRHTZCGQ");
+    expect(referenceFromProof("Open Brașov <SESIZARE-10-TRHTZCGQ@OpenBrasov.ro>")).toBe(
+      "10-TRHTZCGQ",
+    );
+  });
+
+  it("ignoră alte adrese și ID-uri greșite", () => {
+    expect(referenceFromProof("contact@brasovcity.ro")).toBeNull();
+    expect(referenceFromProof("sesizare-10-TRHTZCGQ@openbrasov.ro.evil.com")).toBeNull();
+    expect(referenceFromProof("sesizare-10-TRHTZCG0@openbrasov.ro")).toBeNull();
+    expect(referenceFromProof("xsesizare-10-TRHTZCGQ@openbrasov.ro")).toBeNull();
   });
 });
 

@@ -474,6 +474,8 @@ export function SendBar({
   );
 }
 
+const POLL_MS = 4000;
+
 /**
  * Ecranul de trimitere: emailul e deja deschis în aplicația aleasă. Aici îl
  * poți redeschide în alta, copia de mână, confirma că a plecat sau poți renunța
@@ -508,6 +510,32 @@ export function SendScreen({
     })
       .then((response) => response.ok)
       .catch(() => false);
+
+  // Copia din BCC confirmă sesizarea la server; ecranul află singur, fără buton.
+  const confirmed = useRef(onConfirmed);
+  useEffect(() => {
+    confirmed.current = onConfirmed;
+  });
+  useEffect(() => {
+    let live = true;
+    const check = async () => {
+      if (document.hidden) return;
+      const answer = (await fetch("/api/sesizare/stare", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reference: sent.reference, token: sent.token }),
+      })
+        .then((response) => (response.ok ? response.json() : null))
+        .catch(() => null)) as { sent?: boolean } | null;
+      if (live && answer?.sent) confirmed.current();
+    };
+    // ponytail: întrebare la 4 secunde, cât e fila deschisă; Realtime dacă devin multe.
+    const timer = setInterval(() => void check(), POLL_MS);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [sent.reference, sent.token]);
 
   const act = async (kind: "confirm" | "cancel") => {
     setBusy(kind);

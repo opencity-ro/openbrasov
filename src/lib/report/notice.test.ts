@@ -45,6 +45,7 @@ const base = {
   photos: [],
   email: {
     to: ["contact@brasovcity.ro"],
+    bcc: ["sesizare-1-48763893@openbrasov.ro"],
     subject: "Sesizare Groapă – Strada Lungă",
     body: "Corpul emailului",
   },

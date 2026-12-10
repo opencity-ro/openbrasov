@@ -103,10 +103,11 @@ const SECTIONS: LegalSection[] = [
       <p>
         Sesizarea o trimiți tu, din contul tău de mail, semnată cu numele și domiciliul tău, așa cum
         cere legea pentru o petiție. Noi pregătim emailul și păstrăm pozele, la care duce linkul din
-        email. Emailul merge doar la instituție; noi nu suntem în copie. Echipa noastră primește
-        detaliile sesizării, cu numele tău, dar fără domiciliu. După ce trimiți emailul, confirmă cu
-        butonul „Da, am trimis”; apasă-l doar dacă ai trimis-o cu adevărat. Sesizarea apare pe hartă
-        abia după confirmare. Ce nu se confirmă în 7 zile se șterge de la noi.
+        email. Emailul merge la instituție, iar în BCC, ascunsă de ea, e o adresă de-a noastră: când
+        ajunge copia, sesizarea se confirmă singură. Echipa noastră primește detaliile sesizării, cu
+        numele tău, dar fără domiciliu. Dacă ștergi adresa din BCC, confirmă cu butonul „Da, am
+        trimis”; apasă-l doar dacă ai trimis-o cu adevărat. Sesizarea apare pe hartă abia după
+        confirmare. Ce nu se confirmă în 7 zile se șterge de la noi.
       </p>
     ),
   },

@@ -3,13 +3,15 @@ import { categoryLabel, type ReportCategory } from "@/lib/reports/categories";
 import { recipients } from "@/lib/reports/routing";
 
 import type { GeoPoint } from "./photo";
+import { proofAddress } from "./reference";
 
 /**
  * Emailul sesizării, așa cum pleacă din contul de mail al omului: cine scrie
  * (numele și domiciliul, cerute de lege pentru o petiție), textul (care citează
  * deja legile categoriei), cererea de răspuns în termenul legal, apoi pe scurt
  * problema și locul, cu coordonatele și linkul spre hartă, semnătura, linkul spre
- * detaliile sesizării și ID-ul ei. Emailul merge doar la instituții.
+ * detaliile sesizării și ID-ul ei. Emailul merge la instituții; în BCC, ascunsă de
+ * ele, e adresa de dovadă a sesizării, care o confirmă singură când ajunge copia.
  */
 
 export type Petitioner = { first: string; last: string; home: string };
@@ -17,7 +19,7 @@ export type Petitioner = { first: string; last: string; home: string };
 /** Numele întreg, cum apare ca expeditor la finalul emailului. */
 export const fullName = ({ first, last }: Petitioner) => `${first.trim()} ${last.trim()}`.trim();
 
-export type ReportEmail = { to: string[]; subject: string; body: string };
+export type ReportEmail = { to: string[]; bcc: string[]; subject: string; body: string };
 
 /** Coordonatele cu șase zecimale (zece centimetri), cum le citește orice hartă. */
 export const coordinates = ({ latitude, longitude }: GeoPoint) =>
@@ -70,6 +72,7 @@ export function composeEmail({
   ].join("\n\n");
   return {
     to: recipients(category).map((institution) => institution.email),
+    bcc: [proofAddress(reference)],
     subject,
     body,
   };
@@ -81,17 +84,18 @@ export type MailApp = (typeof MAIL_APPS)[number];
 const enc = encodeURIComponent;
 
 /** Linkul care deschide emailul gata scris, în aplicația aleasă. */
-export function mailLink(app: MailApp, { to, subject, body }: ReportEmail): string {
+export function mailLink(app: MailApp, { to, bcc, subject, body }: ReportEmail): string {
   const list = to.join(",");
+  const copy = enc(bcc.join(","));
   switch (app) {
     case "gmail":
-      return `https://mail.google.com/mail/?view=cm&fs=1&to=${enc(list)}&su=${enc(subject)}&body=${enc(body)}`;
+      return `https://mail.google.com/mail/?view=cm&fs=1&to=${enc(list)}&bcc=${copy}&su=${enc(subject)}&body=${enc(body)}`;
     case "outlook":
-      return `https://outlook.live.com/mail/0/deeplink/compose?to=${enc(list)}&subject=${enc(subject)}&body=${enc(body)}`;
+      return `https://outlook.live.com/mail/0/deeplink/compose?to=${enc(list)}&bcc=${copy}&subject=${enc(subject)}&body=${enc(body)}`;
     case "yahoo":
-      return `https://compose.mail.yahoo.com/?to=${enc(list)}&subject=${enc(subject)}&body=${enc(body)}`;
+      return `https://compose.mail.yahoo.com/?to=${enc(list)}&bcc=${copy}&subject=${enc(subject)}&body=${enc(body)}`;
     case "app":
       // RFC 6068: rândurile noi ca CRLF; destinatarii rămân necodați, despărțiți prin virgulă.
-      return `mailto:${list}?subject=${enc(subject)}&body=${enc(body.replace(/\r?\n/g, "\r\n"))}`;
+      return `mailto:${list}?bcc=${copy}&subject=${enc(subject)}&body=${enc(body.replace(/\r?\n/g, "\r\n"))}`;
   }
 }

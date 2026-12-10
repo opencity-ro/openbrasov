@@ -9,6 +9,21 @@
  */
 
 export const PIN_LENGTH = 8;
+/**
+ * Adresa din BCC-ul emailului de sesizare, unică pe sesizare. Copia care ajunge
+ * la ea dovedește că emailul a plecat și confirmă sesizarea singură. Domeniul
+ * primește emailuri prin Resend.
+ */
+export const proofAddress = (reference: string) =>
+  `sesizare-${reference.toLowerCase()}@openbrasov.ro`;
+
+/** ID-ul sesizării din adresa de dovadă, simplă sau ca „Nume <adresă>”. */
+export function referenceFromProof(address: string): string | null {
+  const match = /(?:^|[<\s])sesizare-([^@\s<>]+)@openbrasov\.ro(?:$|[>\s])/i.exec(address.trim());
+  const parsed = match && parseReference(match[1]);
+  return parsed ? `${parsed.number}-${parsed.pin}` : null;
+}
+
 export const PIN_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 export const CODE_LENGTH = 6;
 export const CODE_ALPHABET = "23456789abcdefghjkmnpqrstuvwxyz";

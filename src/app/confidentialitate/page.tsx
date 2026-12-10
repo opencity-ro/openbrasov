@@ -56,8 +56,16 @@ const SECTIONS: LegalSection[] = [
         </li>
         <li>
           <strong>Domiciliul</strong> îl scrii în pagină și intră doar în emailul pe care îl trimiți
-          tu, din contul tău de mail, la instituție. La noi nu ajunge. Dacă bifezi „Ține minte pe
-          acest dispozitiv”, numele și domiciliul rămân salvate în browserul tău.
+          tu, din contul tău de mail, la instituție. Pe serverele noastre nu ajunge. Dacă bifezi
+          „Ține minte pe acest dispozitiv”, numele și domiciliul rămân salvate în browserul tău.
+        </li>
+        <li>
+          <strong>Dovada trimiterii.</strong> Emailul pregătit are în BCC, ascunsă de instituție, o
+          adresă openbrasov.ro unică sesizării. Copia emailului ajunge la Resend, furnizorul nostru
+          de email, care ne anunță doar adresa la care a sosit; din ea aflăm că emailul a plecat și
+          confirmăm sesizarea singuri. Conținutul copiei (inclusiv numele și domiciliul tău) nu îl
+          cerem, nu îl deschidem și nu îl păstrăm pe serverele noastre; rămâne doar la Resend, după
+          regulile lui de păstrare. Dacă ștergi adresa din BCC, confirmi cu butonul „Da, am trimis”.
         </li>
         <li>
           <strong>Date tehnice strict necesare</strong> funcționării, cum ar fi cookie-ul care te
@@ -112,8 +120,9 @@ const SECTIONS: LegalSection[] = [
         primesc numele, domiciliul și adresa ta de email, textul și linkul spre pozele sesizării;
         oricine are acest link vede pozele, locul și data, fără numele tău. Detaliile interne ale
         sesizării (numele, fără domiciliu, pozele și textul) ni le trimitem prin Resend, furnizorul
-        nostru de email, în căsuța noastră de email, găzduită de Google (Gmail). Nu transmitem
-        datele altor terți, cu excepția cazurilor cerute de lege.
+        nostru de email, în căsuța noastră de email, găzduită de Google (Gmail). Tot Resend primește
+        copia din BCC a emailului de sesizare, ca dovadă că a plecat. Nu transmitem datele altor
+        terți, cu excepția cazurilor cerute de lege.
       </p>
     ),
   },

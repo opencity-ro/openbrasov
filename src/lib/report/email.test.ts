@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { recipients } from "@/lib/reports/routing";
 
 import { composeEmail, mailLink } from "./email";
+import { proofAddress } from "./reference";
 
 const email = composeEmail({
   category: "pothole",
@@ -19,8 +20,9 @@ describe("emailul sesizării", () => {
     expect(email.to).toEqual(recipients("pothole").map((institution) => institution.email));
   });
 
-  it("nu ne pune nici în CC, nici în BCC", () => {
-    expect(Object.keys(email).sort()).toEqual(["body", "subject", "to"]);
+  it("ne pune doar în BCC, cu adresa de dovadă a sesizării", () => {
+    expect(Object.keys(email).sort()).toEqual(["bcc", "body", "subject", "to"]);
+    expect(email.to.some((address) => address.endsWith("@openbrasov.ro"))).toBe(false);
   });
 
   it("are titlul și locul în subiect, fără ID", () => {
@@ -51,8 +53,11 @@ describe("linkurile spre aplicațiile de mail", () => {
     expect(gmail.searchParams.get("body")).toBe(email.body);
     expect(gmail.searchParams.get("su")).toBe(email.subject);
     expect(gmail.searchParams.get("to")).toBe(email.to.join(","));
+    expect(email.bcc).toEqual([proofAddress(email.body.match(/ID-ul sesizării: (\S+)\./)![1])]);
+    expect(gmail.searchParams.get("bcc")).toBe(email.bcc[0]);
     for (const app of ["gmail", "outlook", "yahoo", "app"] as const) {
-      expect(mailLink(app, email)).not.toMatch(/[?&](cc|bcc)=/);
+      expect(mailLink(app, email)).not.toMatch(/[?&]cc=/);
+      expect(mailLink(app, email)).toContain(`bcc=${encodeURIComponent(email.bcc[0])}`);
     }
     expect(new URL(mailLink("outlook", email)).searchParams.get("subject")).toBe(email.subject);
     expect(new URL(mailLink("yahoo", email)).searchParams.get("body")).toBe(email.body);
@@ -60,7 +65,7 @@ describe("linkurile spre aplicațiile de mail", () => {
 
   it("dă aplicației de mail rândurile ca CRLF", () => {
     const link = mailLink("app", email);
-    expect(link.startsWith(`mailto:${email.to.join(",")}?subject=`)).toBe(true);
+    expect(link.startsWith(`mailto:${email.to.join(",")}?bcc=`)).toBe(true);
     expect(link).toContain("%0D%0A");
     expect(link).not.toMatch(/[^D]%0A/);
   });
