@@ -42,14 +42,15 @@ import { photosPath } from "@/lib/report/reference";
 import type { ReportCategory } from "@/lib/reports/categories";
 import { CATEGORY_ROUTES, INSTITUTIONS } from "@/lib/reports/routing";
 import { createClient } from "@/lib/supabase/client";
+import { cn } from "@/lib/utils";
 
 import { Actions } from "./actions";
 
 /**
  * Trimiterea. Pe pasul 4, sub verificare: semnătura (numele și domiciliul, care
  * rămân în browser) și butoanele care deschid emailul gata scris. Primul click
- * salvează sesizarea la noi, ascunsă; urmează ecranul de trimitere, cu „Ai
- * trimis?”, de unde omul poate și să se întoarcă sau să anuleze.
+ * salvează sesizarea la noi, ascunsă; urmează ecranul de trimitere, care
+ * așteaptă copia emailului și trece singur pe „Confirmată”.
  */
 
 const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
@@ -104,12 +105,17 @@ export function Signature({
   onChange,
   remember,
   onRemember,
+  agreed,
+  onAgree,
   tried,
 }: {
   petitioner: Petitioner;
   onChange: Dispatch<SetStateAction<Petitioner>>;
   remember: boolean;
   onRemember: (remember: boolean) => void;
+  /** Omul confirmă că datele sunt corecte; fără bifă, aplicațiile de mail stau închise. */
+  agreed: boolean;
+  onAgree: (agreed: boolean) => void;
   tried: boolean;
 }) {
   const id = useId();
@@ -233,6 +239,27 @@ export function Signature({
           </span>
         </label>
       </section>
+
+      <label
+        className={cn(
+          "flex items-start gap-3 rounded-2xl border p-4 text-sm leading-snug font-medium transition-colors sm:p-5",
+          agreed ? "border-primary/40 bg-primary/5" : "border-border bg-card",
+        )}
+      >
+        <Checkbox
+          checked={agreed}
+          onCheckedChange={(value) => onAgree(value === true)}
+          aria-required="true"
+          className="mt-0.5"
+        />
+        <span>
+          {t.report.send.agree}
+          <span className="text-destructive" aria-hidden="true">
+            {" "}
+            *
+          </span>
+        </span>
+      </label>
     </div>
   );
 }
@@ -282,6 +309,7 @@ export function SendBar({
   text,
   notice,
   petitioner,
+  agreed,
   onInvalid,
   onSent,
   onBack,
@@ -296,6 +324,8 @@ export function SendBar({
   /** Ce află echipa despre sesizare: cum s-a ales categoria, bifele, textul inițial. */
   notice: ReportNotice;
   petitioner: Petitioner;
+  /** Omul a bifat că datele sunt corecte și își asumă sesizarea. */
+  agreed: boolean;
   /** Semnătura lipsește: câmpurile își arată greșelile. */
   onInvalid: () => void;
   onSent: (sent: SentReport, via: SendChoice) => void;
@@ -309,10 +339,11 @@ export function SendBar({
   /** Pe telefon, aplicațiile stau într-un panou de jos, ca bara să aibă un rând. */
   const [picking, setPicking] = useState(false);
   const waitingForProof = Boolean(TURNSTILE_SITE_KEY) && !proof;
+  const locked = busy || waitingForProof || !agreed;
 
   const send = async (choice: SendChoice) => {
     const problem = petitionerProblem(petitioner);
-    if (problem.first || problem.last || problem.home || text === null) {
+    if (problem.first || problem.last || problem.home || text === null || !agreed) {
       onInvalid();
       requestAnimationFrame(() =>
         document.querySelector<HTMLElement>("[aria-invalid='true']")?.focus(),
@@ -342,6 +373,7 @@ export function SendBar({
     form.append("short_description", notice.description);
     form.append("text_author", notice.textAuthor);
     form.append("original_text", notice.originalText);
+    form.append("agreed", "1");
 
     setBusy(true);
     const body = (await fetch("/api/sesizare", { method: "POST", body: form })
@@ -383,7 +415,7 @@ export function SendBar({
         variant="outline"
         size="xl"
         className={inSheet ? "justify-start text-sm" : "text-sm"}
-        disabled={busy || waitingForProof}
+        disabled={locked}
         onClick={() => {
           // Fila aplicației se deschide tot în click-ul ăsta, înainte să se închidă panoul.
           void send(choice);
@@ -438,12 +470,17 @@ export function SendBar({
                   : "text-muted-foreground hidden text-sm leading-snug lg:block"
               }
             >
-              {error ?? (busy ? t.report.send.preparing : t.report.send.barHint)}
+              {error ??
+                (busy
+                  ? t.report.send.preparing
+                  : agreed
+                    ? t.report.send.barHint
+                    : t.report.send.agreeHint)}
             </p>
             <Button
               size="xl"
               className="ml-auto text-sm sm:hidden"
-              disabled={busy || waitingForProof}
+              disabled={locked}
               onClick={() => setPicking(true)}
             >
               <Send aria-hidden="true" />
@@ -476,10 +513,43 @@ export function SendBar({
 
 const POLL_MS = 4000;
 
+/** Secundele de la deschiderea emailului, ca „12 s” sau „2 min”. */
+const elapsed = (seconds: number) =>
+  seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min`;
+
+/** Starea sesizării, sus pe card: în așteptare (cu punct care pulsează) sau confirmată. */
+function StatusBadge({ confirmed }: { confirmed: boolean }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-2 self-start rounded-full px-3 py-1 text-sm font-semibold",
+        confirmed ? "bg-primary/12 text-primary" : "text-[var(--brand-orange)]",
+      )}
+      style={
+        confirmed
+          ? undefined
+          : { backgroundColor: "color-mix(in oklab, var(--brand-orange) 14%, transparent)" }
+      }
+    >
+      {confirmed ? (
+        <CircleCheck className="size-4" aria-hidden="true" />
+      ) : (
+        <span className="relative flex size-2" aria-hidden="true">
+          <span className="absolute inline-flex size-full animate-ping rounded-full bg-current opacity-60 motion-reduce:animate-none" />
+          <span className="relative inline-flex size-2 rounded-full bg-current" />
+        </span>
+      )}
+      {confirmed ? t.report.send.statusConfirmed : t.report.send.statusWaiting}
+    </span>
+  );
+}
+
 /**
- * Ecranul de trimitere: emailul e deja deschis în aplicația aleasă. Aici îl
- * poți redeschide în alta, copia de mână, confirma că a plecat sau poți renunța
- * de tot. Înapoi nu se mai poate: sesizarea are deja ID-ul ei.
+ * Ecranul de trimitere: emailul e deja deschis în aplicația aleasă. Copia din
+ * BCC confirmă sesizarea la server; ecranul întreabă din câteva în câteva
+ * secunde și trece singur pe „Confirmată”. Până atunci omul poate redeschide
+ * emailul, copia de mână, confirma cu butonul sau renunța. Înapoi nu se mai
+ * poate: sesizarea are deja ID-ul ei.
  */
 export function SendScreen({
   category,
@@ -487,19 +557,22 @@ export function SendScreen({
   sent,
   via,
   onConfirmed,
-  onCancel,
+  onRestart,
 }: {
   category: ReportCategory;
   email: ReportEmail;
   sent: SentReport;
   via: SendChoice | null;
   onConfirmed: () => void;
-  onCancel: () => void;
+  /** Anulată sau gata: o sesizare nouă, de la capăt. */
+  onRestart: () => void;
 }) {
   const [busy, setBusy] = useState<"confirm" | "cancel" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
+  const [seconds, setSeconds] = useState(0);
   const manual = via === "manual";
+  const confirmed = sent.confirmed;
   const toPrimaria = CATEGORY_ROUTES[category].to.includes("primaria");
 
   const call = (path: string) =>
@@ -508,45 +581,45 @@ export function SendScreen({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ reference: sent.reference, token: sent.token }),
     })
-      .then((response) => response.ok)
-      .catch(() => false);
+      .then((response) => (response.ok ? response.json() : null))
+      .catch(() => null) as Promise<{ ok?: boolean; sent?: boolean } | null>;
 
-  // Copia din BCC confirmă sesizarea la server; ecranul află singur, fără buton.
-  const confirmed = useRef(onConfirmed);
+  const onConfirmedRef = useRef(onConfirmed);
   useEffect(() => {
-    confirmed.current = onConfirmed;
+    onConfirmedRef.current = onConfirmed;
   });
   useEffect(() => {
+    if (confirmed) return;
     let live = true;
-    const check = async () => {
+    const tick = setInterval(() => setSeconds((value) => value + 1), 1000);
+    // ponytail: o întrebare la 4 secunde, cât fila e la vedere; Realtime dacă devin multe.
+    const poll = setInterval(() => {
       if (document.hidden) return;
-      const answer = (await fetch("/api/sesizare/stare", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reference: sent.reference, token: sent.token }),
-      })
-        .then((response) => (response.ok ? response.json() : null))
-        .catch(() => null)) as { sent?: boolean } | null;
-      if (live && answer?.sent) confirmed.current();
-    };
-    // ponytail: întrebare la 4 secunde, cât e fila deschisă; Realtime dacă devin multe.
-    const timer = setInterval(() => void check(), POLL_MS);
+      void call("/api/sesizare/stare").then((answer) => {
+        if (live && answer?.sent) onConfirmedRef.current();
+      });
+    }, POLL_MS);
     return () => {
       live = false;
-      clearInterval(timer);
+      clearInterval(tick);
+      clearInterval(poll);
     };
-  }, [sent.reference, sent.token]);
+    // `call` folosește doar ID-ul și dovada, deja în dependențe.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [confirmed, sent.reference, sent.token]);
 
   const act = async (kind: "confirm" | "cancel") => {
     setBusy(kind);
     setError(null);
-    const ok = await call(kind === "confirm" ? "/api/sesizare/trimis" : "/api/sesizare/anulare");
+    const answer = await call(
+      kind === "confirm" ? "/api/sesizare/trimis" : "/api/sesizare/anulare",
+    );
     setBusy(null);
-    if (!ok) {
+    if (!answer?.ok) {
       setError(kind === "confirm" ? t.report.send.confirmFailed : t.report.send.undoFailed);
       return;
     }
-    (kind === "confirm" ? onConfirmed : onCancel)();
+    (kind === "confirm" ? onConfirmed : onRestart)();
   };
 
   const copies = (
@@ -563,14 +636,51 @@ export function SendScreen({
   return (
     <>
       <div className="flex flex-col gap-6">
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-3">
+          <div role="status" aria-live="polite" className="flex">
+            <StatusBadge confirmed={confirmed} />
+          </div>
           <h1 className="font-heading text-3xl font-bold">
-            {manual ? t.report.send.manualTitle : t.report.send.sentTitle}
+            {confirmed
+              ? t.report.send.doneTitle
+              : manual
+                ? t.report.send.manualTitle
+                : t.report.send.sentTitle}
           </h1>
           <p className="text-muted-foreground max-w-prose leading-relaxed">
-            {manual ? t.report.send.manualBody : t.report.send.sentBody}
+            {confirmed
+              ? t.report.send.doneBody
+              : manual
+                ? t.report.send.manualBody
+                : t.report.send.sentBody}
           </p>
         </div>
+
+        {confirmed ? (
+          <div className="border-primary/30 bg-primary/5 animate-in fade-in zoom-in-95 flex max-w-xl items-center gap-3 rounded-2xl border p-4 duration-300 motion-reduce:animate-none">
+            <span className="bg-primary text-primary-foreground flex size-9 shrink-0 items-center justify-center rounded-full">
+              <Check className="size-5" aria-hidden="true" />
+            </span>
+            <p className="text-sm leading-snug font-medium">{t.report.send.confirmedNote}</p>
+          </div>
+        ) : (
+          <div className="border-border bg-card flex max-w-xl flex-col gap-3 rounded-2xl border p-4">
+            <div className="flex items-baseline justify-between gap-3">
+              <p className="font-semibold">{t.report.send.waitTitle}</p>
+              <span className="text-muted-foreground text-sm tabular-nums">{elapsed(seconds)}</span>
+            </div>
+            <div className="bg-muted relative h-2 overflow-hidden rounded-full" aria-hidden="true">
+              <span
+                className="animate-wait-slide absolute inset-y-0 left-0 w-2/5 rounded-full motion-reduce:w-full motion-reduce:animate-none motion-reduce:opacity-40"
+                style={{
+                  backgroundImage:
+                    "linear-gradient(90deg, transparent, var(--brand-orange), transparent)",
+                }}
+              />
+            </div>
+            <p className="text-muted-foreground text-sm leading-snug">{t.report.send.waitNote}</p>
+          </div>
+        )}
 
         <p className="flex flex-col gap-0.5">
           <span className="text-muted-foreground text-sm">{t.report.send.referenceLabel}</span>
@@ -618,9 +728,9 @@ export function SendScreen({
           </div>
         )}
 
-        <p className="text-muted-foreground text-sm">{t.report.send.expireNote}</p>
+        {!confirmed && <p className="text-muted-foreground text-sm">{t.report.send.expireNote}</p>}
 
-        {asking && (
+        {asking && !confirmed && (
           <div
             role="alertdialog"
             aria-labelledby="cancel-ask"
@@ -653,25 +763,42 @@ export function SendScreen({
       </div>
 
       <Actions>
-        <Button
-          variant="outline"
-          size="xl"
-          className="text-sm"
-          disabled={busy !== null}
-          onClick={() => setAsking(true)}
-        >
-          <X aria-hidden="true" />
-          {t.report.send.cancel}
-        </Button>
-        <Button
-          size="xl"
-          className="flex-1 text-sm sm:ml-auto sm:flex-none"
-          disabled={busy !== null}
-          onClick={() => void act("confirm")}
-        >
-          <Send aria-hidden="true" />
-          {busy === "confirm" ? t.report.send.confirming : t.report.send.confirm}
-        </Button>
+        {confirmed ? (
+          <>
+            <Button variant="outline" size="xl" className="text-sm" onClick={onRestart}>
+              <Plus aria-hidden="true" />
+              {t.report.send.doneNew}
+            </Button>
+            <Button asChild size="xl" className="flex-1 text-sm sm:ml-auto sm:flex-none">
+              <Link href="/harta">
+                <MapIcon aria-hidden="true" />
+                {t.report.send.doneMap}
+              </Link>
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button
+              variant="outline"
+              size="xl"
+              className="text-sm"
+              disabled={busy !== null}
+              onClick={() => setAsking(true)}
+            >
+              <X aria-hidden="true" />
+              {t.report.send.cancel}
+            </Button>
+            <Button
+              size="xl"
+              className="flex-1 text-sm sm:ml-auto sm:flex-none"
+              disabled={busy !== null}
+              onClick={() => void act("confirm")}
+            >
+              <Send aria-hidden="true" />
+              {busy === "confirm" ? t.report.send.confirming : t.report.send.confirm}
+            </Button>
+          </>
+        )}
       </Actions>
     </>
   );
@@ -718,36 +845,5 @@ function CopyButton({ label, value }: { label: string; value: string }) {
       {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
       <span aria-live="polite">{copied ? t.report.send.copied : label}</span>
     </Button>
-  );
-}
-
-/** Sesizarea a plecat: numărul ei și drumul mai departe. */
-export function SentDone({ reference, onRestart }: { reference: string; onRestart: () => void }) {
-  return (
-    <>
-      <div className="flex flex-col items-start gap-4 sm:flex-1 sm:justify-center">
-        <CircleCheck className="text-primary size-12" aria-hidden="true" />
-        <h1 className="font-heading text-3xl font-bold">{t.report.send.doneTitle}</h1>
-        <p className="flex flex-col gap-0.5">
-          <span className="text-muted-foreground text-sm">{t.report.send.referenceLabel}</span>
-          <span className="font-heading text-2xl font-bold tabular-nums">{reference}</span>
-        </p>
-        <p className="text-muted-foreground max-w-prose leading-relaxed">
-          {t.report.send.doneBody}
-        </p>
-      </div>
-      <Actions>
-        <Button asChild size="xl" className="flex-1 text-sm sm:flex-none">
-          <Link href="/harta">
-            <MapIcon aria-hidden="true" />
-            {t.report.send.doneMap}
-          </Link>
-        </Button>
-        <Button variant="outline" size="xl" className="text-sm" onClick={onRestart}>
-          <Plus aria-hidden="true" />
-          {t.report.send.doneNew}
-        </Button>
-      </Actions>
-    </>
   );
 }

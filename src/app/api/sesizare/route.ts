@@ -76,6 +76,7 @@ export async function POST(request: NextRequest) {
   const textAuthor = form.get("text_author");
   const originalText = String(form.get("original_text") ?? "").trim();
   if (
+    form.get("agreed") !== "1" ||
     !category ||
     !source ||
     aiCategory === undefined ||

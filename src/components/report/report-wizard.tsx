@@ -45,7 +45,7 @@ import { CategoryField, DetailsStep, guessIsSure } from "./details-step";
 import { PhotosStep } from "./photos-step";
 import { PlaceStep } from "./place-step";
 import { ReviewStep } from "./review-step";
-import { emailFor, SendBar, SendScreen, SentDone, Signature, type SendChoice } from "./send-step";
+import { emailFor, SendBar, SendScreen, Signature, type SendChoice } from "./send-step";
 
 /** Omul vede 4 pași: trimiterea e ultima parte a pasului 4, nu un pas nou. */
 const SHOWN_STEPS = 4;
@@ -124,6 +124,8 @@ export function ReportWizard() {
   // Semnătura stă doar în browser (petitioner.ts).
   const [petitioner, setPetitioner] = useState<Petitioner>({ first: "", last: "", home: "" });
   const [remember, setRemember] = useState(false);
+  // Bifa „datele sunt corecte”: fără ea, aplicațiile de mail nu se deschid.
+  const [agreed, setAgreed] = useState(false);
   const [signTried, setSignTried] = useState(false);
   const [restored, setRestored] = useState(false);
   // La fiecare pas nou, derularea din card pornește de sus.
@@ -514,6 +516,8 @@ export function ReportWizard() {
                   onChange={setPetitioner}
                   remember={remember}
                   onRemember={setRemember}
+                  agreed={agreed}
+                  onAgree={setAgreed}
                   tried={signTried}
                 />
               }
@@ -533,6 +537,7 @@ export function ReportWizard() {
                 originalText: paragraph?.original ?? letter,
               }}
               petitioner={petitioner}
+              agreed={agreed}
               onInvalid={() => setSignTried(true)}
               onSent={(created, choice) => {
                 savePetitioner(petitioner, remember);
@@ -546,23 +551,17 @@ export function ReportWizard() {
         )}
 
         {step === "send" && sent && details.category && paragraph && place && (
-          <>
-            {sent.confirmed ? (
-              <SentDone reference={sent.reference} onRestart={restart} />
-            ) : (
-              <SendScreen
-                category={details.category}
-                email={emailFor(details.category, letter, sent, petitioner, place.point)}
-                sent={sent}
-                via={via}
-                onConfirmed={() => {
-                  forgetPetitionerInTab();
-                  setSent({ ...sent, confirmed: true });
-                }}
-                onCancel={restart}
-              />
-            )}
-          </>
+          <SendScreen
+            category={details.category}
+            email={emailFor(details.category, letter, sent, petitioner, place.point)}
+            sent={sent}
+            via={via}
+            onConfirmed={() => {
+              forgetPetitionerInTab();
+              setSent({ ...sent, confirmed: true });
+            }}
+            onRestart={restart}
+          />
         )}
       </div>
     </div>
