@@ -64,8 +64,9 @@ const SECTIONS: LegalSection[] = [
           adresă openbrasov.ro unică sesizării. Copia emailului ajunge la Resend, furnizorul nostru
           de email, care ne anunță doar adresa la care a sosit; din ea aflăm că emailul a plecat și
           confirmăm sesizarea singuri. Conținutul copiei (inclusiv numele și domiciliul tău) nu îl
-          cerem, nu îl deschidem și nu îl păstrăm pe serverele noastre; rămâne doar la Resend, după
-          regulile lui de păstrare. Dacă ștergi adresa din BCC, confirmi cu butonul „Da, am trimis”.
+          cerem, nu îl deschidem și nu îl păstrăm pe serverele noastre; rămâne doar la Resend, care
+          o șterge singur după 30 de zile. Dacă ștergi adresa din BCC, confirmi cu butonul „Da, am
+          trimis”.
         </li>
         <li>
           <strong>Date tehnice strict necesare</strong> funcționării, cum ar fi cookie-ul care te
