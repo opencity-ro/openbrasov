@@ -145,7 +145,9 @@ export function ReportWizard() {
       const saved = loadPetitioner();
       if (saved.petitioner) setPetitioner(saved.petitioner);
       setRemember(saved.remembered);
-      if (draft) {
+      // O sesizare confirmată e gata: la întoarcere începe una nouă.
+      if (draft?.sent?.confirmed) clearDraft();
+      else if (draft) {
         setStep(draft.step);
         setPhotos(draft.photos);
         setContext(draft.context);
