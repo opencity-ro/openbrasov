@@ -215,7 +215,7 @@ function ReportTextField({
             maxLength={TEXT_MAX}
             aria-labelledby={title}
             aria-describedby={hint}
-            className="min-h-48 sm:text-base"
+            className="min-h-80 sm:text-base"
             onChange={(event) => onText(event.target.value)}
           />
           <p id={hint} className="text-muted-foreground text-sm">

@@ -23,7 +23,7 @@ import {
   type SentReport,
 } from "@/lib/report/draft";
 import type { Petitioner } from "@/lib/report/email";
-import { templateProblem } from "@/lib/report/letter";
+import { composeLetter, templateProblem } from "@/lib/report/letter";
 import { forgetPetitionerInTab, loadPetitioner, savePetitioner } from "@/lib/report/petitioner";
 import { MAX_PHOTOS, type PreparedPhoto } from "@/lib/report/photo";
 import { REPORT_CATEGORIES } from "@/lib/reports/categories";
@@ -85,10 +85,10 @@ function Progress({ step, done }: { step: Step; done: number }) {
 
 /**
  * Sesizarea nouă, pas cu pas: acordul (o singură dată), poza cu categoria
- * recunoscută din ea, descrierea (textul îl scrie AI-ul la cerere), locul,
- * apoi verificarea cu semnătura și aplicațiile de mail. La noi ajunge
- * abia când omul alege aplicația; emailul pleacă din contul lui. Sesizarea în
- * lucru se ține minte în filă, deci un refresh te lasă pe același pas.
+ * recunoscută din ea, locul, descrierea (textul întreg, cu adresa locului, îl
+ * scrie AI-ul la cerere), apoi verificarea cu semnătura și aplicațiile de mail.
+ * La noi ajunge abia când omul alege aplicația; emailul pleacă din contul lui.
+ * Sesizarea în lucru se ține minte în filă, deci un refresh te lasă pe același pas.
  */
 export function ReportWizard() {
   const consent = useConsent();
@@ -97,12 +97,11 @@ export function ReportWizard() {
   const [context, setContext] = useState<PreparedPhoto | null>(null);
   const [place, setPlace] = useState<ReportPlace | null>(null);
   const [details, setDetails] = useState<ReportDetails>(EMPTY_DETAILS);
-  // Paragraful despre problemă (pasul 2) și sesizarea întreagă (pasul 4).
+  // Textul sesizării, scris la pasul 3 și poate modificat de om până la trimitere.
   const [problemText, setProblemText] = useState<ReportText | null>(null);
   const [writingProblem, setWritingProblem] = useState(false);
   // Omul s-a întors de la text la bife și descriere.
   const [editDetails, setEditDetails] = useState(false);
-  const [text, setText] = useState<ReportText | null>(null);
   const [sent, setSent] = useState<SentReport | null>(null);
   // Cum a ales omul să trimită; după un refresh, ecranul arată toate căile.
   const [via, setVia] = useState<SendChoice | null>(null);
@@ -135,7 +134,6 @@ export function ReportWizard() {
         setPlace(draft.place);
         setDetails(draft.details);
         setProblemText(draft.problem);
-        setText(draft.text);
         setSent(draft.sent);
       }
       setRestored(true);
@@ -148,9 +146,9 @@ export function ReportWizard() {
   // După fiecare schimbare, sesizarea se ține minte din nou.
   useEffect(() => {
     if (restored) {
-      void saveDraft({ step, photos, context, place, details, problem: problemText, text, sent });
+      void saveDraft({ step, photos, context, place, details, problem: problemText, sent });
     }
-  }, [restored, step, photos, context, place, details, problemText, text, sent]);
+  }, [restored, step, photos, context, place, details, problemText, sent]);
 
   // Categoria se ghicește din prima poză, o singură dată pe poză. La pasul 1,
   // o poză nouă aduce categoria ei: cea de la poza dinainte nu rămâne. Mai
@@ -197,76 +195,63 @@ export function ReportWizard() {
     };
   }, [guessing, first]);
 
-  // Paragraful despre problemă ține de categorie, bife și descriere; dacă
-  // s-a schimbat ceva din ele, trebuie scris din nou.
-  const problemSource = details.category
-    ? JSON.stringify([details.category, details.checks, details.description.trim()])
-    : null;
+  // Textul ține de categorie, bife, descriere și loc; dacă s-a schimbat ceva
+  // din ele, trebuie scris din nou.
+  const problemSource =
+    details.category && place
+      ? JSON.stringify([details.category, details.checks, details.description.trim(), place])
+      : null;
   const paragraph =
     problemText && problemText.source === problemSource && !writingProblem ? problemText : null;
 
   const detailsView = writingProblem ? "writing" : paragraph && !editDetails ? "text" : "form";
 
-  // Fiecare ecran al pasului 2 pornește de sus, ca pasul nou.
+  // Fiecare ecran al pasului 3 pornește de sus, ca pasul nou.
   useEffect(() => {
     scroller.current?.scrollTo({ top: 0 });
   }, [detailsView]);
 
   const writeParagraph = () => {
-    if (!details.category || !problemSource) return;
+    if (!details.category || !problemSource || !place) return;
     const { category } = details;
     const source = problemSource;
     const form = new FormData();
     form.append("category", details.category);
     for (const check of details.checks) form.append("detail", check);
     form.append("description", details.description.trim());
+    form.append("latitude", String(place.point.latitude));
+    form.append("longitude", String(place.point.longitude));
+    if (place.spot) form.append("spot", place.spot);
     setWritingProblem(true);
     setEditDetails(false);
     void fetch("/api/sesizare/text", { method: "POST", body: form })
       .then((response) => (response.ok ? response.json() : null))
       .catch(() => null)
-      .then((answer: { problem?: unknown; ai?: unknown } | null) => {
+      .then((answer: { text?: unknown; ai?: unknown } | null) => {
         setWritingProblem(false);
-        const value = typeof answer?.problem === "string" ? answer.problem.trim() : "";
-        // Fără răspuns de la server, același șablon se completează aici.
+        const value = typeof answer?.text === "string" ? answer.text.trim() : "";
+        // Fără răspuns de la server, același șablon se completează aici; adresa
+        // n-o putem afla, deci locul rămâne cel de pe hartă.
         setProblemText(
           value
             ? { value, source, ai: answer?.ai === true }
-            : { value: templateProblem(category, details.checks, details.description), source },
+            : {
+                value: composeLetter(
+                  category,
+                  { label: "Brașov", kind: "code", spot: place.spot, point: place.point },
+                  templateProblem(category, details.checks, details.description),
+                ),
+                source,
+              },
         );
       });
   };
 
-  // Sesizarea întreagă se compune când ajungi la verificare și din nou doar
-  // dacă s-a schimbat ceva din ce intră în ea (categoria, problema, locul).
-  const source =
-    details.category && paragraph && place
-      ? JSON.stringify([details.category, paragraph.value.trim(), place])
-      : null;
-  const writing = step === "review" && source !== null && text?.source !== source;
+  // O ciornă veche (sau un loc schimbat) poate ajunge la verificare fără text
+  // potrivit: te întorci la descriere, unde se scrie din nou.
   useEffect(() => {
-    if (!writing || !source || !details.category || !paragraph || !place) return;
-    let live = true;
-    const form = new FormData();
-    form.append("category", details.category);
-    form.append("problem", paragraph.value.trim());
-    form.append("latitude", String(place.point.latitude));
-    form.append("longitude", String(place.point.longitude));
-    if (place.spot) form.append("spot", place.spot);
-    void fetch("/api/sesizare/text", { method: "POST", body: form })
-      .then((response) => (response.ok ? response.json() : null))
-      .catch(() => null)
-      .then((answer: { text?: unknown } | null) => {
-        if (!live) return;
-        const value = typeof answer?.text === "string" ? answer.text : "";
-        setText({ value, source, failed: !value });
-      });
-    return () => {
-      live = false;
-    };
-    // `source` cuprinde tot ce intră în cerere.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [writing, source]);
+    if (step === "review" && !paragraph && !writingProblem) setStep("details");
+  }, [step, paragraph, writingProblem]);
 
   // Ce lipsește la bife sau la descriere.
   const problem = !details.category
@@ -278,12 +263,8 @@ export function ReportWizard() {
         sure: guessIsSure(details),
       });
 
-  const textReady =
-    text !== null &&
-    !writing &&
-    !text.failed &&
-    text.value.trim().length >= TEXT_MIN &&
-    text.value.trim().length <= TEXT_MAX;
+  const letter = paragraph?.value.trim() ?? "";
+  const textReady = letter.length >= TEXT_MIN && letter.length <= TEXT_MAX;
 
   // Pozele locale se eliberează când pleci din pagină.
   const current = useRef(photos);
@@ -334,7 +315,6 @@ export function ReportWizard() {
     setPlace(null);
     setDetails(EMPTY_DETAILS);
     setProblemText(null);
-    setText(null);
     setSent(null);
     setVia(null);
     setPhotoTried(false);
@@ -363,8 +343,8 @@ export function ReportWizard() {
           {
             // Gata când e aleasă categoria; poza singură e jumătate.
             photos: details.category ? 1 : photos.length > 0 ? 0.5 : 0,
-            details: paragraph ? 1 : writingProblem ? 0.5 : 0,
             place: place ? 1 : 0,
+            details: paragraph ? 1 : writingProblem ? 0.5 : 0,
             // Restul pasului 4 se umple când emailul e deschis.
             review: textReady ? 0.5 : 0.25,
             send: 1,
@@ -412,7 +392,7 @@ export function ReportWizard() {
                 disabled={guessing}
                 onClick={() => {
                   setPhotoTried(true);
-                  if (details.category) return setStep("details");
+                  if (details.category) return setStep("place");
                   toast.error(t.report.detailsCategoryNeeded);
                   requestAnimationFrame(() =>
                     document.querySelector<HTMLElement>("[data-invalid]")?.focus(),
@@ -426,7 +406,19 @@ export function ReportWizard() {
           </>
         )}
 
-        {step === "details" && details.category && (
+        {step === "place" && (
+          <PlaceStep
+            place={place}
+            photoPlace={photoPlace}
+            onBack={() => setStep("photos")}
+            onConfirm={(chosen) => {
+              setPlace(chosen);
+              setStep("details");
+            }}
+          />
+        )}
+
+        {step === "details" && details.category && place && (
           <>
             <DetailsStep
               view={detailsView}
@@ -445,7 +437,7 @@ export function ReportWizard() {
                 size="xl"
                 className="text-sm"
                 disabled={detailsView === "writing"}
-                onClick={() => (detailsView === "form" ? setStep("photos") : setEditDetails(true))}
+                onClick={() => (detailsView === "form" ? setStep("place") : setEditDetails(true))}
               >
                 <ArrowLeft aria-hidden="true" />
                 {t.report.back}
@@ -457,7 +449,7 @@ export function ReportWizard() {
                   detailsView === "writing" || (detailsView === "text" && !paragraph?.value.trim())
                 }
                 onClick={() => {
-                  if (detailsView === "text") return setStep("place");
+                  if (detailsView === "text") return setStep("review");
                   if (problem !== null) {
                     setTried(true);
                     // Prima problemă primește focusul, după ce apare marcată.
@@ -491,18 +483,6 @@ export function ReportWizard() {
           </>
         )}
 
-        {step === "place" && (
-          <PlaceStep
-            place={place}
-            photoPlace={photoPlace}
-            onBack={() => setStep("details")}
-            onConfirm={(chosen) => {
-              setPlace(chosen);
-              setStep("review");
-            }}
-          />
-        )}
-
         {step === "review" && place && details.category && (
           <>
             <ReviewStep
@@ -512,9 +492,9 @@ export function ReportWizard() {
               onEditPhotos={() => setStep("photos")}
               onEditPlace={() => setStep("place")}
               category={details.category}
-              text={writing ? null : text}
-              onText={(value) => source && setText({ value, source })}
-              onRewrite={() => setText(null)}
+              text={paragraph}
+              onText={(value) => paragraph && setProblemText({ ...paragraph, value })}
+              onRewrite={writeParagraph}
               signature={
                 <Signature
                   petitioner={petitioner}
@@ -530,7 +510,7 @@ export function ReportWizard() {
               place={place}
               photo={photos[0] ?? null}
               context={context}
-              text={textReady && text ? text.value.trim() : null}
+              text={textReady ? letter : null}
               petitioner={petitioner}
               onInvalid={() => setSignTried(true)}
               onSent={(created, choice) => {
@@ -539,19 +519,19 @@ export function ReportWizard() {
                 setVia(choice);
                 setStep("send");
               }}
-              onBack={() => setStep("place")}
+              onBack={() => setStep("details")}
             />
           </>
         )}
 
-        {step === "send" && sent && details.category && text && (
+        {step === "send" && sent && details.category && paragraph && (
           <>
             {sent.confirmed ? (
               <SentDone reference={sent.reference} onRestart={restart} />
             ) : (
               <SendScreen
                 category={details.category}
-                email={emailFor(details.category, text.value.trim(), sent, petitioner)}
+                email={emailFor(details.category, letter, sent, petitioner)}
                 sent={sent}
                 via={via}
                 onConfirmed={() => {

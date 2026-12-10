@@ -388,8 +388,8 @@
     "detailsWriting": "Scriem textul…",
     "detailsWritingHint": "Din bifele și descrierea ta. Durează câteva secunde.",
     "detailsTextTitle": "Verifică textul",
-    "detailsText": "Textul problemei",
-    "detailsTextHint": "Scris de AI. Îl poți modifica. Adresa, legea și cererea se adaugă la pasul 4.",
+    "detailsText": "Textul sesizării",
+    "detailsTextHint": "Scris de AI. Îl poți modifica înainte de trimitere.",
     "detailsRewrite": "Scrie din nou",
     "detailsNeeded": "Bifează una dintre opțiunile de mai sus sau scrie pe scurt ce e problema.",
     "detailsDescriptionNeeded": "Scrie pe scurt ce e problema.",
@@ -979,6 +979,6 @@
       "Mistreț": "un mistreț",
       "Mulți țânțari": "mulți țânțari"
     },
-    "detailsTextHintPlain": "Îl poți modifica. Adresa, legea și cererea se adaugă la pasul 4."
+    "detailsTextHintPlain": "Îl poți modifica înainte de trimitere."
   }
 }

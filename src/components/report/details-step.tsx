@@ -263,7 +263,7 @@ export function DetailsStep({
             value={paragraph.value}
             maxLength={TEXT_MAX}
             aria-describedby={ids.hint}
-            className="min-h-48 sm:text-base"
+            className="min-h-80 sm:text-base"
             onChange={(event) => onParagraph(event.target.value)}
           />
           <p id={ids.hint} className="text-muted-foreground text-sm">

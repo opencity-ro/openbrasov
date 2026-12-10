@@ -12,7 +12,7 @@ import type { GeoPoint, PreparedPhoto } from "./photo";
  * plin), sesizarea merge mai departe, doar că un refresh o ia de la capăt.
  */
 
-export const REPORT_STEPS = ["photos", "details", "place", "review", "send"] as const;
+export const REPORT_STEPS = ["photos", "place", "details", "review", "send"] as const;
 export type ReportStep = (typeof REPORT_STEPS)[number];
 
 /** Locul ales: punctul de sub pin și, dacă e unul, numele locului de acolo. */
@@ -39,8 +39,8 @@ export type ReportDetails = {
 };
 
 /**
- * Un text și din ce a fost scris, ca să se scrie din nou doar când ceva s-a
- * schimbat: paragraful despre problemă (pasul 2) sau sesizarea întreagă (pasul 4).
+ * Textul sesizării și din ce a fost scris, ca să se scrie din nou doar când
+ * s-a schimbat ceva din ce intră în el.
  */
 export type ReportText = { value: string; source: string; failed?: boolean; ai?: boolean };
 
@@ -73,9 +73,8 @@ export type ReportDraft = {
   context: PreparedPhoto | null;
   place: ReportPlace | null;
   details: ReportDetails;
-  /** Paragraful despre problemă, scris de AI la pasul 2 și poate modificat de om. */
+  /** Textul sesizării, scris la pasul 3 și poate modificat de om. */
   problem: ReportText | null;
-  text: ReportText | null;
   sent: SentReport | null;
 };
 
@@ -87,7 +86,6 @@ type StoredDraft = {
   place: ReportPlace | null;
   details?: ReportDetails;
   problem?: ReportText | null;
-  text?: ReportText | null;
   sent?: SentReport | null;
   /** Când a fost începută, în milisecunde. */
   started: number;
@@ -133,7 +131,7 @@ export async function saveDraft(draft: ReportDraft): Promise<void> {
     const photos = await Promise.all(draft.photos.map(store));
     const context = draft.context && (await store(draft.context));
     started ??= Date.now();
-    const { step, place, details, problem, text, sent } = draft;
+    const { step, place, details, problem, sent } = draft;
     const stored: StoredDraft = {
       step,
       photos,
@@ -141,7 +139,6 @@ export async function saveDraft(draft: ReportDraft): Promise<void> {
       place,
       details,
       problem,
-      text,
       sent,
       started,
     };
@@ -175,10 +172,10 @@ export async function loadDraft(): Promise<ReportDraft | null> {
       ? "send"
       : after("photos") && !details.category
         ? "photos"
-        : after("details") && !problem
-          ? "details"
-          : after("place") && !stored.place
-            ? "place"
+        : after("place") && !stored.place
+          ? "place"
+          : after("details") && !problem
+            ? "details"
             : stored.step;
     return {
       step,
@@ -187,7 +184,6 @@ export async function loadDraft(): Promise<ReportDraft | null> {
       place: stored.place,
       details,
       problem,
-      text: stored.text ?? null,
       sent,
     };
   } catch {

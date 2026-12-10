@@ -3,20 +3,16 @@ import { NextResponse, type NextRequest } from "next/server";
 import { inServiceArea } from "@/lib/geo/area";
 import { resolveAddress } from "@/lib/geo/reverse-geocode";
 import { takeAiTurn, writeProblem } from "@/lib/report/ai";
-import { DESCRIPTION_MAX, detailsProblem, knownDetails, TEXT_MAX } from "@/lib/report/details";
+import { DESCRIPTION_MAX, detailsProblem, knownDetails } from "@/lib/report/details";
 import { composeLetter, templateProblem } from "@/lib/report/letter";
 import { REPORT_CATEGORIES } from "@/lib/reports/categories";
 
 /**
- * Textul sesizării, în două feluri de cereri:
- *
- * - fără `problem` (pasul 2): partea despre problemă (faptele și efectul), din
- *   categorie, bife și descriere. O scrie AI-ul; fără el (limită, pană, text
- *   respins), o scrie șablonul, în același stil. Poza și locul nu trec pe aici.
- * - cu `problem` (pasul 4): partea despre problemă, așa cum a lăsat-o omul,
- *   intră în scrisoare, cu adresa locului, legea și cererea. Fără AI.
- *
- * Legile nu trec pe aici: le pune pagina, din tabelul nostru.
+ * Textul sesizării, întreg: trei paragrafe, ca o scrisoare către instituție.
+ * Partea despre problemă (faptele și efectul) o scrie AI-ul din categorie,
+ * bife și descriere; fără el (limită, pană, text respins), o scrie șablonul,
+ * în același stil. Adresa locului, legea și cererea le pune scheletul, din
+ * tabelele noastre, niciodată AI-ul. Poza nu trece pe aici.
  */
 
 const NO_STORE = { "Cache-Control": "private, no-store" };
@@ -31,29 +27,18 @@ export async function POST(request: NextRequest) {
   const category = REPORT_CATEGORIES.find((key) => key === form.get("category"));
   if (!category) return fail();
 
-  const problem = form.get("problem");
-  if (typeof problem === "string") {
-    const spot = String(form.get("spot") ?? "").trim();
-    const point = {
-      latitude: Number(form.get("latitude")),
-      longitude: Number(form.get("longitude")),
-    };
-    if (!problem.trim() || problem.length > TEXT_MAX || spot.length > SPOT_MAX) return fail();
-    if (
-      !Number.isFinite(point.latitude) ||
-      !Number.isFinite(point.longitude) ||
-      !inServiceArea(point)
-    ) {
-      return fail();
-    }
-    const { label, kind } = await resolveAddress(point.latitude, point.longitude);
-    return NextResponse.json(
-      {
-        ok: true,
-        text: composeLetter(category, { label, kind, spot: spot || null, point }, problem),
-      },
-      { headers: NO_STORE },
-    );
+  const spot = String(form.get("spot") ?? "").trim();
+  const point = {
+    latitude: Number(form.get("latitude")),
+    longitude: Number(form.get("longitude")),
+  };
+  if (
+    spot.length > SPOT_MAX ||
+    !Number.isFinite(point.latitude) ||
+    !Number.isFinite(point.longitude) ||
+    !inServiceArea(point)
+  ) {
+    return fail();
   }
 
   const description = String(form.get("description") ?? "").trim();
@@ -62,13 +47,17 @@ export async function POST(request: NextRequest) {
   // Pe server nu știm cât de sigur a fost AI-ul; cerem doar ce trebuie mereu.
   if (detailsProblem({ category, details, description, sure: true })) return fail();
 
-  const written = (await takeAiTurn("text"))
-    ? await writeProblem({ category, details, description })
-    : null;
+  const [written, { label, kind }] = await Promise.all([
+    takeAiTurn("text").then((allowed) =>
+      allowed ? writeProblem({ category, details, description }) : null,
+    ),
+    resolveAddress(point.latitude, point.longitude),
+  ]);
+  const problem = written ?? templateProblem(category, details, description);
   return NextResponse.json(
     {
       ok: true,
-      problem: written ?? templateProblem(category, details, description),
+      text: composeLetter(category, { label, kind, spot: spot || null, point }, problem),
       ai: written !== null,
     },
     { headers: NO_STORE },
