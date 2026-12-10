@@ -207,16 +207,33 @@ const ADDRESS_WORDS = new Set([
   "ste",
 ]);
 
+/** Cuvintele care spun felul locului, nu numele lui. */
+const PLACE_KINDS = new Set([
+  "strada",
+  "bulevardul",
+  "calea",
+  "aleea",
+  "piata",
+  "soseaua",
+  "intrarea",
+  "splaiul",
+  "sat",
+  "satul",
+  "comuna",
+]);
+
 /**
  * Pare o adresă? Are un număr (strada și numărul, blocul) sau un cuvânt de
- * adresă („strada”, „sat”), iar cuvintele ei sunt aproape toate cuvinte reale.
+ * adresă („strada”, „sat”), cel puțin un nume real (al străzii, al satului), iar
+ * cuvintele ei sunt aproape toate cuvinte reale. „Str. df” nu e o adresă.
  */
 export function looksLikeAddress(home: string): boolean {
   const words = (home.match(/\p{L}+/gu) ?? []).filter((word) => word.length >= 3);
-  const real = words.filter(
-    (word) => ADDRESS_WORDS.has(plainWord(word)) || looksLikeWord(word),
-  ).length;
-  if (real === 0 || real < words.length * 0.75) return false;
+  const kind = (word: string) =>
+    ADDRESS_WORDS.has(plainWord(word)) || PLACE_KINDS.has(plainWord(word));
+  const real = words.filter((word) => kind(word) || looksLikeWord(word)).length;
+  if (real < words.length * 0.75) return false;
+  if (!words.some((word) => !kind(word) && looksLikeWord(word))) return false;
   const named =
     /\b(str|strada|bd|bdul|bulevardul|calea|aleea|piata|sos|soseaua|intrarea|splaiul|sat|satul|comuna|nr)\b/.test(
       plainWord(home),

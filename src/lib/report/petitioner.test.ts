@@ -81,6 +81,10 @@ describe("semnătura sesizării", () => {
       "12345",
       "hfwurw rtkhs 12",
       "acasa",
+      "Str. df",
+      "Strada nr 5",
+      "bl 3 ap 2",
+      "Str. sfas 4",
     ]) {
       expect(looksLikeAddress(home), home).toBe(false);
     }
