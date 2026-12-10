@@ -6,10 +6,10 @@ import type { GeoPoint } from "./photo";
 
 /**
  * Emailul sesizării, așa cum pleacă din contul de mail al omului: cine scrie
- * (numele și domiciliul, cerute de lege pentru o petiție), ce problemă e și unde,
- * cu coordonatele și linkul spre hartă, textul (care citează deja legile
- * categoriei), cererea de răspuns în termenul legal, apoi linkul spre detaliile
- * sesizării și ID-ul ei. Emailul merge doar la instituții.
+ * (numele și domiciliul, cerute de lege pentru o petiție), textul (care citează
+ * deja legile categoriei), cererea de răspuns în termenul legal, apoi pe scurt
+ * problema și locul, cu coordonatele și linkul spre hartă, semnătura, linkul spre
+ * detaliile sesizării și ID-ul ei. Emailul merge doar la instituții.
  */
 
 export type Petitioner = { first: string; last: string; home: string };
@@ -53,14 +53,14 @@ export function composeEmail({
   const body = [
     email.greeting,
     email.intro.replace("{name}", name).replace("{home}", petitioner.home.trim()),
+    text.trim(),
+    email.answer,
     [
       email.problem.replace("{category}", categoryLabel(category)),
       email.place.replace("{address}", address),
       email.gps.replace("{point}", coordinates(point)),
       email.map.replace("{url}", mapsUrl(point)),
     ].join("\n"),
-    text.trim(),
-    email.answer,
     [email.closing, name].join("\n"),
     [
       "—",
