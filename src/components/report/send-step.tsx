@@ -651,7 +651,8 @@ function MockRecipient({
         <span
           className={cn(
             "truncate",
-            marked && "font-medium underline decoration-red-600 decoration-2 underline-offset-4",
+            marked &&
+              "font-semibold underline decoration-[#ff1f1f] decoration-[3px] underline-offset-[5px]",
           )}
         >
           {address}
@@ -758,59 +759,60 @@ export function SendScreen({
       <div className="flex flex-col gap-5">
         <section
           className={cn(
-            "flex flex-col items-center gap-3 rounded-3xl border px-5 py-6 text-center transition-colors sm:px-8",
+            "grid overflow-hidden rounded-3xl border transition-colors md:grid-cols-[minmax(0,1fr)_16rem]",
             confirmed ? "border-primary/30 bg-primary/5" : "border-border bg-card",
           )}
         >
-          <ProofMark confirmed={confirmed} />
-          <div role="status" aria-live="polite">
-            <StatusBadge confirmed={confirmed} />
-          </div>
-          <div className="flex max-w-md flex-col gap-2">
-            <h1 className="font-heading text-3xl font-bold text-balance">
-              {confirmed
-                ? t.report.send.doneTitle
-                : manual
-                  ? t.report.send.manualTitle
-                  : t.report.send.sentTitle}
-            </h1>
-            <p className="text-muted-foreground leading-relaxed text-pretty">
-              {confirmed
-                ? t.report.send.doneBody
-                : manual
-                  ? t.report.send.manualBody
-                  : t.report.send.sentBody}
-            </p>
-          </div>
-
-          {!confirmed && (
-            <div className="flex w-full max-w-xs flex-col items-center gap-2">
-              <div
-                className="bg-muted relative h-1.5 w-full overflow-hidden rounded-full"
-                aria-hidden="true"
-              >
-                <span
-                  className="animate-wait-slide absolute inset-y-0 left-0 w-2/5 rounded-full motion-reduce:w-full motion-reduce:animate-none motion-reduce:opacity-40"
-                  style={{
-                    backgroundImage:
-                      "linear-gradient(90deg, transparent, var(--brand-orange), transparent)",
-                  }}
-                />
+          <div className="flex flex-col items-center gap-3 p-5 text-center sm:flex-row sm:items-start sm:gap-5 sm:p-6 sm:text-left">
+            <ProofMark confirmed={confirmed} />
+            <div className="flex min-w-0 flex-col items-center gap-2 sm:items-start">
+              <div role="status" aria-live="polite">
+                <StatusBadge confirmed={confirmed} />
               </div>
-              <p className="text-muted-foreground flex items-center gap-1.5 text-sm">
-                <Clock className="size-4" aria-hidden="true" />
-                {t.report.send.waitTime}
-                <span className="text-foreground font-semibold tabular-nums">
-                  {elapsed(seconds)}
-                </span>
+              <h1 className="font-heading text-2xl font-bold text-balance sm:text-3xl">
+                {confirmed
+                  ? t.report.send.doneTitle
+                  : manual
+                    ? t.report.send.manualTitle
+                    : t.report.send.sentTitle}
+              </h1>
+              <p className="text-muted-foreground max-w-prose leading-relaxed text-pretty">
+                {confirmed
+                  ? t.report.send.doneBody
+                  : manual
+                    ? t.report.send.manualBody
+                    : t.report.send.sentBody}
               </p>
             </div>
-          )}
+          </div>
 
-          <p className="border-border mt-1 flex w-full max-w-xs flex-col items-center gap-0.5 border-t pt-3">
-            <span className="text-muted-foreground text-sm">{t.report.send.referenceLabel}</span>
-            <span className="font-heading text-2xl font-bold tabular-nums">{sent.reference}</span>
-          </p>
+          <div className="border-border flex flex-col items-center justify-center gap-4 border-t p-5 text-center sm:items-start sm:p-6 sm:text-left md:border-t-0 md:border-l">
+            {!confirmed && (
+              <div className="flex w-full flex-col items-center gap-2 sm:items-start">
+                <p className="text-muted-foreground flex items-center gap-1.5 text-sm">
+                  <Clock className="size-4" aria-hidden="true" />
+                  {t.report.send.waitTime}
+                </p>
+                <p className="font-heading text-3xl font-bold tabular-nums">{elapsed(seconds)}</p>
+                <div
+                  className="bg-muted relative h-1.5 w-full overflow-hidden rounded-full"
+                  aria-hidden="true"
+                >
+                  <span
+                    className="animate-wait-slide absolute inset-y-0 left-0 w-2/5 rounded-full motion-reduce:w-full motion-reduce:animate-none motion-reduce:opacity-40"
+                    style={{
+                      backgroundImage:
+                        "linear-gradient(90deg, transparent, var(--brand-orange), transparent)",
+                    }}
+                  />
+                </div>
+              </div>
+            )}
+            <p className="flex flex-col gap-0.5">
+              <span className="text-muted-foreground text-sm">{t.report.send.referenceLabel}</span>
+              <span className="font-heading text-2xl font-bold tabular-nums">{sent.reference}</span>
+            </p>
+          </div>
         </section>
 
         <div className="flex min-w-0 flex-col gap-5">
