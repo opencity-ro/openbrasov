@@ -106,7 +106,7 @@ export function Agreement({
   return (
     <label
       className={cn(
-        "flex items-start gap-3 rounded-2xl border p-4 text-sm leading-snug font-medium transition-colors sm:p-5",
+        "flex items-start gap-3 rounded-2xl border px-4 py-3 text-sm leading-snug font-medium transition-colors lg:self-end",
         agreed ? "border-primary/40 bg-primary/5" : "border-border bg-card",
       )}
     >
