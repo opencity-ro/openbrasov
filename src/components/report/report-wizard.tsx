@@ -24,7 +24,12 @@ import {
 } from "@/lib/report/draft";
 import type { Petitioner } from "@/lib/report/email";
 import { composeLetter, templateProblem } from "@/lib/report/letter";
-import { forgetPetitionerInTab, loadPetitioner, savePetitioner } from "@/lib/report/petitioner";
+import {
+  forgetPetitionerInTab,
+  keepPetitionerInTab,
+  loadPetitioner,
+  savePetitioner,
+} from "@/lib/report/petitioner";
 import { MAX_PHOTOS, type PreparedPhoto } from "@/lib/report/photo";
 import { REPORT_CATEGORIES } from "@/lib/reports/categories";
 
@@ -149,6 +154,9 @@ export function ReportWizard() {
       void saveDraft({ step, photos, context, place, details, problem: problemText, sent });
     }
   }, [restored, step, photos, context, place, details, problemText, sent]);
+  useEffect(() => {
+    if (restored) keepPetitionerInTab(petitioner);
+  }, [restored, petitioner]);
 
   // Categoria se ghicește din prima poză, o singură dată pe poză. La pasul 1,
   // o poză nouă aduce categoria ei: cea de la poza dinainte nu rămâne. Mai

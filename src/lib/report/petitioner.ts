@@ -39,13 +39,24 @@ export function loadPetitioner(): { petitioner: Petitioner | null; remembered: b
   return { petitioner: read(window.sessionStorage) ?? device, remembered: device !== null };
 }
 
+const serialize = ({ first, last, home }: Petitioner) =>
+  JSON.stringify({ first: first.trim(), last: last.trim(), home: home.trim() });
+
+/**
+ * Ce scrie omul, ținut în filă pe loc: dacă pleacă să se conecteze și se
+ * întoarce, numele și adresa sunt tot acolo.
+ */
+export function keepPetitionerInTab(petitioner: Petitioner): void {
+  try {
+    window.sessionStorage.setItem(KEY, serialize(petitioner));
+  } catch {
+    // Fără stocare, semnătura rămâne doar în pagină.
+  }
+}
+
 export function savePetitioner(petitioner: Petitioner, remember: boolean): void {
   try {
-    const value = JSON.stringify({
-      first: petitioner.first.trim(),
-      last: petitioner.last.trim(),
-      home: petitioner.home.trim(),
-    });
+    const value = serialize(petitioner);
     window.sessionStorage.setItem(KEY, value);
     if (remember) window.localStorage.setItem(KEY, value);
     else window.localStorage.removeItem(KEY);

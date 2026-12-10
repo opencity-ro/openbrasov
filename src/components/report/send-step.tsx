@@ -34,7 +34,7 @@ import {
   type Petitioner,
   type ReportEmail,
 } from "@/lib/report/email";
-import { HOME_MAX, NAME_MAX, petitionerProblem } from "@/lib/report/petitioner";
+import { HOME_MAX, looksLikeName, NAME_MAX, petitionerProblem } from "@/lib/report/petitioner";
 import type { PreparedPhoto } from "@/lib/report/photo";
 import { photosPath } from "@/lib/report/reference";
 import type { ReportCategory } from "@/lib/reports/categories";
@@ -95,7 +95,8 @@ export function emailFor(
 
 /**
  * Numele și domiciliul, în două carduri, cu greșelile sub câmp după prima
- * încercare. Cu cont, numele vine din profil dacă rubricile sunt goale.
+ * încercare. Cu cont, numele vine din profil dacă rubricile sunt goale, numele
+ * a fost ales de om (nu e partea din email pusă automat) și arată a nume real.
  */
 export function Signature({
   petitioner,
@@ -121,18 +122,21 @@ export function Signature({
       if (!user) return;
       const { data: profile } = await supabase
         .from("profiles")
-        .select("display_name")
+        .select("display_name, onboarded_at")
         .eq("id", user.id)
         .maybeSingle();
-      const [first = "", ...rest] = (profile?.display_name ?? "").trim().split(/\s+/);
-      if (!first) return;
+      if (!profile?.onboarded_at) return;
+      const [first = "", ...rest] = (profile.display_name ?? "").trim().split(/\s+/);
+      const last = rest.join(" ");
+      // Un nume afișat ca „rafa_99” nu e un nume de petiție.
+      if (!looksLikeName(first) || (last && !looksLikeName(last))) return;
       onChange((current) =>
         current.first.trim() || current.last.trim()
           ? current
           : {
               ...current,
               first: first.slice(0, NAME_MAX),
-              last: rest.join(" ").slice(0, NAME_MAX),
+              last: last.slice(0, NAME_MAX),
             },
       );
     });
