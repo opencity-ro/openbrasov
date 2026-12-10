@@ -90,7 +90,6 @@ export function emailFor(
     point,
     reference: sent.reference,
     detailsUrl: `${window.location.origin}${photosPath(sent.reference, sent.code)}`,
-    photos: sent.photos !== false,
     petitioner,
   });
 }

@@ -11,7 +11,6 @@ const email = composeEmail({
   point: { latitude: 45.6427, longitude: 25.5887 },
   reference: "1-K7M2QX9A",
   detailsUrl: "https://openbrasov.ro/sesizare/1-K7M2QX9A/k7m2qx",
-  photos: true,
   petitioner: { first: " Ana ", last: " Pop ", home: " Str. Florilor 1, Brașov " },
 });
 
@@ -24,23 +23,21 @@ describe("emailul sesizării", () => {
     expect(Object.keys(email).sort()).toEqual(["body", "subject", "to"]);
   });
 
-  it("are numărul și locul în subiect", () => {
-    expect(email.subject).toContain("1-K7M2QX9A");
-    expect(email.subject).toContain("Strada Lungă 10");
+  it("are titlul și locul în subiect, fără ID", () => {
+    expect(email.subject).toBe("Sesizare Groapă în carosabil – Strada Lungă 10");
   });
 
-  it("are adresarea, cine scrie, locul, textul, temeiul, linkul și semnătura, în ordine", () => {
+  it("are adresarea, cine scrie, locul, textul, cererea de răspuns, semnătura, linkul și ID-ul, în ordine", () => {
     const parts = [
       "Bună ziua,",
       "Subsemnatul/a Ana Pop, cu domiciliul în Str. Florilor 1, Brașov,",
-      "Locul: Strada Lungă 10",
+      "Locația: Strada Lungă 10",
       "Coordonatele GPS: 45.642700, 25.588700",
       "https://www.google.com/maps/search/?api=1&query=45.642700,25.588700",
       "Groapă mare.",
-      "Temeiul legal: OG 27/2002, art. 8 alin. (1)",
-      "Detaliile sesizării, cu fotografiile făcute la fața locului: https://openbrasov.ro/sesizare/1-K7M2QX9A/k7m2qx",
+      "OG 27/2002",
       "Cu stimă,\nAna Pop",
-      "ID-ul sesizării: 1-K7M2QX9A",
+      "Detaliile complete ale sesizării: https://openbrasov.ro/sesizare/1-K7M2QX9A/k7m2qx\nID-ul sesizării: 1-K7M2QX9A. Sesizare creată prin Open Brașov",
     ];
     const positions = parts.map((part) => email.body.indexOf(part));
     expect(positions.every((position) => position >= 0)).toBe(true);

@@ -1,14 +1,15 @@
 import { t } from "@/lib/messages";
 import { categoryLabel, type ReportCategory } from "@/lib/reports/categories";
-import { citationText, legalBasis, recipients } from "@/lib/reports/routing";
+import { recipients } from "@/lib/reports/routing";
 
 import type { GeoPoint } from "./photo";
 
 /**
  * Emailul sesizării, așa cum pleacă din contul de mail al omului: cine scrie
  * (numele și domiciliul, cerute de lege pentru o petiție), ce problemă e și unde,
- * cu coordonatele și linkul spre hartă, textul, temeiul legal din tabelul nostru,
- * linkul spre detaliile sesizării și ID-ul ei. Emailul merge doar la instituții.
+ * cu coordonatele și linkul spre hartă, textul (care citează deja legile
+ * categoriei), cererea de răspuns în termenul legal, apoi linkul spre detaliile
+ * sesizării și ID-ul ei. Emailul merge doar la instituții.
  */
 
 export type Petitioner = { first: string; last: string; home: string };
@@ -33,7 +34,6 @@ export function composeEmail({
   point,
   reference,
   detailsUrl,
-  photos,
   petitioner,
 }: {
   category: ReportCategory;
@@ -43,14 +43,11 @@ export function composeEmail({
   reference: string;
   /** Pagina sesizării: locul, data și fotografiile. */
   detailsUrl: string;
-  photos: boolean;
   petitioner: Petitioner;
 }): ReportEmail {
   const { email } = t.report.send;
-  const basis = legalBasis(category).map(citationText).join("; ");
   const name = fullName(petitioner);
   const subject = (category === "other" ? email.subjectOther : email.subject)
-    .replace("{reference}", reference)
     .replace("{category}", categoryLabel(category))
     .replace("{address}", address);
   const body = [
@@ -63,10 +60,13 @@ export function composeEmail({
       email.map.replace("{url}", mapsUrl(point)),
     ].join("\n"),
     text.trim(),
-    email.basis.replace("{basis}", basis),
-    (photos ? email.details : email.detailsNoPhotos).replace("{url}", detailsUrl),
+    email.answer,
     [email.closing, name].join("\n"),
-    ["—", email.footer.replace("{reference}", reference)].join("\n"),
+    [
+      "—",
+      email.details.replace("{url}", detailsUrl),
+      email.footer.replace("{reference}", reference),
+    ].join("\n"),
   ].join("\n\n");
   return {
     to: recipients(category).map((institution) => institution.email),
