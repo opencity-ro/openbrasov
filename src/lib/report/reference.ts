@@ -27,7 +27,7 @@ export function isPhotoCode(value: string): boolean {
 }
 
 /**
- * Adresa noastră din CC-ul emailului. Copia care ajunge la ea ne spune că omul
+ * Adresa noastră din BBCC-ul emailului. Copia care ajunge la ea ne spune că omul
  * chiar a trimis sesizarea; numărul sesizării îl luăm din subiect sau din text.
  */
 export const COPY_ADDRESS = "sesizari-trimise@openbrasov.ro";

@@ -119,7 +119,7 @@ export async function findByReference(
 
 /**
  * Sesizarea iese pe hartă. O confirmă butonul „Da, am trimis” sau copia
- * emailului ajunsă la adresa din CC, care vine prima; a doua nu schimbă nimic.
+ * emailului ajunsă la adresa din BCC, care vine prima; a doua nu schimbă nimic.
  */
 export async function markSent(admin: SupabaseClient, reportId: string): Promise<boolean> {
   const { error } = await admin

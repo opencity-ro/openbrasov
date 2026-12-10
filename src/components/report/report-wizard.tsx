@@ -9,7 +9,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { inServiceArea } from "@/lib/geo/area";
 import { t } from "@/lib/messages";
 import { saveConsent, useConsent } from "@/lib/report/consent";
-import { detailsProblem, SURE_CONFIDENCE, TEXT_MAX, TEXT_MIN } from "@/lib/report/details";
+import {
+  categorySource,
+  detailsProblem,
+  SURE_CONFIDENCE,
+  TEXT_MAX,
+  TEXT_MIN,
+} from "@/lib/report/details";
 import {
   clearDraft,
   EMPTY_DETAILS,
@@ -242,18 +248,14 @@ export function ReportWizard() {
         const value = typeof answer?.text === "string" ? answer.text.trim() : "";
         // Fără răspuns de la server, același șablon se completează aici; adresa
         // n-o putem afla, deci locul rămâne cel de pe hartă.
-        setProblemText(
-          value
-            ? { value, source, ai: answer?.ai === true }
-            : {
-                value: composeLetter(
-                  category,
-                  { label: "Brașov", kind: "code", spot: place.spot, point: place.point },
-                  templateProblem(category, details.checks, details.description),
-                ),
-                source,
-              },
-        );
+        const written =
+          value ||
+          composeLetter(
+            category,
+            { label: "Brașov", kind: "code", spot: place.spot, point: place.point },
+            templateProblem(category, details.checks, details.description),
+          );
+        setProblemText({ value: written, source, ai: answer?.ai === true, original: written });
       });
   };
 
@@ -517,6 +519,14 @@ export function ReportWizard() {
               photo={photos[0] ?? null}
               context={context}
               text={textReady ? letter : null}
+              notice={{
+                ...categorySource(details.category, details.guess),
+                checks: details.checks,
+                description: details.description.trim(),
+                textAuthor: paragraph?.ai ? "ai" : "template",
+                // O ciornă de dinainte nu știe textul inițial: cel de acum e cel mai bun răspuns.
+                originalText: paragraph?.original ?? letter,
+              }}
               petitioner={petitioner}
               onInvalid={() => setSignTried(true)}
               onSent={(created, choice) => {
@@ -530,14 +540,14 @@ export function ReportWizard() {
           </>
         )}
 
-        {step === "send" && sent && details.category && paragraph && (
+        {step === "send" && sent && details.category && paragraph && place && (
           <>
             {sent.confirmed ? (
               <SentDone reference={sent.reference} onRestart={restart} />
             ) : (
               <SendScreen
                 category={details.category}
-                email={emailFor(details.category, letter, sent, petitioner)}
+                email={emailFor(details.category, letter, sent, petitioner, place.point)}
                 sent={sent}
                 via={via}
                 onConfirmed={() => {

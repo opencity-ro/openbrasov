@@ -1,18 +1,18 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 import { Resend } from "resend";
 
-import { SENDERS } from "@/lib/email/send";
+import { notifyTeam } from "@/lib/report/notify";
 import { isCopyAddress, referencesIn } from "@/lib/report/reference";
 import { findByReference, markSent } from "@/lib/report/submission";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
- * Copia emailului de sesizare, primită de Resend la adresa din CC
+ * Copia emailului de sesizare, primită de Resend la adresa din BCC
  * (`sesizari-trimise@openbrasov.ro`) și trimisă aici ca webhook semnat.
  * Numărul sesizării îl luăm din subiect, iar dacă omul l-a scos de acolo, din
- * text. Copia confirmă sesizarea la fel ca butonul „Da, am trimis”, apoi pleacă
- * mai departe în căsuța noastră (`REPORT_COPIES_TO`). Restul emailurilor
- * primite pe domeniu nu se ating.
+ * text. Copia confirmă sesizarea la fel ca butonul „Da, am trimis”, iar echipa
+ * primește detaliile ei (fără domiciliu). Copia însăși rămâne doar la Resend,
+ * ca dovadă a trimiterii. Restul emailurilor primite pe domeniu nu se ating.
  */
 
 const NO_STORE = { "Cache-Control": "private, no-store" };
@@ -56,23 +56,13 @@ export async function POST(request: NextRequest) {
   if (references.length === 0) return answer(200);
 
   const admin = createAdminClient();
-  let known = false;
   for (const reference of references) {
     const link = await findByReference(admin, reference);
     if (!link) continue;
-    known = true;
     // Eroare la bază: Resend reîncearcă webhookul mai târziu.
     if (!(await markSent(admin, link.reportId))) return answer(500);
-  }
-
-  const copiesTo = process.env.REPORT_COPIES_TO;
-  if (known && copiesTo) {
-    const { error } = await resend.emails.receiving.forward(
-      { emailId: email_id, to: copiesTo, from: SENDERS.reports },
-      // Același email primit de două ori (o reîncercare) pleacă o singură dată.
-      { idempotencyKey: `copie-${email_id}` },
-    );
-    if (error) console.error("Copia sesizării nu a putut fi redirecționată:", error.message);
+    // O singură dată pe sesizare, oricâte confirmări vin.
+    after(() => notifyTeam(admin, link.reportId));
   }
   return answer(200);
 }

@@ -5,7 +5,14 @@ import { isHuman } from "@/lib/auth/turnstile";
 import { TURNSTILE_FIELD } from "@/lib/auth/turnstile-field";
 import { inServiceArea } from "@/lib/geo/area";
 import { resolveAddress } from "@/lib/geo/reverse-geocode";
-import { TEXT_MAX, TEXT_MIN } from "@/lib/report/details";
+import {
+  CATEGORY_SOURCES,
+  DESCRIPTION_MAX,
+  knownDetails,
+  TEXT_MAX,
+  TEXT_MIN,
+} from "@/lib/report/details";
+import { looksLikeName, NAME_MAX } from "@/lib/report/petitioner";
 import { formatReference } from "@/lib/report/reference";
 import {
   mayCreate,
@@ -26,7 +33,9 @@ import { createClient } from "@/lib/supabase/server";
 /**
  * Sesizarea gata de trimis: textul, locul și pozele ajung la noi, primesc un
  * număr și un link de poze, dar rămân ascunse până omul confirmă că a trimis
- * emailul. Numele și domiciliul omului nu trec pe aici: stau doar în emailul lui.
+ * emailul. Domiciliul omului nu trece pe aici: stă doar în emailul lui. Numele
+ * și felul în care s-a ajuns la text (categoria de la AI sau de la om, bifele,
+ * textul inițial) se păstrează intern, pentru echipă (`report_details`).
  */
 
 const NO_STORE = { "Cache-Control": "private, no-store" };
@@ -54,8 +63,32 @@ export async function POST(request: NextRequest) {
   // Poza e opțională; poza de context vine doar împreună cu ea.
   const photo = form.get("photo") ? await readPhoto(form.get("photo")) : null;
   const context = form.get("context") ? await readPhoto(form.get("context")) : null;
+  // Pentru echipă: aceleași reguli ca în pagină.
+  const first = String(form.get("first") ?? "").trim();
+  const last = String(form.get("last") ?? "").trim();
+  const source = CATEGORY_SOURCES.find((key) => key === form.get("category_source"));
+  const aiCategory = form.get("ai_category")
+    ? REPORT_CATEGORIES.find((key) => key === form.get("ai_category"))
+    : null;
+  const checks = category ? knownDetails(category, form.getAll("check").map(String)) : [];
+  const shortDescription = String(form.get("short_description") ?? "").trim();
+  const textAuthor = form.get("text_author");
+  const originalText = String(form.get("original_text") ?? "").trim();
   if (
     !category ||
+    !source ||
+    aiCategory === undefined ||
+    (source === "ai_changed") !== Boolean(aiCategory) ||
+    (textAuthor !== "ai" && textAuthor !== "template") ||
+    !originalText ||
+    originalText.length > TEXT_MAX ||
+    shortDescription.length > DESCRIPTION_MAX ||
+    first.length < 2 ||
+    last.length < 2 ||
+    first.length > NAME_MAX ||
+    last.length > NAME_MAX ||
+    !looksLikeName(first) ||
+    !looksLikeName(last) ||
     (form.get("photo") && !photo) ||
     (form.get("context") && (!context || !photo)) ||
     text.length < TEXT_MIN ||
@@ -107,6 +140,22 @@ export async function POST(request: NextRequest) {
       .remove([photoPath(report.id, "principala"), photoPath(report.id, "context")]);
     await admin.from("reports").delete().eq("id", report.id);
   };
+
+  const { error: detailsError } = await admin.from("report_details").insert({
+    report_id: report.id,
+    petitioner_name: `${first} ${last}`,
+    category_source: source,
+    ai_category: aiCategory,
+    checks,
+    short_description: shortDescription,
+    text_author: textAuthor,
+    original_text: originalText,
+  });
+  if (detailsError) {
+    console.error("Detaliile sesizării nu au putut fi salvate:", detailsError.message);
+    await undo();
+    return fail(500);
+  }
 
   const code = newCode();
   const { data: link } = await admin

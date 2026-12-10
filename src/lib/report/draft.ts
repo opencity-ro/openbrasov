@@ -42,7 +42,15 @@ export type ReportDetails = {
  * Textul sesizării și din ce a fost scris, ca să se scrie din nou doar când
  * s-a schimbat ceva din ce intră în el.
  */
-export type ReportText = { value: string; source: string; failed?: boolean; ai?: boolean };
+export type ReportText = {
+  value: string;
+  source: string;
+  failed?: boolean;
+  /** Textul l-a scris AI-ul (altfel șablonul). */
+  ai?: boolean;
+  /** Textul cum a venit, înainte de orice modificare a omului. */
+  original?: string;
+};
 
 export const EMPTY_DETAILS: ReportDetails = {
   category: null,

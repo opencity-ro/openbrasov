@@ -25,6 +25,7 @@ import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { TURNSTILE_FIELD } from "@/lib/auth/turnstile-field";
 import { t } from "@/lib/messages";
+import type { ReportNotice } from "@/lib/report/details";
 import type { ReportPlace, SentReport } from "@/lib/report/draft";
 import {
   composeEmail,
@@ -36,7 +37,7 @@ import {
 } from "@/lib/report/email";
 import { PROFILE_UPDATED_EVENT } from "@/lib/profile/events";
 import { HOME_MAX, looksLikeName, NAME_MAX, petitionerProblem } from "@/lib/report/petitioner";
-import type { PreparedPhoto } from "@/lib/report/photo";
+import type { GeoPoint, PreparedPhoto } from "@/lib/report/photo";
 import { photosPath } from "@/lib/report/reference";
 import type { ReportCategory } from "@/lib/reports/categories";
 import { CATEGORY_ROUTES, INSTITUTIONS } from "@/lib/reports/routing";
@@ -80,16 +81,16 @@ export function emailFor(
   text: string,
   sent: SentReport,
   petitioner: Petitioner,
+  point: GeoPoint,
 ): ReportEmail {
   return composeEmail({
     category,
     text,
     address: sent.address,
+    point,
     reference: sent.reference,
-    photosUrl:
-      sent.photos === false
-        ? null
-        : `${window.location.origin}${photosPath(sent.reference, sent.code)}`,
+    detailsUrl: `${window.location.origin}${photosPath(sent.reference, sent.code)}`,
+    photos: sent.photos !== false,
     petitioner,
   });
 }
@@ -280,6 +281,7 @@ export function SendBar({
   photo,
   context,
   text,
+  notice,
   petitioner,
   onInvalid,
   onSent,
@@ -292,6 +294,8 @@ export function SendBar({
   context: PreparedPhoto | null;
   /** `null` cât textul nu e gata de trimis. */
   text: string | null;
+  /** Ce află echipa despre sesizare: cum s-a ales categoria, bifele, textul inițial. */
+  notice: ReportNotice;
   petitioner: Petitioner;
   /** Semnătura lipsește: câmpurile își arată greșelile. */
   onInvalid: () => void;
@@ -330,6 +334,15 @@ export function SendBar({
     if (photo) form.append("photo", photo.blob);
     if (photo && context) form.append("context", context.blob);
     if (proof) form.append(TURNSTILE_FIELD, proof);
+    // Pentru echipă: numele (fără domiciliu) și cum s-a ajuns la text.
+    form.append("first", petitioner.first.trim());
+    form.append("last", petitioner.last.trim());
+    form.append("category_source", notice.categorySource);
+    if (notice.aiCategory) form.append("ai_category", notice.aiCategory);
+    for (const check of notice.checks) form.append("check", check);
+    form.append("short_description", notice.description);
+    form.append("text_author", notice.textAuthor);
+    form.append("original_text", notice.originalText);
 
     setBusy(true);
     const body = (await fetch("/api/sesizare", { method: "POST", body: form })
@@ -358,7 +371,7 @@ export function SendBar({
       confirmed: false,
       photos: body.photos !== false,
     };
-    const email = emailFor(category, text, sent, petitioner);
+    const email = emailFor(category, text, sent, petitioner, place.point);
     if (web && tab) tab.location.href = mailLink(choice, email);
     // Fila blocată: ecranul de trimitere arată toate căile, cu copiere.
     onSent(sent, web && !tab ? "manual" : choice);
@@ -514,7 +527,7 @@ export function SendScreen({
   const copies = (
     <div className="flex flex-wrap gap-2">
       <CopyButton label={t.report.send.copyTo} value={email.to.join(", ")} />
-      <CopyButton label={t.report.send.copyCc} value={email.cc.join(", ")} />
+      <CopyButton label={t.report.send.copyBcc} value={email.bcc.join(", ")} />
       <CopyButton label={t.report.send.copySubject} value={email.subject} />
       <CopyButton label={t.report.send.copyBody} value={email.body} />
     </div>
@@ -540,8 +553,8 @@ export function SendScreen({
         <p className="text-muted-foreground flex max-w-prose items-start gap-2 text-sm leading-relaxed">
           <Mail className="text-primary mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <span>
-            <strong className="text-foreground font-semibold">{t.report.send.ccLead}</strong>{" "}
-            {t.report.send.ccNote}
+            <strong className="text-foreground font-semibold">{t.report.send.bccLead}</strong>{" "}
+            {t.report.send.bccNote}
           </span>
         </p>
 
