@@ -83,4 +83,25 @@ describe("verificarea textului scris de AI", () => {
       ),
     ).toEqual([]);
   });
+
+  it("respinge gerunziul legat de alt subiect", () => {
+    const input = { details: [], description: "" };
+    const facts = "Un autoturism este parcat pe trotuar.";
+    expect(
+      textProblems(
+        { facts, effect: "Accesul pietonilor este blocat, fiind nevoiți să ocolească vehiculul." },
+        input,
+      ).join(),
+    ).toContain("gerunziu");
+    expect(
+      textProblems(
+        {
+          facts,
+          effect:
+            "Accesul pietonilor este blocat, iar aceștia sunt nevoiți să ocolească vehiculul.",
+        },
+        input,
+      ),
+    ).toEqual([]);
+  });
 });

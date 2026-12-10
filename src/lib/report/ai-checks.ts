@@ -93,6 +93,13 @@ export function textProblems(
   if (hedge && !/aprox|circa|vreo|\bcam\b|in jur/.test(plain(description))) {
     problems.push(`adăugat de la tine: ${hedge}`);
   }
+  // „Accesul este blocat, fiind nevoiți să..." leagă gerunziul de alt subiect decât cel al frazei.
+  const dangling = `${facts} ${effect}`.match(/,\s*fiind (nevoi|obliga|forța|siliț)\p{L}*/iu)?.[0];
+  if (dangling) {
+    problems.push(
+      `gerunziu legat greșit („${dangling.slice(1).trim()}”): scrie cine e obligat, într-o propoziție proprie`,
+    );
+  }
   const foreign = `${facts} ${effect}`.match(FOREIGN)?.[0];
   if (foreign) problems.push(`cuvânt străin: ${foreign}`);
   return problems;
