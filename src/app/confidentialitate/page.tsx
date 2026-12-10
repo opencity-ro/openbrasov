@@ -31,7 +31,8 @@ const SECTIONS: LegalSection[] = [
           conectezi cu Google.
         </li>
         <li>
-          <strong>Numele afișat</strong>, pe care îl poți schimba oricând din profil.
+          <strong>Prenumele și numele</strong>, alese la prima conectare. Pe hartă apar doar
+          parțial; le corectăm la cererea ta, pe email.
         </li>
         <li>
           <strong>Datele de conectare</strong>: când ceri un cod, păstrăm adresa de email și o

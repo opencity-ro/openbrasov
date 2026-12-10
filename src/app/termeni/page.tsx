@@ -46,9 +46,10 @@ const SECTIONS: LegalSection[] = [
           contul.
         </p>
         <p>
-          Numele afișat are cel puțin 3 caractere și poate conține doar litere, cifre, spații, „_”
-          și „-”. Nu poate fi vulgar, jignitor, nu poate incita la ură și nu se poate da drept Open
-          Brașov sau o autoritate.
+          Numele din cont este prenumele și numele tău real, scrise cu litere (cu cratimă, apostrof
+          sau spațiu între părți). Nu poate fi vulgar, jignitor, nu poate incita la ură și nu se
+          poate da drept Open Brașov sau o autoritate. După prima conectare nu se mai schimbă din
+          cont; pentru o corectură ne scrii la adresa de contact.
         </p>
       </>
     ),

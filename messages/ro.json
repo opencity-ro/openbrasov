@@ -146,11 +146,9 @@
     "joined": "membru din {date}",
     "nameTitle": "Numele afișat",
     "nameBody": "Acesta este numele cu care apari pe Open Brașov. Pe hartă este afișat parțial, ca să nu poți fi recunoscut.",
+    "nameLocked": "Numele nu se mai schimbă din cont. Dacă e greșit, scrie-ne la",
     "nameLabel": "Nume",
     "previewLabel": "Pe hartă apari ca",
-    "save": "Salvează",
-    "saving": "Se salvează…",
-    "saved": "Numele a fost salvat",
     "saveFailed": "Numele nu a putut fi salvat. Încearcă din nou.",
     "signedOut": "Sesiunea a expirat. Autentifică-te din nou.",
     "reportsTitle": "Sesizările mele",
@@ -173,7 +171,6 @@
     "deleting": "Se șterge…",
     "deleteFailed": "Contul nu a putut fi șters. Încearcă din nou.",
     "deleted": "Contul a fost șters",
-    "change": "Schimbă",
     "cancel": "Anulează",
     "connectionsTitle": "Metode de conectare",
     "connectionsBody": "Contul tău e legat de adresa de email. Indiferent cum intri, cu un cod, un link sau cu Google pe aceeași adresă, ajungi în același cont.",
@@ -193,10 +190,12 @@
   },
   "welcome": {
     "title": "Bun venit pe Open Brașov",
-    "bodyGoogle": "Acesta este numele cu care vei apărea pe platformă, preluat din contul Google. Îl poți păstra sau schimba.",
-    "bodyEmail": "Alege numele cu care vei apărea pe platformă. Îl poți schimba oricând din profil.",
-    "nameLabel": "Nume afișat",
-    "namePlaceholder": "De exemplu, Andrei Popescu",
+    "bodyGoogle": "Numele tău, preluat din contul Google. Verifică-l: după ce continui, îl mai poți schimba doar cerând asta pe email.",
+    "bodyEmail": "Scrie-ți prenumele și numele reale. După ce continui, le mai poți schimba doar cerând asta pe email.",
+    "firstLabel": "Prenume",
+    "firstPlaceholder": "Andrei",
+    "lastLabel": "Nume",
+    "lastPlaceholder": "Popescu",
     "previewLabel": "Pe hartă vei apărea ca",
     "submit": "Continuă",
     "submitting": "Se salvează…"
@@ -266,10 +265,11 @@
       "locked": "Codul a fost introdus greșit de prea multe ori. Solicită un cod nou."
     },
     "name": {
-      "empty": "Completează numele.",
-      "tooShort": "Numele trebuie să aibă cel puțin 3 caractere.",
-      "tooLong": "Numele poate avea cel mult 60 de caractere.",
-      "invalidChars": "Numele poate conține doar litere, cifre, spații, „_” și „-”.",
+      "firstEmpty": "Scrie-ți prenumele.",
+      "lastEmpty": "Scrie-ți numele.",
+      "firstInvalid": "Prenumele nu pare scris corect. Folosește doar litere, ca în buletin.",
+      "lastInvalid": "Numele nu pare scris corect. Folosește doar litere, ca în buletin.",
+      "tooLong": "Poate avea cel mult 30 de caractere.",
       "notAllowed": "Acest nume nu respectă regulile comunității Open Brașov. Te rugăm să alegi alt nume."
     }
   },

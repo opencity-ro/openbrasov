@@ -34,6 +34,7 @@ import {
   type Petitioner,
   type ReportEmail,
 } from "@/lib/report/email";
+import { PROFILE_UPDATED_EVENT } from "@/lib/profile/events";
 import { HOME_MAX, looksLikeName, NAME_MAX, petitionerProblem } from "@/lib/report/petitioner";
 import type { PreparedPhoto } from "@/lib/report/photo";
 import { photosPath } from "@/lib/report/reference";
@@ -115,6 +116,25 @@ export function Signature({
   const problem = tried ? petitionerProblem(petitioner) : { first: null, last: null, home: null };
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   useEffect(() => {
+    // Numele din cont intră în rubrici doar dacă sunt goale și dacă arată a nume real
+    // (un nume vechi ca „rafa_99” nu e un nume de petiție).
+    const fill = (displayName: string) => {
+      const [first = "", ...rest] = displayName.trim().split(/\s+/);
+      const last = rest.join(" ");
+      if (!looksLikeName(first) || (last && !looksLikeName(last))) return;
+      onChange((current) =>
+        current.first.trim() || current.last.trim()
+          ? current
+          : { ...current, first: first.slice(0, NAME_MAX), last: last.slice(0, NAME_MAX) },
+      );
+    };
+    // Omul tocmai și-a ales numele în fereastra de bun venit.
+    const onNamed = (event: Event) => {
+      const name = (event as CustomEvent<{ name?: string }>).detail?.name;
+      if (name) fill(name);
+    };
+    window.addEventListener(PROFILE_UPDATED_EVENT, onNamed);
+
     const supabase = createClient();
     void supabase.auth.getSession().then(async ({ data }) => {
       const user = data.session?.user;
@@ -125,21 +145,10 @@ export function Signature({
         .select("display_name, onboarded_at")
         .eq("id", user.id)
         .maybeSingle();
-      if (!profile?.onboarded_at) return;
-      const [first = "", ...rest] = (profile.display_name ?? "").trim().split(/\s+/);
-      const last = rest.join(" ");
-      // Un nume afișat ca „rafa_99” nu e un nume de petiție.
-      if (!looksLikeName(first) || (last && !looksLikeName(last))) return;
-      onChange((current) =>
-        current.first.trim() || current.last.trim()
-          ? current
-          : {
-              ...current,
-              first: first.slice(0, NAME_MAX),
-              last: last.slice(0, NAME_MAX),
-            },
-      );
+      // Înainte de bun venit, numele din profil e partea din email de dinainte de „@”.
+      if (profile?.onboarded_at) fill(profile.display_name ?? "");
     });
+    return () => window.removeEventListener(PROFILE_UPDATED_EVENT, onNamed);
   }, [onChange]);
 
   const field = (key: "first" | "last", label: string, autoComplete: string) => (
