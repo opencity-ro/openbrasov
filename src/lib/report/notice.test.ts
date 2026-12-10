@@ -43,6 +43,11 @@ const base = {
   point: { latitude: 45.6427, longitude: 25.5887 },
   detailsUrl: "https://openbrasov.ro/sesizare/1-48763893/k7m2qx",
   photos: [],
+  email: {
+    to: ["contact@brasovcity.ro"],
+    subject: "Sesizare Groapă – Strada Lungă",
+    body: "Corpul emailului",
+  },
 };
 
 describe("emailul pentru echipă", () => {
@@ -52,6 +57,7 @@ describe("emailul pentru echipă", () => {
     expect(text).toContain("Descrierea scurtă: Necompletată");
     expect(text).toContain("nemodificat de utilizator");
     expect(text).toContain("Ana Pop");
+    expect(text).toContain("Subiect: Sesizare Groapă – Strada Lungă\n\nCorpul emailului");
   });
 
   it("arată textul inițial și pe cel trimis când omul l-a schimbat", () => {

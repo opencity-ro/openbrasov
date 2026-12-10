@@ -1,7 +1,7 @@
 import { categoryLabel, type ReportCategory } from "@/lib/reports/categories";
 
 import type { CategorySource } from "./details";
-import { coordinates, mapsUrl } from "./email";
+import { coordinates, mapsUrl, type ReportEmail } from "./email";
 import type { GeoPoint } from "./photo";
 
 /**
@@ -31,6 +31,8 @@ export type NoticeData = {
   institution: string;
   point: GeoPoint;
   detailsUrl: string;
+  /** Emailul către instituție, cu domiciliul ascuns. */
+  email: ReportEmail;
   /** Pozele atașate, în ordine: `cid`-ul și ce e fiecare. */
   photos: { cid: string; label: string }[];
 };
@@ -145,6 +147,12 @@ export function composeNotice(data: NoticeData): { subject: string; html: string
     ...(changed
       ? ["Textul inițial:", data.originalText.trim(), "", "Textul trimis:", data.finalText.trim()]
       : [data.finalText.trim()]),
+    "",
+    "Emailul către instituție (domiciliul ascuns):",
+    `Către: ${data.email.to.join(", ")}`,
+    `Subiect: ${data.email.subject}`,
+    "",
+    data.email.body,
   ].join("\n");
 
   const row = (name: string, value: string) =>
@@ -246,6 +254,16 @@ export function composeNotice(data: NoticeData): { subject: string; html: string
         (changed
           ? `<p style="margin:0 0 8px;font-size:13px;color:${MUTED};">Ce a schimbat omul (<span style="background:#fde2e1;color:#a4161a;">șters</span>, <span style="background:#dcf3e3;color:#0a5c2b;">adăugat</span>):</p>${box(diff)}<p style="margin:16px 0 8px;font-size:13px;color:${MUTED};">Textul trimis:</p>${box(paragraphs(data.finalText))}`
           : box(paragraphs(data.finalText))),
+    )}
+    ${section(
+      "Emailul către instituție",
+      `<p style="margin:0 0 8px;font-size:13px;color:${MUTED};">Exact cum se deschide în aplicația de mail a omului; domiciliul e ascuns.</p>` +
+        table(
+          row("Către", escape(data.email.to.join(", "))) +
+            row("Subiect", escape(data.email.subject)),
+        ) +
+        `<div style="height:12px;"></div>` +
+        box(paragraphs(data.email.body)),
     )}
     <tr><td class="pad" style="padding:28px 36px 32px;"><p style="margin:0;font-size:12px;line-height:1.6;color:${MUTED};">Email intern Open Brașov, trimis automat: o dată când sesizarea e pregătită (ciornă) și încă o dată când omul confirmă că a trimis-o.</p></td></tr>
   </table>

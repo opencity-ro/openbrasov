@@ -35,7 +35,7 @@ describe("emailul sesizării", () => {
       "Coordonatele GPS: 45.642700, 25.588700",
       "https://www.google.com/maps/search/?api=1&query=45.642700,25.588700",
       "Groapă mare.",
-      "OG 27/2002",
+      "în termenul de 30 de zile prevăzut de art. 8 din OG 27/2002",
       "Cu stimă,\nAna Pop",
       "Detaliile complete ale sesizării: https://openbrasov.ro/sesizare/1-K7M2QX9A/k7m2qx\nID-ul sesizării: 1-K7M2QX9A. Sesizare creată prin Open Brașov",
     ];

@@ -919,7 +919,7 @@
         "place": "Locația: {address}",
         "gps": "Coordonatele GPS: {point}",
         "map": "Locația pe hartă: {url}",
-        "answer": "Vă rog să îmi răspundeți în termenul prevăzut de OG 27/2002 privind petițiile.",
+        "answer": "Vă rog să îmi răspundeți în termenul de 30 de zile prevăzut de art. 8 din OG 27/2002 privind petițiile.",
         "details": "Detaliile complete ale sesizării: {url}",
         "closing": "Cu stimă,",
         "footer": "ID-ul sesizării: {reference}. Sesizare creată prin Open Brașov (openbrasov.ro)."

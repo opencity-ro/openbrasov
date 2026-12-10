@@ -8,6 +8,7 @@ import { LEGAL_CONTACT, SITE_URL } from "@/lib/site";
 
 import type { CategorySource } from "./details";
 import { composeNotice } from "./notice";
+import { composeEmail } from "./email";
 import { formatReference, photosPath } from "./reference";
 import { photoPath, REPORT_PHOTOS_BUCKET } from "./submission";
 
@@ -111,6 +112,8 @@ export async function notifyTeam(
     ).filter((photo) => photo !== null);
 
     const reference = formatReference(link.number, link.pin);
+    const detailsUrl = `${SITE_URL}${photosPath(reference, link.code)}`;
+    const point = { latitude: report.latitude, longitude: report.longitude };
     const notice = composeNotice({
       status,
       reference,
@@ -126,8 +129,18 @@ export async function notifyTeam(
       finalText: report.description,
       address: report.address,
       institution: report.institution,
-      point: { latitude: report.latitude, longitude: report.longitude },
-      detailsUrl: `${SITE_URL}${photosPath(reference, link.code)}`,
+      point,
+      detailsUrl,
+      // Același email ca în pagină, compus din aceleași date; domiciliul nu ajunge la noi.
+      email: composeEmail({
+        category: report.category,
+        text: report.description,
+        address: report.address,
+        point,
+        reference,
+        detailsUrl,
+        petitioner: { first: details.petitioner_name, last: "", home: "[ascuns]" },
+      }),
       photos: attachments.map(({ cid, label }) => ({ cid, label })),
     });
     await sendEmail({
