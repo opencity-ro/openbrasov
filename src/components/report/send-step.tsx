@@ -645,6 +645,25 @@ export function SendScreen({
   );
 }
 
+/**
+ * Copiază textul. `navigator.clipboard` există doar pe HTTPS sau localhost; pe o
+ * adresă din rețeaua locală (site-ul deschis de pe telefon) lipsește, așa că
+ * atunci copiem prin selecție, cum făceau browserele dinainte.
+ */
+async function copyText(value: string): Promise<void> {
+  if (navigator.clipboard) return navigator.clipboard.writeText(value);
+  const area = document.createElement("textarea");
+  area.value = value;
+  area.setAttribute("readonly", "");
+  area.style.position = "fixed";
+  area.style.opacity = "0";
+  document.body.append(area);
+  area.select();
+  const copied = document.execCommand("copy");
+  area.remove();
+  if (!copied) throw new Error("copy failed");
+}
+
 function CopyButton({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -658,7 +677,7 @@ function CopyButton({ label, value }: { label: string; value: string }) {
       variant="outline"
       size="sm"
       onClick={() =>
-        void navigator.clipboard.writeText(value).then(
+        void copyText(value).then(
           () => setCopied(true),
           () => toast.error(t.report.send.copyFailed),
         )
