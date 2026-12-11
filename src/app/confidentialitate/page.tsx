@@ -73,10 +73,8 @@ const SECTIONS: LegalSection[] = [
           ține conectat.
         </li>
         <li>
-          <strong>Cheia dispozitivului.</strong> La prima sesizare, browserul tău primește o cheie
-          aleatorie, într-un cookie pe care doar serverul îl poate citi. Lângă fiecare sesizare
-          păstrăm doar o amprentă a cheii, nu cheia. Când te conectezi pe același dispozitiv,
-          sesizările făcute de pe el fără cont trec în contul tău.
+          <strong>Un identificator al dispozitivului</strong>, ca sesizările făcute fără cont să
+          treacă în contul tău când te conectezi de pe el.
         </li>
       </ul>
     ),
@@ -137,9 +135,8 @@ const SECTIONS: LegalSection[] = [
     title: "Cookie-uri",
     body: (
       <p>
-        Folosim doar cookie-uri necesare: cel care te ține conectat și cheia dispozitivului, care
-        leagă de contul tău sesizările făcute fără cont. Nu folosim cookie-uri de analiză sau de
-        publicitate.
+        Folosim doar cookie-uri strict necesare funcționării. Nu folosim cookie-uri de analiză sau
+        de publicitate.
       </p>
     ),
   },
