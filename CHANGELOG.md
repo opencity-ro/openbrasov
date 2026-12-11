@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.0](https://github.com/opencity-ro/openbrasov/compare/v0.22.0...v0.23.0) (2026-12-11)
+
+
+### Funcționalități
+
+* **report:** send the report from the user's own mail ([#90](https://github.com/opencity-ro/openbrasov/issues/90)) ([95b401d](https://github.com/opencity-ro/openbrasov/commit/95b401d037c0881200b9f27f638968525229c8fa))
+
 ## [0.22.0](https://github.com/opencity-ro/openbrasov/compare/v0.21.0...v0.22.0) (2026-12-11)
 
 
