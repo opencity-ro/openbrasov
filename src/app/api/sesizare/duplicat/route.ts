@@ -81,7 +81,10 @@ export async function POST(request: NextRequest) {
       .from("report_details")
       .select("report_id, checks, short_description")
       .in("report_id", ids),
-    admin.from("reports").select("id, address, created_at, has_photo").in("id", ids),
+    admin
+      .from("public_reports")
+      .select("id, address, created_at, has_photo, latitude, longitude")
+      .in("id", ids),
   ]);
   const candidates = rankCandidates(
     { category, checks },
@@ -97,6 +100,8 @@ export async function POST(request: NextRequest) {
         address: (report?.address ?? "") as string,
         createdAt: (report?.created_at ?? "") as string,
         hasPhoto: report?.has_photo === true,
+        latitude: Number(report?.latitude),
+        longitude: Number(report?.longitude),
       };
     }),
   ).slice(0, COMPARED);
@@ -142,7 +147,8 @@ export async function POST(request: NextRequest) {
     category: chosen.category,
     address: chosen.address,
     createdAt: chosen.createdAt,
-    photo: chosen.hasPhoto ? `/api/sesizare/poza/${chosen.id}` : null,
+    latitude: chosen.latitude,
+    longitude: chosen.longitude,
     supporters: count ?? 0,
   };
   return NextResponse.json({ ok: true, match }, { headers: NO_STORE });

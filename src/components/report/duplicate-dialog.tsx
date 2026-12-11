@@ -2,6 +2,9 @@
 
 import { ExternalLink, Users } from "lucide-react";
 
+import { BrasovMap } from "@/components/map/brasov-map";
+import { reportIconUrl } from "@/components/map/report-icons";
+import { PIN_HEIGHT, PIN_OUTLINE, PIN_SVG_PATH, PIN_WIDTH } from "@/components/map/report-pins";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -28,6 +31,35 @@ function supporters(count: number): string {
   const many =
     count % 100 >= 20 || count % 100 === 0 ? duplicate.supportersOf : duplicate.supporters;
   return many.replace("{n}", String(count));
+}
+
+const PREVIEW_ZOOM = 16.5;
+
+/** Pinul sesizării, desenat ca pe hartă: vârful stă exact pe loc. */
+function CategoryPin({ category }: { category: DuplicateMatch["category"] }) {
+  return (
+    <span
+      className="pointer-events-none absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-full"
+      style={{ width: PIN_WIDTH, height: PIN_HEIGHT }}
+    >
+      <svg
+        viewBox={`0 0 ${PIN_WIDTH} ${PIN_HEIGHT}`}
+        className="absolute inset-0 size-full drop-shadow-md"
+        aria-hidden="true"
+      >
+        <path d={PIN_SVG_PATH} fill="#ffffff" stroke={PIN_OUTLINE} strokeWidth="1" />
+        <circle cx="25" cy="24" r="17.5" fill={categoryColor[category]} />
+      </svg>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={reportIconUrl(category)}
+        alt=""
+        width={28}
+        height={28}
+        className="absolute top-[24px] left-1/2 size-7 -translate-x-1/2 -translate-y-1/2"
+      />
+    </span>
+  );
 }
 
 /**
@@ -58,17 +90,14 @@ export function DuplicateDialog({
           </DialogHeader>
 
           <div className="border-border bg-muted/40 flex flex-col gap-3 overflow-hidden rounded-xl border sm:flex-row">
-            {match.photo && (
-              // Poza vine de la noi, cu cache; nu trece prin optimizarea de imagini.
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={match.photo}
-                alt={categoryLabel(match.category)}
-                width={160}
-                height={120}
-                className="bg-muted aspect-video w-full object-cover sm:aspect-[4/3] sm:w-40"
+            <div className="relative h-40 w-full shrink-0 sm:h-auto sm:min-h-36 sm:w-44">
+              <BrasovMap
+                className="pointer-events-none absolute inset-0"
+                start={{ latitude: match.latitude, longitude: match.longitude, zoom: PREVIEW_ZOOM }}
+                still
               />
-            )}
+              <CategoryPin category={match.category} />
+            </div>
             <div className="flex min-w-0 flex-col gap-1.5 px-4 pb-4 sm:py-3 sm:pl-0">
               <p className="flex items-center gap-2 font-semibold">
                 <span

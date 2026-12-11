@@ -98,7 +98,8 @@ export type DuplicateMatch = {
   category: ReportCategory;
   address: string;
   createdAt: string;
-  photo: string | null;
+  latitude: number;
+  longitude: number;
   /** Câți au susținut-o deja, fără cel care a creat-o. */
   supporters: number;
 };
