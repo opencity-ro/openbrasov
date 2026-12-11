@@ -208,3 +208,25 @@ export function clearDraft() {
     // Nimic de șters.
   }
 }
+
+const KEEP_KEY = "openbrasov:sesizare:inapoi";
+
+/** Omul pleacă să se conecteze: la întoarcere, ecranul sesizării confirmate rămâne o dată. */
+export function keepConfirmedOnce() {
+  try {
+    window.sessionStorage.setItem(KEEP_KEY, "1");
+  } catch {
+    // Fără sessionStorage, la întoarcere începe o sesizare nouă.
+  }
+}
+
+/** Citește semnul lăsat de `keepConfirmedOnce` și îl șterge. */
+export function takeKeepConfirmed(): boolean {
+  try {
+    const keep = window.sessionStorage.getItem(KEEP_KEY) === "1";
+    window.sessionStorage.removeItem(KEEP_KEY);
+    return keep;
+  } catch {
+    return false;
+  }
+}

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { safeNext } from "@/lib/auth/next";
+import { claimDeviceReports } from "@/lib/report/device";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -22,6 +23,8 @@ export async function GET(request: NextRequest) {
   if (error) {
     return NextResponse.redirect(`${origin}/autentificare?eroare=link`);
   }
+
+  if (data.user) await claimDeviceReports(data.user.id);
 
   // Google legat din nou după o deconectare: poza revine în profil, dacă lipsește.
   const user = data.user;

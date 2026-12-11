@@ -72,6 +72,12 @@ const SECTIONS: LegalSection[] = [
           <strong>Date tehnice strict necesare</strong> funcționării, cum ar fi cookie-ul care te
           ține conectat.
         </li>
+        <li>
+          <strong>Cheia dispozitivului.</strong> La prima sesizare, browserul tău primește o cheie
+          aleatorie, într-un cookie pe care doar serverul îl poate citi. Lângă fiecare sesizare
+          păstrăm doar o amprentă a cheii, nu cheia. Când te conectezi pe același dispozitiv,
+          sesizările făcute de pe el fără cont trec în contul tău.
+        </li>
       </ul>
     ),
   },
@@ -131,8 +137,9 @@ const SECTIONS: LegalSection[] = [
     title: "Cookie-uri",
     body: (
       <p>
-        Folosim doar cookie-urile necesare pentru a te ține conectat. Nu folosim cookie-uri de
-        analiză sau de publicitate.
+        Folosim doar cookie-uri necesare: cel care te ține conectat și cheia dispozitivului, care
+        leagă de contul tău sesizările făcute fără cont. Nu folosim cookie-uri de analiză sau de
+        publicitate.
       </p>
     ),
   },

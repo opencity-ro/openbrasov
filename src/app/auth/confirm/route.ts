@@ -1,6 +1,7 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { claimDeviceReports } from "@/lib/report/device";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -14,8 +15,11 @@ export async function GET(request: NextRequest) {
 
   if (tokenHash && (type === "email" || type === "magiclink")) {
     const supabase = await createClient();
-    const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
-    if (!error) return NextResponse.redirect(`${origin}/harta`);
+    const { data, error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
+    if (!error) {
+      if (data.user) await claimDeviceReports(data.user.id);
+      return NextResponse.redirect(`${origin}/harta`);
+    }
   }
 
   return NextResponse.redirect(`${origin}/autentificare?eroare=link`);

@@ -27,6 +27,7 @@ import {
   type ReportStep as Step,
   type ReportText,
   type SentReport,
+  takeKeepConfirmed,
 } from "@/lib/report/draft";
 import type { Petitioner } from "@/lib/report/email";
 import { composeLetter, templateProblem } from "@/lib/report/letter";
@@ -145,8 +146,10 @@ export function ReportWizard() {
       const saved = loadPetitioner();
       if (saved.petitioner) setPetitioner(saved.petitioner);
       setRemember(saved.remembered);
-      // O sesizare confirmată e gata: la întoarcere începe una nouă.
-      if (draft?.sent?.confirmed) clearDraft();
+      // O sesizare confirmată e gata: la întoarcere începe una nouă. Excepție:
+      // întoarcerea din conectare, unde omul își regăsește sesizarea, acum în cont.
+      const keep = takeKeepConfirmed();
+      if (draft?.sent?.confirmed && !keep) clearDraft();
       else if (draft) {
         setStep(draft.step);
         setPhotos(draft.photos);

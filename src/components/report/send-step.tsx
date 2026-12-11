@@ -33,7 +33,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 import { TURNSTILE_FIELD } from "@/lib/auth/turnstile-field";
 import { t } from "@/lib/messages";
 import type { ReportNotice } from "@/lib/report/details";
-import type { ReportPlace, SentReport } from "@/lib/report/draft";
+import { keepConfirmedOnce, type ReportPlace, type SentReport } from "@/lib/report/draft";
 import {
   composeEmail,
   MAIL_APPS,
@@ -950,11 +950,11 @@ function SharePanel({ category, sent }: { category: ReportCategory; sent: SentRe
   const [native] = useState(
     () => typeof navigator !== "undefined" && typeof navigator.share === "function",
   );
-  const [guest, setGuest] = useState(false);
+  const [account, setAccount] = useState<"guest" | "linked" | null>(null);
   useEffect(() => {
     void createClient()
       .auth.getSession()
-      .then(({ data }) => setGuest(!data.session));
+      .then(({ data }) => setAccount(data.session ? "linked" : "guest"));
   }, []);
 
   const text = share.text
@@ -1000,7 +1000,13 @@ function SharePanel({ category, sent }: { category: ReportCategory; sent: SentRe
         )}
         <CopyButton label={share.copy} value={url} copiedLabel={share.copied} size="default" />
       </div>
-      {guest && (
+      {account === "linked" && (
+        <p className="border-border text-muted-foreground flex items-center gap-2 border-t pt-4 text-sm">
+          <CircleCheck className="text-primary size-4 shrink-0" aria-hidden="true" />
+          {share.linked}
+        </p>
+      )}
+      {account === "guest" && (
         <div className="border-border flex flex-col gap-3 border-t pt-4 text-sm sm:flex-row sm:items-center sm:justify-between">
           <p className="flex items-start gap-2">
             <Bookmark className="text-primary mt-0.5 size-4 shrink-0" aria-hidden="true" />
@@ -1015,7 +1021,9 @@ function SharePanel({ category, sent }: { category: ReportCategory; sent: SentRe
             size="sm"
             className="shrink-0 self-start sm:self-center"
           >
-            <Link href={SIGN_IN}>{share.guestCta}</Link>
+            <Link href={SIGN_IN} onClick={keepConfirmedOnce}>
+              {share.guestCta}
+            </Link>
           </Button>
         </div>
       )}

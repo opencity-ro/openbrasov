@@ -922,7 +922,8 @@
         "copied": "Link copiat",
         "guestTitle": "Păstrează linkul.",
         "guestBody": "Fără cont, doar prin el mai ajungi la sesizare și îi poți schimba statusul, de exemplu când e rezolvată.",
-        "guestCta": "Intră în cont"
+        "guestCta": "Intră în cont",
+        "linked": "Sesizarea e salvată în contul tău."
       },
       "doneNew": "Sesizare nouă",
       "email": {
