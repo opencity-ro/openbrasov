@@ -904,7 +904,7 @@
       "copyBody": "Textul",
       "copied": "Copiat",
       "copiedBcc": "Copiat, pune-l la BCC",
-      "pasteNote": "[Lipește aici textul sesizării: l-am copiat deja pe Open Brașov.]",
+      "pasteNote": "[Lipește aici textul sesizării: s-a copiat automat.]",
       "pasteHint": "Textul sesizării e copiat. Lipește-l în corpul emailului: ține apăsat și alege Lipește, sau Ctrl+V.",
       "copyFailed": "Nu am putut copia. Selectează textul de mână.",
       "platform": "Poți depune sesizarea și pe platforma Primăriei, cu contul tău de acolo.",
