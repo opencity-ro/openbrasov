@@ -955,7 +955,7 @@
       "bccExampleTo": "primaria@exemplu.ro",
       "bccExampleNote": "Adresa subliniată trebuie să rămână în Bcc. Instituția nu o vede.",
       "cancel": "Anulează",
-      "cancelAsk": "Ești sigur că vrei să anulezi sesizarea? Dacă ai trimis deja emailul, nu anula: instituția l-a primit. Anulată, se șterge de la noi în 2 zile.",
+      "cancelAsk": "Ești sigur că vrei să anulezi sesizarea? Dacă ai trimis deja emailul, nu anula: instituția l-a primit. Anulată, se șterge în 2 zile.",
       "cancelYes": "Da, anulează",
       "cancelNo": "Nu",
       "undoFailed": "Nu am putut șterge sesizarea pregătită. Mai încearcă o dată."
