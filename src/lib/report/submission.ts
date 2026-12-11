@@ -16,6 +16,8 @@ import { CODE_ALPHABET, CODE_LENGTH, parseReference, PIN_ALPHABET, PIN_LENGTH } 
 
 export const REPORT_PHOTOS_BUCKET = "poze-sesizari";
 export const UNSENT_KEEP_DAYS = 7;
+/** Cât mai stă o sesizare anulată, în caz că emailul plecase totuși. */
+export const CANCELLED_KEEP_DAYS = 2;
 
 const PER_IP_PER_HOUR = 5;
 const PER_IP_PER_DAY = 20;
@@ -72,13 +74,13 @@ export async function removeExpired(admin: SupabaseClient): Promise<void> {
     .update({ ip_hash: null })
     .not("ip_hash", "is", null)
     .lt("created_at", new Date(Date.now() - 86_400_000).toISOString());
-  const cutoff = new Date(Date.now() - UNSENT_KEEP_DAYS * 86_400_000).toISOString();
+  const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
   // ponytail: cel mult 50 la o trecere; o trecere are loc la fiecare sesizare nouă.
   const { data } = await admin
     .from("reports")
     .select("id")
     .is("sent_at", null)
-    .lt("created_at", cutoff)
+    .or(`created_at.lt.${ago(UNSENT_KEEP_DAYS)},cancelled_at.lt.${ago(CANCELLED_KEEP_DAYS)}`)
     .limit(50);
   const ids = (data ?? []).map((row: { id: string }) => row.id);
   if (ids.length === 0) return;
@@ -127,7 +129,7 @@ export async function findByReference(
 export async function markSent(admin: SupabaseClient, reportId: string): Promise<boolean> {
   const { error } = await admin
     .from("reports")
-    .update({ sent_at: new Date().toISOString() })
+    .update({ sent_at: new Date().toISOString(), cancelled_at: null })
     .eq("id", reportId)
     .is("sent_at", null);
   return !error;

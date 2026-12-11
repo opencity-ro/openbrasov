@@ -107,7 +107,7 @@ const SECTIONS: LegalSection[] = [
         ajunge copia, sesizarea se confirmă singură. Echipa noastră primește detaliile sesizării, cu
         numele tău, dar fără domiciliu. Fără adresa din BCC sesizarea nu se poate confirma, așa că
         las-o neschimbată. Sesizarea apare pe hartă abia după confirmare. Ce nu se confirmă în 7
-        zile se șterge de la noi.
+        zile se șterge de la noi; o sesizare anulată, după 2 zile, dacă nu se confirmă între timp.
       </p>
     ),
   },

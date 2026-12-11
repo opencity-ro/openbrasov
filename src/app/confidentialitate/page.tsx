@@ -44,8 +44,8 @@ const SECTIONS: LegalSection[] = [
           adaugi, cea de context) ajung pe serverele noastre când alegi aplicația de mail. Rămân
           ascunse până ajunge la noi copia emailului trimis; atunci apar public pe hartă, cu poza
           și, dacă ai cont, cu numele afișat mascat. O sesizare neconfirmată se șterge după 7 zile,
-          cu tot cu poze. Pentru limita de sesizări păstrăm o zi amprenta adresei IP, nu adresa
-          însăși.
+          iar una anulată după 2 zile, cu tot cu poze. Pentru limita de sesizări păstrăm o zi
+          amprenta adresei IP, nu adresa însăși.
         </li>
         <li>
           <strong>Detaliile interne ale sesizării.</strong> Odată cu sesizarea primim prenumele și

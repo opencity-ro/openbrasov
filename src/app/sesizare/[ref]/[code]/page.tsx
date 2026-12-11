@@ -12,6 +12,7 @@ import {
   REPORT_PHOTOS_BUCKET,
   sameSecret,
   UNSENT_KEEP_DAYS,
+  CANCELLED_KEEP_DAYS,
 } from "@/lib/report/submission";
 import { type ReportCategory } from "@/lib/reports/categories";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -48,12 +49,19 @@ const load = cache(async (ref: string, code: string) => {
         longitude: number;
         created_at: string;
       }>(),
-    admin.from("reports").select("sent_at").eq("id", link.reportId).maybeSingle(),
+    admin
+      .from("reports")
+      .select("sent_at, cancelled_at")
+      .eq("id", link.reportId)
+      .maybeSingle<{ sent_at: string | null; cancelled_at: string | null }>(),
   ]);
   if (!report) return null;
+  const older = (date: string, days: number) =>
+    Date.now() - new Date(date).getTime() > days * 86_400_000;
   const expired =
     !state?.sent_at &&
-    Date.now() - new Date(report.created_at).getTime() > UNSENT_KEEP_DAYS * 86_400_000;
+    (older(report.created_at, UNSENT_KEEP_DAYS) ||
+      (state?.cancelled_at != null && older(state.cancelled_at, CANCELLED_KEEP_DAYS)));
   if (expired) return null;
 
   const paths = [
