@@ -82,11 +82,19 @@ const SECTIONS: LegalSection[] = [
   {
     title: "De ce le folosim",
     body: (
-      <p>
-        Ca să-ți creăm contul, să te conectăm, să-ți arătăm datele contului și să publicăm pe hartă
-        sesizările pe care le-ai trimis. Pe hartă, numele tău nu apare întreg, ci mascat. Nu vindem
-        date, nu le folosim pentru reclame și nu facem profiluri de utilizator.
-      </p>
+      <>
+        <p>
+          Ca să-ți creăm contul, să te conectăm, să-ți arătăm datele contului și să publicăm pe
+          hartă sesizările pe care le-ai trimis. Pe hartă, numele tău nu apare întreg, ci mascat. Nu
+          vindem date, nu le folosim pentru reclame și nu facem profiluri de utilizator.
+        </p>
+        <p>
+          Datele sesizărilor și ale conturilor sunt accesate doar de administratorul platformei,
+          printr-un panou intern. Datele sunt folosite pentru gestionarea sesizărilor, asistență și
+          suport, prevenirea abuzurilor și îmbunătățirea platformei. Fiecare accesare a datelor
+          despre utilizatori și sesizări rămâne înregistrată.
+        </p>
+      </>
     ),
   },
   {
@@ -171,5 +179,5 @@ const SECTIONS: LegalSection[] = [
 ];
 
 export default function PrivacyPage() {
-  return <LegalPage title={t.legal.privacyTitle} updated="2026-12-10" sections={SECTIONS} />;
+  return <LegalPage title={t.legal.privacyTitle} updated="2026-12-11" sections={SECTIONS} />;
 }
