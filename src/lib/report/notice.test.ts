@@ -6,9 +6,9 @@ import { composeNotice, wordDiff } from "./notice";
 describe("cum s-a ales categoria", () => {
   it("deosebește AI, AI schimbat, AI eșuat și fără AI", () => {
     expect(categorySource("pothole", { category: "pothole" }).categorySource).toBe("ai");
-    expect(categorySource("pothole", { category: "parking" })).toEqual({
+    expect(categorySource("pothole", { category: "illegal_parking_road" })).toEqual({
       categorySource: "ai_changed",
-      aiCategory: "parking",
+      aiCategory: "illegal_parking_road",
     });
     expect(categorySource("pothole", { category: null }).categorySource).toBe("ai_failed");
     expect(categorySource("pothole", null).categorySource).toBe("manual");

@@ -66,7 +66,9 @@ const load = cache(async (ref: string, code: string) => {
   return {
     ...report,
     reference: formatReference(link.number, link.pin),
-    photos: (signed ?? []).map((item) => item.signedUrl).filter(Boolean),
+    photos: (signed ?? [])
+      .map((item) => item.signedUrl)
+      .filter((url): url is string => Boolean(url)),
   };
 });
 
