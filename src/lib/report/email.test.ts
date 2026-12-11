@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { recipients } from "@/lib/reports/routing";
 
-import { composeEmail, mailLink } from "./email";
+import { appMailLink, composeEmail, MAILTO_MAX, mailLink } from "./email";
 import { proofAddress } from "./reference";
 
 const email = composeEmail({
@@ -68,5 +68,22 @@ describe("linkurile spre aplicațiile de mail", () => {
     expect(link.startsWith(`mailto:${email.to.join(",")}?bcc=`)).toBe(true);
     expect(link).toContain("%0D%0A");
     expect(link).not.toMatch(/[^D]%0A/);
+  });
+});
+
+describe("linkul spre aplicația de mail", () => {
+  it("pune tot textul când încape", () => {
+    const link = appMailLink(email, "notă");
+    expect(link.full).toBe(true);
+    expect(link.href).toBe(mailLink("app", email));
+  });
+
+  it("pune doar nota când textul întreg ar face linkul prea lung", () => {
+    const long = { ...email, body: "Groapă adâncă în carosabil. ".repeat(200) };
+    const link = appMailLink(long, "Lipește aici textul.");
+    expect(link.full).toBe(false);
+    expect(link.href.length).toBeLessThanOrEqual(MAILTO_MAX);
+    expect(link.href).toContain("bcc=");
+    expect(decodeURIComponent(link.href)).toContain("Lipește aici textul.");
   });
 });

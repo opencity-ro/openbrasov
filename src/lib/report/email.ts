@@ -99,3 +99,20 @@ export function mailLink(app: MailApp, { to, bcc, subject, body }: ReportEmail):
       return `mailto:${list}?bcc=${copy}&subject=${enc(subject)}&body=${enc(body.replace(/\r?\n/g, "\r\n"))}`;
   }
 }
+
+/**
+ * Cât de lung poate fi un link `mailto:` fără grijă. Unele aplicații de mail
+ * (Outlook pe Windows, câteva de pe Android) taie linkurile mai lungi, iar
+ * sesizarea ar ajunge ruptă, fără semnătură și fără ID.
+ */
+export const MAILTO_MAX = 2000;
+
+/**
+ * Linkul spre aplicația de mail a dispozitivului. Când textul întreg nu încape,
+ * corpul are doar `note` (textul se copiază separat), iar `full` e fals.
+ */
+export function appMailLink(email: ReportEmail, note: string): { href: string; full: boolean } {
+  const href = mailLink("app", email);
+  if (href.length <= MAILTO_MAX) return { href, full: true };
+  return { href: mailLink("app", { ...email, body: note }), full: false };
+}

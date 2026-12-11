@@ -35,6 +35,7 @@ import { t } from "@/lib/messages";
 import type { ReportNotice } from "@/lib/report/details";
 import { keepConfirmedOnce, type ReportPlace, type SentReport } from "@/lib/report/draft";
 import {
+  appMailLink,
   composeEmail,
   MAIL_APPS,
   mailLink,
@@ -740,6 +741,14 @@ export function SendScreen({
     onRestart();
   };
 
+  // Textul lung nu încape în linkul spre aplicația de mail: îl copiem în același click.
+  const appLink = appMailLink(email, t.report.send.pasteNote);
+  const copyForApp = () =>
+    void copyText(email.body).then(
+      () => toast.success(t.report.send.pasteHint, { duration: 10_000 }),
+      () => toast.error(t.report.send.copyFailed),
+    );
+
   const copies = (
     <div className="flex flex-col gap-2">
       <p className="text-muted-foreground text-sm">{t.report.send.copyLead}</p>
@@ -832,9 +841,10 @@ export function SendScreen({
                   {MAIL_APPS.map((app) => (
                     <Button key={app} asChild variant="outline">
                       <a
-                        href={mailLink(app, email)}
+                        href={app === "app" ? appLink.href : mailLink(app, email)}
                         target={app === "app" ? undefined : "_blank"}
                         rel="noopener noreferrer"
+                        onClick={app === "app" && !appLink.full ? copyForApp : undefined}
                       >
                         <AppMark app={app} />
                         {t.report.send.apps[app]}
