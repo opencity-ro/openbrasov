@@ -1,9 +1,10 @@
 import type { ReportCategory } from "@/lib/reports/categories";
 
+import type { DuplicateMatch } from "./duplicate";
 import type { GeoPoint, PreparedPhoto } from "./photo";
 
 /**
- * Sesizarea în lucru, ținută minte în fila curentă: pasul, pozele, detaliile, locul și textul. Un
+ * Sesizarea în lucru, ținută minte în fila curentă: pasul, pozele, detaliile, problema, locul și textul. Un
  * refresh te lasă exact unde erai, cu tot ce ai pus.
  *
  * Stă în `sessionStorage`: dispare când închizi fila sau după 24 de ore și nu ajunge nicăieri în
@@ -12,7 +13,7 @@ import type { GeoPoint, PreparedPhoto } from "./photo";
  * plin), sesizarea merge mai departe, doar că un refresh o ia de la capăt.
  */
 
-export const REPORT_STEPS = ["photos", "details", "place", "review"] as const;
+export const REPORT_STEPS = ["photos", "place", "details", "review", "send"] as const;
 export type ReportStep = (typeof REPORT_STEPS)[number];
 
 /** Locul ales: punctul de sub pin și, dacă e unul, numele locului de acolo. */
@@ -36,10 +37,33 @@ export type ReportDetails = {
   guess: CategoryGuess | null;
   checks: string[];
   description: string;
+  /** Ce a găsit verificarea „există deja o sesizare aici” și ce a ales omul. */
+  duplicate?: DuplicateCheck;
 };
 
-/** Textul sesizării și din ce a fost scris, ca să se scrie din nou doar când ceva s-a schimbat. */
-export type ReportText = { value: string; source: string; failed?: boolean };
+/**
+ * Verificarea de duplicate, pentru categoria, bifele, descrierea și locul din
+ * `source`; la orice schimbare a lor se face din nou.
+ */
+export type DuplicateCheck = {
+  source: string;
+  match: DuplicateMatch | null;
+  answer: "support" | "separate" | null;
+};
+
+/**
+ * Textul sesizării și din ce a fost scris, ca să se scrie din nou doar când
+ * s-a schimbat ceva din ce intră în el.
+ */
+export type ReportText = {
+  value: string;
+  source: string;
+  failed?: boolean;
+  /** Textul l-a scris AI-ul (altfel șablonul). */
+  ai?: boolean;
+  /** Textul cum a venit, înainte de orice modificare a omului. */
+  original?: string;
+};
 
 export const EMPTY_DETAILS: ReportDetails = {
   category: null,
@@ -49,6 +73,20 @@ export const EMPTY_DETAILS: ReportDetails = {
   description: "",
 };
 
+/**
+ * Sesizarea creată la noi, după „Pregătește emailul”: numărul, codul linkului de
+ * poze, dovada pentru confirmare și adresa folosită. De aici nu mai schimbi nimic.
+ */
+export type SentReport = {
+  reference: string;
+  code: string;
+  token: string;
+  address: string;
+  confirmed: boolean;
+  /** Sesizarea are poze (lipsește la cele mai vechi, care aveau mereu). */
+  photos?: boolean;
+};
+
 export type ReportDraft = {
   step: ReportStep;
   photos: PreparedPhoto[];
@@ -56,7 +94,9 @@ export type ReportDraft = {
   context: PreparedPhoto | null;
   place: ReportPlace | null;
   details: ReportDetails;
-  text: ReportText | null;
+  /** Textul sesizării, scris la pasul 3 și poate modificat de om. */
+  problem: ReportText | null;
+  sent: SentReport | null;
 };
 
 type StoredPhoto = Omit<PreparedPhoto, "blob" | "url"> & { data: string };
@@ -66,7 +106,8 @@ type StoredDraft = {
   context?: StoredPhoto | null;
   place: ReportPlace | null;
   details?: ReportDetails;
-  text?: ReportText | null;
+  problem?: ReportText | null;
+  sent?: SentReport | null;
   /** Când a fost începută, în milisecunde. */
   started: number;
 };
@@ -111,8 +152,17 @@ export async function saveDraft(draft: ReportDraft): Promise<void> {
     const photos = await Promise.all(draft.photos.map(store));
     const context = draft.context && (await store(draft.context));
     started ??= Date.now();
-    const { step, place, details, text } = draft;
-    const stored: StoredDraft = { step, photos, context, place, details, text, started };
+    const { step, place, details, problem, sent } = draft;
+    const stored: StoredDraft = {
+      step,
+      photos,
+      context,
+      place,
+      details,
+      problem,
+      sent,
+      started,
+    };
     window.sessionStorage.setItem(KEY, JSON.stringify(stored));
   } catch {
     // Fără stocare, sesizarea rămâne doar în pagină.
@@ -134,18 +184,29 @@ export async function loadDraft(): Promise<ReportDraft | null> {
     const photos = await Promise.all(stored.photos.map(restore));
     const context = stored.context ? await restore(stored.context) : null;
     const details = stored.details ?? EMPTY_DETAILS;
-    // Fără poze, categorie sau loc, pașii de după nu au ce arăta: te întorci unde lipsește ceva.
+    const problem = stored.problem ?? null;
+    // Fără categorie, problemă sau loc, pașii de după nu au ce arăta: te întorci unde lipsește ceva.
     const after = (step: ReportStep) =>
       REPORT_STEPS.indexOf(stored.step) > REPORT_STEPS.indexOf(step);
-    const step: ReportStep =
-      photos.length === 0
+    const sent = stored.sent ?? null;
+    const step: ReportStep = sent
+      ? "send"
+      : after("photos") && !details.category
         ? "photos"
-        : after("details") && !details.category
-          ? "details"
-          : after("place") && !stored.place
-            ? "place"
+        : after("place") && !stored.place
+          ? "place"
+          : after("details") && !problem
+            ? "details"
             : stored.step;
-    return { step, photos, context, place: stored.place, details, text: stored.text ?? null };
+    return {
+      step,
+      photos,
+      context,
+      place: stored.place,
+      details,
+      problem,
+      sent,
+    };
   } catch {
     return null;
   }
@@ -158,5 +219,27 @@ export function clearDraft() {
     window.sessionStorage.removeItem(KEY);
   } catch {
     // Nimic de șters.
+  }
+}
+
+const KEEP_KEY = "openbrasov:sesizare:inapoi";
+
+/** Omul pleacă să se conecteze: la întoarcere, ecranul sesizării confirmate rămâne o dată. */
+export function keepConfirmedOnce() {
+  try {
+    window.sessionStorage.setItem(KEEP_KEY, "1");
+  } catch {
+    // Fără sessionStorage, la întoarcere începe o sesizare nouă.
+  }
+}
+
+/** Citește semnul lăsat de `keepConfirmedOnce` și îl șterge. */
+export function takeKeepConfirmed(): boolean {
+  try {
+    const keep = window.sessionStorage.getItem(KEEP_KEY) === "1";
+    window.sessionStorage.removeItem(KEEP_KEY);
+    return keep;
+  } catch {
+    return false;
   }
 }

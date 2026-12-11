@@ -46,9 +46,10 @@ const SECTIONS: LegalSection[] = [
           contul.
         </p>
         <p>
-          Numele afișat are cel puțin 3 caractere și poate conține doar litere, cifre, spații, „_”
-          și „-”. Nu poate fi vulgar, jignitor, nu poate incita la ură și nu se poate da drept Open
-          Brașov sau o autoritate.
+          Numele din cont este prenumele și numele tău real, scrise cu litere (cu cratimă, apostrof
+          sau spațiu între părți). Nu poate fi vulgar, jignitor, nu poate incita la ură și nu se
+          poate da drept Open Brașov sau o autoritate. După prima conectare nu se mai schimbă din
+          cont; pentru o corectură ne scrii la adresa de contact.
         </p>
       </>
     ),
@@ -97,6 +98,22 @@ const SECTIONS: LegalSection[] = [
     ),
   },
   {
+    title: "Trimiterea sesizării",
+    body: (
+      <p>
+        Sesizarea o trimiți tu, din contul tău de mail, semnată cu numele și domiciliul tău, așa cum
+        cere legea pentru o petiție. Noi pregătim emailul și păstrăm pozele, la care duce linkul din
+        email. Emailul merge la instituție, iar în BCC, ascunsă de ea, e o adresă de-a noastră: când
+        ajunge copia, sesizarea se confirmă singură. Echipa noastră primește detaliile sesizării, cu
+        numele tău, dar fără domiciliu. Fără adresa din BCC sesizarea nu se poate confirma, așa că
+        las-o neschimbată. Sesizarea apare pe hartă abia după confirmare. Ce nu se confirmă în 7
+        zile se șterge de la noi; o sesizare anulată, după 2 zile, dacă nu se confirmă între timp.
+        Dacă problema e deja sesizată, poți alege să o susții: sesizarea ta pleacă la instituții la
+        fel, iar pe hartă se adaugă la cea existentă.
+      </p>
+    ),
+  },
+  {
     title: "Codul, numele și datele hărții",
     body: (
       <p>
@@ -132,5 +149,5 @@ const SECTIONS: LegalSection[] = [
 ];
 
 export default function TermsPage() {
-  return <LegalPage title={t.legal.termsTitle} updated="2026-12-07" sections={SECTIONS} />;
+  return <LegalPage title={t.legal.termsTitle} updated="2026-12-10" sections={SECTIONS} />;
 }

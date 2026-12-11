@@ -5,6 +5,17 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  /* Bara care așteaptă emailul: o dungă care trece și iar trece. */
+  --animate-wait-slide: wait-slide 1.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  @keyframes wait-slide {
+    from {
+      translate: -100% 0;
+    }
+    to {
+      translate: 250% 0;
+    }
+  }
+
   /* Cursorul din căsuțele codului de conectare. */
   --animate-caret-blink: caret-blink 1.2s ease-out infinite;
   @keyframes caret-blink {

@@ -132,7 +132,17 @@ export function ReportCard({ report, onClose }: { report: PublicReport; onClose:
       </div>
 
       <div className="space-y-3 px-4">
-        <p className="text-sm leading-relaxed">{report.description}</p>
+        {report.hasPhoto && (
+          // Poza vine de la noi, cu cache; nu trece prin optimizarea de imagini.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={`/api/sesizare/poza/${report.id}`}
+            alt={categoryLabel(report.category)}
+            loading="lazy"
+            className="bg-muted aspect-[4/3] w-full rounded-xl object-cover"
+          />
+        )}
+        <p className="line-clamp-4 text-sm leading-relaxed">{report.description}</p>
         <Address latitude={report.latitude} longitude={report.longitude} />
 
         <div className="border-border space-y-1.5 border-t pt-3">

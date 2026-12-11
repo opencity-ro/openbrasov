@@ -5,7 +5,6 @@ import { fixDiacritics, mentions, textProblems } from "./ai-checks";
 const input = {
   details: ["Țeavă spartă, curge apă"],
   description: "curge apa de ieri dimineata",
-  address: "Strada Zizinului, nr. 50, Noua",
 };
 
 describe("verificarea textului scris de AI", () => {
@@ -15,27 +14,120 @@ describe("verificarea textului scris de AI", () => {
 
   it("recunoaște un detaliu și scris altfel", () => {
     expect(mentions("Dintr-o țeavă spartă curge apă.", "Țeavă spartă, curge apă")).toBe(true);
-    expect(mentions("Pe trotuar curge apă de ieri.", "Țeavă spartă, curge apă")).toBe(true);
+    expect(mentions("Pe trotuar curge apă dintr-o țeavă.", "Țeavă spartă, curge apă")).toBe(true);
+    expect(mentions("Pe trotuar curge apă de ieri.", "Țeavă spartă, curge apă")).toBe(false);
+    expect(mentions("Gropile sunt adânci.", "Groapă adâncă")).toBe(true);
+    expect(mentions("Gropile sunt prezente de 2 săptămâni.", "Groapă adâncă")).toBe(false);
     expect(mentions("Semaforul nu funcționează.", "Groapă adâncă")).toBe(false);
   });
 
-  it("primește un text care spune doar ce a dat omul", () => {
-    const text =
-      "Pe Strada Zizinului, nr. 50, Noua, dintr-o țeavă spartă curge apă pe trotuar de ieri dimineață.";
-    expect(textProblems(text, input)).toEqual([]);
+  const effect = "Apa care curge deteriorează trotuarul și îngreunează trecerea pietonilor.";
+
+  it("primește faptele care spun doar ce a dat omul", () => {
+    const facts = "Dintr-o țeavă spartă curge apă pe trotuar de ieri dimineață.";
+    expect(textProblems({ facts, effect }, input)).toEqual([]);
+  });
+
+  it("primește fapte goale când nu e nimic bifat și descrierea n-are sens", () => {
+    expect(textProblems({ facts: "", effect }, { details: [], description: "asdfgh" })).toEqual([]);
   });
 
   it("respinge cifrele inventate, legile, cererile și telefoanele", () => {
-    const text =
-      "Pe Strada Zizinului, nr. 50, Noua, dintr-o țeavă spartă curge apă de 3 zile, conform Legea 241/2006. Vă rog să interveniți, tel 0722123456.";
-    const problems = textProblems(text, input).join(" | ");
+    const facts =
+      "Dintr-o țeavă spartă curge apă de 3 zile, conform Legea 241/2006. Vă rog să interveniți, tel 0722123456.";
+    const problems = textProblems({ facts, effect }, input).join(" | ");
     expect(problems).toContain("cifră nouă: 3");
     expect(problems).toContain("interzis");
   });
 
   it("respinge textul care uită un detaliu bifat", () => {
-    expect(textProblems("Pe Strada Zizinului, nr. 50, Noua, este o problemă.", input)).toContain(
-      "lipsește: Țeavă spartă, curge apă",
-    );
+    expect(
+      textProblems({ facts: "Pe trotuar este o problemă care trebuie rezolvată.", effect }, input),
+    ).toContain("lipsește: Țeavă spartă, curge apă");
+  });
+
+  it("respinge „aproximativ” pus de la AI, nu și pe cel spus de om", () => {
+    const pothole = { details: [], description: "e asa de 2 saptamani" };
+    const facts = "Groapa există de aproximativ 2 săptămâni.";
+    expect(textProblems({ facts, effect }, pothole).join()).toContain("aproximativ");
+    expect(
+      textProblems({ facts, effect }, { details: [], description: "e asa de vreo 2 saptamani" }),
+    ).toEqual([]);
+  });
+
+  it("cere un efect, fără cifre și fără adresă", () => {
+    const facts = "Dintr-o țeavă spartă curge apă.";
+    expect(textProblems({ facts, effect: "" }, input)).toContain("efect lipsă sau prea scurt");
+    expect(
+      textProblems({ facts, effect: "Apa a inundat 3 subsoluri de pe strada Lungă." }, input),
+    ).toContain("cifră în efect");
+    expect(
+      textProblems({ facts: `${facts} Locul este la adresa Strada Lungă.`, effect }, input).join(),
+    ).toContain("interzis");
+  });
+
+  it("respinge marca, culoarea și numărul vehiculului", () => {
+    const parked = { details: [], description: "masina e kia si e gri, BV 12 ABC" };
+    const effect = "Vehiculul blochează trotuarul și pune în pericol pietonii.";
+    for (const facts of [
+      "Un autoturism Kia este parcat pe trotuar.",
+      "Un autoturism de culoare gri este parcat pe trotuar.",
+      "Autoturismul BV 12 ABC este parcat pe trotuar.",
+    ]) {
+      expect(textProblems({ facts, effect }, parked).join()).toContain("fără legătură");
+    }
+    expect(
+      textProblems(
+        { facts: "Situația durează de 20 ani.", effect },
+        { details: [], description: "de 20 ani" },
+      ),
+    ).toEqual([]);
+  });
+
+  it("respinge culoarea desenului și împrejurimile din poză, nu și semaforul pe roșu", () => {
+    const input = { details: [], description: "" };
+    const effect = "Desenele afectează aspectul zonei și curățenia spațiului public.";
+    expect(
+      textProblems(
+        { facts: "Pe un zid a fost desenat un graffiti, sub formă de text roșu.", effect },
+        input,
+      ).join(),
+    ).toContain("roșu");
+    expect(
+      textProblems(
+        { facts: "Un autoturism stă într-o zonă cu vegetație de lângă apă.", effect },
+        input,
+      ).join(),
+    ).toContain("împrejurimi");
+    expect(
+      textProblems({ facts: "Semaforul rămâne tot timpul pe roșu pentru pietoni.", effect }, input),
+    ).toEqual([]);
+    expect(
+      textProblems(
+        { facts: "Semaforul pentru pietoni rămâne tot timpul pe culoarea roșie.", effect },
+        input,
+      ),
+    ).toEqual([]);
+  });
+
+  it("respinge gerunziul legat de alt subiect", () => {
+    const input = { details: [], description: "" };
+    const facts = "Un autoturism este parcat pe trotuar.";
+    expect(
+      textProblems(
+        { facts, effect: "Accesul pietonilor este blocat, fiind nevoiți să ocolească vehiculul." },
+        input,
+      ).join(),
+    ).toContain("gerunziu");
+    expect(
+      textProblems(
+        {
+          facts,
+          effect:
+            "Accesul pietonilor este blocat, iar aceștia sunt nevoiți să ocolească vehiculul.",
+        },
+        input,
+      ),
+    ).toEqual([]);
   });
 });

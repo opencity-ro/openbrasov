@@ -10,6 +10,7 @@ import {
   magicTokenHash,
   withdrawCode,
 } from "@/lib/auth/login-code";
+import { safeNext } from "@/lib/auth/next";
 import { isHuman } from "@/lib/auth/turnstile";
 import { TURNSTILE_FIELD } from "@/lib/auth/turnstile-field";
 import { loginEmail } from "@/lib/email/login-email";
@@ -18,6 +19,7 @@ import { checkCode } from "@/lib/forms/code";
 import { checkEmail } from "@/lib/forms/email";
 import { codeError, emailError } from "@/lib/forms/messages";
 import { t } from "@/lib/messages";
+import { claimDeviceReports } from "@/lib/report/device";
 import { requestIp } from "@/lib/server/request-ip";
 import { SITE_URL } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
@@ -134,8 +136,9 @@ export async function verifyEmailCode(
     // Codul e bun: Supabase deschide sesiunea cu un token de unică folosință.
     const tokenHash = await magicTokenHash(email.value, `${await authOrigin()}/auth/callback`);
     const supabase = await createClient();
-    const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "email" });
+    const { data, error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "email" });
     if (error) return fail(t.forms.code.wrong);
+    if (data.user) await claimDeviceReports(data.user.id);
   } catch (error) {
     console.error("Conectarea cu codul a eșuat:", error);
     return fail(t.auth.sendFailed);
@@ -146,12 +149,13 @@ export async function verifyEmailCode(
   return { status: "verified" };
 }
 
-export async function signInWithGoogle() {
+export async function signInWithGoogle(formData: FormData) {
+  const next = safeNext(String(formData.get("next") ?? ""));
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: {
-      redirectTo: `${await authOrigin()}/auth/callback`,
+      redirectTo: `${await authOrigin()}/auth/callback?next=${encodeURIComponent(next)}`,
       skipBrowserRedirect: true,
     },
   });

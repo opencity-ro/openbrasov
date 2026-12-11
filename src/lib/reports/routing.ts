@@ -88,7 +88,11 @@ const SIGNS = cite(
   "art. 5 alin. (1)",
   "administratorul drumului instalează și întreține semnalizarea",
 );
-const SIDEWALK = cite("OUG 195/2002", "art. 72 alin. (7)", "trotuarul nu se ocupă cu vehicule");
+const SIDEWALK = cite(
+  "OUG 195/2002",
+  "art. 72 alin. (7)",
+  "trotuarul nu se ocupă cu vehicule imobilizate",
+);
 const PARKING = cite(
   "Legea 155/2010",
   "art. 7 lit. h)",
@@ -116,7 +120,13 @@ export const CATEGORY_ROUTES: Record<ReportCategory, Route> = {
   },
   sidewalk: {
     to: ["primaria"],
-    basis: [cite("OG 43/1997", "art. 38 alin. (1)", "localitatea întreține trotuarele și aleile")],
+    basis: [
+      cite(
+        "OG 43/1997",
+        "art. 38 alin. (1)",
+        "localitatea întreține trotuarele și căile pietonale",
+      ),
+    ],
   },
   snow_ice: {
     to: ["primaria", "politia_locala"],
@@ -161,8 +171,8 @@ export const CATEGORY_ROUTES: Record<ReportCategory, Route> = {
       ),
       cite(
         "Legea 325/2006",
-        "art. 38 alin. (1) lit. c)",
-        "continuitatea alimentării cu energie termică",
+        "art. 8 alin. (2) lit. a)",
+        "autoritățile locale asigură continuitatea alimentării cu energie termică",
       ),
     ],
   },
@@ -181,6 +191,11 @@ export const CATEGORY_ROUTES: Record<ReportCategory, Route> = {
     to: ["primaria"],
     basis: [
       cite("Legea 24/2007", "art. 12 alin. (1)", "administratorul întreține parcul"),
+      cite(
+        "Legea 24/2007",
+        "art. 13 alin. (1)",
+        "administratorul protejează dotările și mobilierul",
+      ),
       cite(
         "OUG 57/2019",
         "art. 129 alin. (7) lit. j)",
@@ -201,6 +216,11 @@ export const CATEGORY_ROUTES: Record<ReportCategory, Route> = {
     basis: [
       SIDEWALK,
       cite("Regulamentul OUG 195/2002", "art. 142 lit. n)", "oprirea pe trotuar este interzisă"),
+      cite(
+        "Regulamentul OUG 195/2002",
+        "art. 143 lit. a)",
+        "staționarea este interzisă unde e interzisă oprirea",
+      ),
       PARKING,
     ],
   },
@@ -228,7 +248,14 @@ export const CATEGORY_ROUTES: Record<ReportCategory, Route> = {
   },
   crosswalk_marking: {
     to: ["primaria"],
-    basis: [SIGNS, cite("OUG 195/2002", "art. 72 alin. (8)", "trecerile de pietoni se iluminează")],
+    basis: [
+      SIGNS,
+      cite(
+        "OUG 195/2002",
+        "art. 128 alin. (1) lit. a)",
+        "autoritățile locale asigură iluminarea drumurilor",
+      ),
+    ],
   },
   road_marking: {
     to: ["primaria"],
@@ -248,7 +275,11 @@ export const CATEGORY_ROUTES: Record<ReportCategory, Route> = {
   speed_bump_request: {
     to: ["primaria"],
     basis: [
-      cite("OUG 195/2002", "art. 5 alin. (1^2)", "dispozitive pentru calmarea traficului"),
+      cite(
+        "OUG 195/2002",
+        "art. 5 alin. (1^2)",
+        "administratorul aplică dispozitive de calmare a traficului, cu avizul poliției",
+      ),
       ROADS,
     ],
   },
@@ -265,12 +296,23 @@ export const CATEGORY_ROUTES: Record<ReportCategory, Route> = {
   },
   waste_collection: {
     to: ["primaria", "politia_locala"],
-    basis: [cite("Legea 101/2006", "art. 2 alin. (3) lit. a)", "colectarea deșeurilor"), CLEANING],
+    basis: [
+      cite("Legea 101/2006", "art. 2 alin. (3) lit. a)", "colectarea deșeurilor"),
+      cite(
+        "Legea 155/2010",
+        "art. 9 lit. h)",
+        "poliția locală verifică ridicarea deșeurilor conform graficelor",
+      ),
+    ],
   },
   unsanitary_land: {
     to: ["politia_locala", "primaria"],
     basis: [
-      CLEANING,
+      cite(
+        "Legea 155/2010",
+        "art. 9 lit. i)",
+        "poliția locală soluționează sesizările privind gospodărirea localității",
+      ),
       cite("Codul fiscal", "art. 489 alin. (5)", "impozit majorat pentru terenurile neîngrijite"),
     ],
   },
@@ -293,8 +335,8 @@ export const CATEGORY_ROUTES: Record<ReportCategory, Route> = {
     to: ["politia_locala", "consumatori"],
     basis: [
       cite("OG 99/2000", "art. 6 alin. (2)", "acordul de funcționare emis de primărie"),
-      cite("Legea 155/2010", "art. 10 lit. f)", "poliția locală verifică regulile de comerț"),
-      cite("OG 21/1992", "art. 3", "drepturile consumatorului"),
+      cite("Legea 155/2010", "art. 10 lit. h)", "poliția locală verifică regulile de comerț"),
+      cite("OG 21/1992", "art. 3 lit. a) și b)", "drepturile consumatorului"),
     ],
   },
   public_space_occupation: {
@@ -322,7 +364,13 @@ export const CATEGORY_ROUTES: Record<ReportCategory, Route> = {
   },
   air_quality: {
     to: ["garda_mediu", "primaria", "mediu"],
-    basis: [cite("Legea 104/2011", "art. 22 lit. a)", "primarul asigură calitatea aerului")],
+    basis: [
+      cite(
+        "Legea 104/2011",
+        "art. 22 lit. a)",
+        "primarul asigură respectarea legii la nivel local",
+      ),
+    ],
   },
   stray_animal: {
     to: ["primaria", "politia_locala"],
@@ -339,7 +387,7 @@ export const CATEGORY_ROUTES: Record<ReportCategory, Route> = {
     to: ["primaria"],
     emergency: "112",
     basis: [
-      cite("OUG 81/2021", "art. 2 alin. (3)", "echipa de intervenție condusă de primar"),
+      cite("OUG 81/2021", "art. 2 alin. (3) și (4)", "echipa de intervenție condusă de primar"),
       cite("Legea 407/2006", "art. 23 alin. (1) lit. x)", "hrănirea urșilor este interzisă"),
     ],
   },
@@ -388,7 +436,8 @@ export const CATEGORY_ROUTES: Record<ReportCategory, Route> = {
   heritage: {
     to: ["primaria"],
     basis: [
-      cite("Legea 422/2001", "art. 47 lit. d)", "primarul controlează întreținerea monumentelor"),
+      cite("Legea 422/2001", "art. 36 alin. (1) lit. b)", "proprietarul întreține monumentul"),
+      cite("Legea 422/2001", "art. 47 lit. e)", "primarul asigură paza și protecția monumentelor"),
       cite("Codul fiscal", "art. 489 alin. (5)", "impozit majorat pentru clădirile neîngrijite"),
     ],
   },

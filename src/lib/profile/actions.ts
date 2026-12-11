@@ -3,77 +3,56 @@
 import { revalidatePath } from "next/cache";
 
 import { deleteConfirmError } from "@/lib/forms/messages";
-import { nameError, normalizeName } from "@/lib/forms/name";
+import { fullNameError, namePartError, normalizeName } from "@/lib/forms/name";
 import { t } from "@/lib/messages";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
-export type DisplayNameState = {
-  status: "idle" | "saved" | "error";
+export type WelcomeState = {
+  status: "idle" | "done" | "error";
+  /** Câmpul la care se referă eroarea, ca formularul s-o arate sub el. */
+  field?: "first" | "last";
   message?: string;
   name?: string;
 };
 
 /**
- * Schimbă numele afișat al omului conectat. Cine e „omul conectat" se află din
- * sesiunea de pe server, nu din formular, iar regulile bazei de date lasă pe
- * fiecare să-și scrie doar propriul profil. Numele trece prin aceleași
- * verificări ca în browser, deci mesajele coincid.
- */
-export async function updateDisplayName(
-  _previous: DisplayNameState,
-  formData: FormData,
-): Promise<DisplayNameState> {
-  const raw = String(formData.get("displayName") ?? "");
-  const problem = nameError(raw);
-  if (problem) return { status: "error", message: problem };
-  const name = normalizeName(raw);
-
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { status: "error", message: t.profilePage.signedOut };
-
-  // Profilul se scrie doar de aici, după verificări: browserul nu are drept de scriere pe tabel.
-  const { error } = await createAdminClient()
-    .from("profiles")
-    .update({ display_name: name })
-    .eq("id", user.id);
-
-  if (error) return { status: "error", message: t.profilePage.saveFailed };
-
-  revalidatePath("/profil");
-  return { status: "saved", name };
-}
-
-export type WelcomeState = { status: "idle" | "done" | "error"; message?: string; name?: string };
-
-/**
- * Fereastra de bun venit: confirmă numele afișat și marchează profilul ca
- * gata, ca fereastra să nu mai apară. Aceleași verificări ca în browser.
+ * Fereastra de bun venit: prenumele și numele reale devin numele afișat, iar
+ * profilul se marchează ca gata, ca fereastra să nu mai apară. Aceleași
+ * verificări ca în browser. Merge o singură dată: după aceea numele se schimbă
+ * doar la cerere, pe email, ca sesizările unui om să rămână semnate la fel.
+ * Cine e „omul conectat" se află din sesiunea de pe server, nu din formular.
  */
 export async function completeWelcome(
   _previous: WelcomeState,
   formData: FormData,
 ): Promise<WelcomeState> {
-  const raw = String(formData.get("displayName") ?? "");
-  const problem = nameError(raw);
-  if (problem) return { status: "error", message: problem };
-  const name = normalizeName(raw);
+  const first = normalizeName(String(formData.get("first") ?? ""));
+  const last = normalizeName(String(formData.get("last") ?? ""));
+  const firstProblem = namePartError(first, "first");
+  if (firstProblem) return { status: "error", field: "first", message: firstProblem };
+  const lastProblem = namePartError(last, "last") ?? fullNameError(first, last);
+  if (lastProblem) return { status: "error", field: "last", message: lastProblem };
+  const name = `${first} ${last}`;
 
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { status: "error", message: t.profilePage.signedOut };
+  if (!user) return { status: "error", field: "first", message: t.profilePage.signedOut };
 
-  const { error } = await createAdminClient()
+  // Profilul se scrie doar de aici: browserul nu are drept de scriere pe tabel.
+  // Doar un profil încă nebifat: un nume deja ales nu se rescrie pe drumul ăsta.
+  const { data, error } = await createAdminClient()
     .from("profiles")
     .update({ display_name: name, onboarded_at: new Date().toISOString() })
-    .eq("id", user.id);
+    .eq("id", user.id)
+    .is("onboarded_at", null)
+    .select("id");
 
-  if (error) return { status: "error", message: t.profilePage.saveFailed };
+  if (error || !data?.length) {
+    return { status: "error", field: "first", message: t.profilePage.saveFailed };
+  }
 
   revalidatePath("/profil");
   return { status: "done", name };

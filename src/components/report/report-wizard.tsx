@@ -1,15 +1,23 @@
 "use client";
 
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, Loader2, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { inServiceArea } from "@/lib/geo/area";
 import { t } from "@/lib/messages";
 import { saveConsent, useConsent } from "@/lib/report/consent";
-import { detailsProblem, SURE_CONFIDENCE } from "@/lib/report/details";
 import {
+  categorySource,
+  detailsProblem,
+  SURE_CONFIDENCE,
+  TEXT_MAX,
+  TEXT_MIN,
+} from "@/lib/report/details";
+import {
+  clearDraft,
   EMPTY_DETAILS,
   loadDraft,
   REPORT_STEPS as STEPS,
@@ -18,39 +26,60 @@ import {
   type ReportPlace,
   type ReportStep as Step,
   type ReportText,
+  type SentReport,
+  takeKeepConfirmed,
 } from "@/lib/report/draft";
+import type { DuplicateMatch } from "@/lib/report/duplicate";
+import type { Petitioner } from "@/lib/report/email";
+import { composeLetter, templateProblem } from "@/lib/report/letter";
+import {
+  forgetPetitionerInTab,
+  keepPetitionerInTab,
+  loadPetitioner,
+  savePetitioner,
+} from "@/lib/report/petitioner";
 import { MAX_PHOTOS, type PreparedPhoto } from "@/lib/report/photo";
 import { REPORT_CATEGORIES } from "@/lib/reports/categories";
 
 import { Actions } from "./actions";
 import { ConsentStep } from "./consent-step";
-import { DetailsStep, guessIsSure } from "./details-step";
+import { DuplicateDialog } from "./duplicate-dialog";
+import { CategoryField, DetailsStep, guessIsSure } from "./details-step";
 import { PhotosStep } from "./photos-step";
 import { PlaceStep } from "./place-step";
 import { ReviewStep } from "./review-step";
+import { Agreement, emailFor, SendBar, SendScreen, Signature, type SendChoice } from "./send-step";
+
+/** Omul vede 4 pași: trimiterea e ultima parte a pasului 4, nu un pas nou. */
+const SHOWN_STEPS = 4;
 
 /**
  * Unde ești în sesizare: pasul și cât e gata. Fiecare pas are un sfert din bară,
  * plin abia când pasul chiar e gata (poza pusă, detaliile complete, locul ales,
- * textul scris), deci bara nu sare niciodată înaintea omului. Culoarea trece
+ * emailul deschis), deci bara nu sare niciodată înaintea omului. Culoarea trece
  * din portocaliu (gol) în verde (totul gata). Stă lipită sus cât derulezi.
+ * La trimitere rămân doar bara și procentul: nu mai e un pas de parcurs.
  */
 function Progress({ step, done }: { step: Step; done: number }) {
-  const index = STEPS.indexOf(step);
-  const percent = Math.round(((index + Math.min(1, Math.max(0, done))) / STEPS.length) * 100);
+  const index = Math.min(STEPS.indexOf(step), SHOWN_STEPS - 1);
+  const percent = Math.round(((index + Math.min(1, Math.max(0, done))) / SHOWN_STEPS) * 100);
   const color = `color-mix(in oklab, var(--primary) ${percent}%, var(--brand-orange))`;
   return (
     // Pe telefon se derulează pagina, deci bara stă lipită sub antet; pe ecran lat
     // se derulează doar cardul, iar bara rămâne oricum deasupra lui.
     <div className="bg-background/95 sticky top-[calc(4rem+1px)] z-10 -mx-4 -mt-6 flex flex-col gap-2 px-4 pt-4 pb-3 backdrop-blur sm:static sm:m-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
       <div className="flex items-baseline justify-between gap-3 text-sm font-medium">
-        <p className="text-muted-foreground">
-          {t.report.stepOf
-            .replace("{n}", String(index + 1))
-            .replace("{total}", String(STEPS.length))}
-          {" · "}
-          <span className="text-foreground">{t.report.steps[step]}</span>
-        </p>
+        {step === "send" ? (
+          <span />
+        ) : (
+          <p className="text-muted-foreground">
+            {t.report.stepOf
+              .replace("{n}", String(index + 1))
+              .replace("{total}", String(SHOWN_STEPS))}
+            {" · "}
+            <span className="text-foreground">{t.report.steps[step]}</span>
+          </p>
+        )}
         <p className="font-semibold tabular-nums transition-colors duration-500" style={{ color }}>
           {t.report.progress.replace("{percent}", String(percent))}
         </p>
@@ -74,8 +103,10 @@ function Progress({ step, done }: { step: Step; done: number }) {
 }
 
 /**
- * Sesizarea nouă, pas cu pas: acordul (o singură dată), pozele, locul, apoi
- * verificarea. Totul stă deocamdată în pagină: nimic nu pleacă de pe telefon.
+ * Sesizarea nouă, pas cu pas: acordul (o singură dată), poza cu categoria
+ * recunoscută din ea, locul, descrierea (textul întreg, cu adresa locului, îl
+ * scrie AI-ul la cerere), apoi verificarea cu semnătura și aplicațiile de mail.
+ * La noi ajunge abia când omul alege aplicația; emailul pleacă din contul lui.
  * Sesizarea în lucru se ține minte în filă, deci un refresh te lasă pe același pas.
  */
 export function ReportWizard() {
@@ -85,14 +116,28 @@ export function ReportWizard() {
   const [context, setContext] = useState<PreparedPhoto | null>(null);
   const [place, setPlace] = useState<ReportPlace | null>(null);
   const [details, setDetails] = useState<ReportDetails>(EMPTY_DETAILS);
-  const [text, setText] = useState<ReportText | null>(null);
+  // Textul sesizării, scris la pasul 3 și poate modificat de om până la trimitere.
+  const [problemText, setProblemText] = useState<ReportText | null>(null);
+  const [writingProblem, setWritingProblem] = useState(false);
+  // Omul s-a întors de la text la bife și descriere.
+  const [editDetails, setEditDetails] = useState(false);
+  const [sent, setSent] = useState<SentReport | null>(null);
+  // Cum a ales omul să trimită; după un refresh, ecranul arată toate căile.
+  const [via, setVia] = useState<SendChoice | null>(null);
+  // Semnătura stă doar în browser (petitioner.ts).
+  const [petitioner, setPetitioner] = useState<Petitioner>({ first: "", last: "", home: "" });
+  const [remember, setRemember] = useState(false);
+  // Bifa „datele sunt corecte”: fără ea, aplicațiile de mail nu se deschid.
+  const [agreed, setAgreed] = useState(false);
+  const [signTried, setSignTried] = useState(false);
   const [restored, setRestored] = useState(false);
   // La fiecare pas nou, derularea din card pornește de sus.
   const scroller = useRef<HTMLDivElement>(null);
   useEffect(() => {
     scroller.current?.scrollTo({ top: 0 });
   }, [step]);
-  // Ce lipsește la detalii; se arată abia după ce omul a încercat să meargă mai departe.
+  // Ce lipsește la poză sau la descriere; se arată abia după ce omul a încercat să meargă mai departe.
+  const [photoTried, setPhotoTried] = useState(false);
   const [tried, setTried] = useState(false);
 
   // La deschidere: sesizarea lăsată în filă, dacă există.
@@ -100,13 +145,21 @@ export function ReportWizard() {
     let current = true;
     void loadDraft().then((draft) => {
       if (!current) return;
-      if (draft) {
+      const saved = loadPetitioner();
+      if (saved.petitioner) setPetitioner(saved.petitioner);
+      setRemember(saved.remembered);
+      // O sesizare confirmată e gata: la întoarcere începe una nouă. Excepție:
+      // întoarcerea din conectare, unde omul își regăsește sesizarea, acum în cont.
+      const keep = takeKeepConfirmed();
+      if (draft?.sent?.confirmed && !keep) clearDraft();
+      else if (draft) {
         setStep(draft.step);
         setPhotos(draft.photos);
         setContext(draft.context);
         setPlace(draft.place);
         setDetails(draft.details);
-        setText(draft.text);
+        setProblemText(draft.problem);
+        setSent(draft.sent);
       }
       setRestored(true);
     });
@@ -117,13 +170,23 @@ export function ReportWizard() {
 
   // După fiecare schimbare, sesizarea se ține minte din nou.
   useEffect(() => {
-    if (restored) void saveDraft({ step, photos, context, place, details, text });
-  }, [restored, step, photos, context, place, details, text]);
+    if (restored) {
+      void saveDraft({ step, photos, context, place, details, problem: problemText, sent });
+    }
+  }, [restored, step, photos, context, place, details, problemText, sent]);
+  useEffect(() => {
+    if (restored) keepPetitionerInTab(petitioner);
+  }, [restored, petitioner]);
 
-  // Categoria se ghicește din prima poză, cât omul e încă la poze. O singură
-  // dată pe poză; propunerea nu schimbă o categorie aleasă de om.
+  // Categoria se ghicește din prima poză, o singură dată pe poză. La pasul 1,
+  // o poză nouă aduce categoria ei: cea de la poza dinainte nu rămâne. Mai
+  // târziu (o poză schimbată la verificare), categoria aleasă de om rămâne.
   const first = photos[0] ?? null;
   const guessing = restored && first !== null && details.guess?.photoId !== first.id;
+  const onPhotos = useRef(step === "photos");
+  useEffect(() => {
+    onPhotos.current = step === "photos";
+  }, [step]);
   useEffect(() => {
     if (!guessing || !first) return;
     let live = true;
@@ -136,14 +199,21 @@ export function ReportWizard() {
         if (!live) return;
         const category = REPORT_CATEGORIES.find((key) => key === answer?.category) ?? null;
         const confidence = Number(answer?.confidence) || 0;
+        // Doar o propunere sigură completează categoria; altfel o alege omul.
+        const proposed = confidence >= SURE_CONFIDENCE ? category : null;
+        const fresh = onPhotos.current;
+        if (fresh && !proposed) toast.info(t.report.detailsUnsure);
         setDetails((current) => {
-          // Doar o propunere sigură completează categoria; altfel o alege omul.
-          const proposed = confidence >= SURE_CONFIDENCE ? category : null;
-          const next = current.picked ? current.category : (proposed ?? current.category);
+          const next = fresh
+            ? proposed
+            : current.picked
+              ? current.category
+              : (proposed ?? current.category);
           return {
             ...current,
             guess: { photoId: first.id, category, confidence },
             category: next,
+            picked: fresh ? false : current.picked,
             checks: next === current.category ? current.checks : [],
           };
         });
@@ -153,16 +223,49 @@ export function ReportWizard() {
     };
   }, [guessing, first]);
 
-  // Textul sesizării se scrie când ajungi la verificare și din nou doar dacă
-  // s-a schimbat ceva din ce intră în el (categoria, bifele, descrierea, locul).
-  const source =
+  // Textul ține de categorie, bife, descriere și loc; dacă s-a schimbat ceva
+  // din ele, trebuie scris din nou.
+  const problemSource =
     details.category && place
       ? JSON.stringify([details.category, details.checks, details.description.trim(), place])
       : null;
-  const writing = step === "review" && source !== null && text?.source !== source;
+  const paragraph =
+    problemText && problemText.source === problemSource && !writingProblem ? problemText : null;
+
+  const detailsView = writingProblem ? "writing" : paragraph && !editDetails ? "text" : "form";
+
+  // Fiecare ecran al pasului 3 pornește de sus, ca pasul nou.
   useEffect(() => {
-    if (!writing || !source || !details.category || !place) return;
-    let live = true;
+    scroller.current?.scrollTo({ top: 0 });
+  }, [detailsView]);
+
+  // Există deja o sesizare pentru aceeași problemă? Se întreabă o dată pentru
+  // categoria, bifele, descrierea și locul de acum, cât se scrie textul.
+  const duplicate = details.duplicate?.source === problemSource ? details.duplicate : null;
+  const supports =
+    duplicate?.answer === "support" && duplicate.match ? duplicate.match.reference : null;
+  const answerDuplicate = (answer: "support" | "separate") =>
+    setDetails((current) =>
+      current.duplicate ? { ...current, duplicate: { ...current.duplicate, answer } } : current,
+    );
+
+  const checkDuplicate = (form: FormData, source: string) => {
+    if (duplicate) return;
+    void fetch("/api/sesizare/duplicat", { method: "POST", body: form })
+      .then((response) => (response.ok ? response.json() : null))
+      .catch(() => null)
+      .then((answer: { match?: DuplicateMatch | null } | null) =>
+        setDetails((current) => ({
+          ...current,
+          duplicate: { source, match: answer?.match ?? null, answer: null },
+        })),
+      );
+  };
+
+  const writeParagraph = () => {
+    if (!details.category || !problemSource || !place) return;
+    const { category } = details;
+    const source = problemSource;
     const form = new FormData();
     form.append("category", details.category);
     for (const check of details.checks) form.append("detail", check);
@@ -170,29 +273,47 @@ export function ReportWizard() {
     form.append("latitude", String(place.point.latitude));
     form.append("longitude", String(place.point.longitude));
     if (place.spot) form.append("spot", place.spot);
+    // Prima poză: AI-ul vede din ea câte vehicule sunt, ce fel de problemă e.
+    if (photos[0]) form.append("photo", photos[0].blob);
+    checkDuplicate(form, source);
+    setWritingProblem(true);
+    setEditDetails(false);
     void fetch("/api/sesizare/text", { method: "POST", body: form })
       .then((response) => (response.ok ? response.json() : null))
       .catch(() => null)
-      .then((answer: { text?: unknown } | null) => {
-        if (!live) return;
-        const value = typeof answer?.text === "string" ? answer.text : "";
-        setText({ value, source, failed: !value });
+      .then((answer: { text?: unknown; ai?: unknown } | null) => {
+        setWritingProblem(false);
+        const value = typeof answer?.text === "string" ? answer.text.trim() : "";
+        // Fără răspuns de la server, același șablon se completează aici; adresa
+        // n-o putem afla, deci locul rămâne cel de pe hartă.
+        const written =
+          value ||
+          composeLetter(
+            category,
+            { label: "Brașov", kind: "code", spot: place.spot, point: place.point },
+            templateProblem(category, details.checks, details.description),
+          );
+        setProblemText({ value: written, source, ai: answer?.ai === true, original: written });
       });
-    return () => {
-      live = false;
-    };
-    // `source` cuprinde tot ce intră în cerere.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [writing, source]);
+  };
 
+  // O ciornă veche (sau un loc schimbat) poate ajunge la verificare fără text
+  // potrivit: te întorci la descriere, unde se scrie din nou. Se schimbă în
+  // timpul randării, nu într-un efect, ca pasul greșit să nu apară deloc.
+  if (step === "review" && !paragraph && !writingProblem) setStep("details");
+
+  // Ce lipsește la bife sau la descriere.
   const problem = !details.category
-    ? ("category" as const)
+    ? null
     : detailsProblem({
         category: details.category,
         details: details.checks,
         description: details.description,
         sure: guessIsSure(details),
       });
+
+  const letter = paragraph?.value.trim() ?? "";
+  const textReady = letter.length >= TEXT_MIN && letter.length <= TEXT_MAX;
 
   // Pozele locale se eliberează când pleci din pagină.
   const current = useRef(photos);
@@ -234,6 +355,23 @@ export function ReportWizard() {
       .map((photo) => photo?.location)
       .find((point) => point && inServiceArea(point)) ?? null;
 
+  // Sesizare nouă, de la zero: ciorna și pozele de acum se aruncă.
+  const restart = () => {
+    clearDraft();
+    [...photos, context].forEach((photo) => photo && URL.revokeObjectURL(photo.url));
+    setPhotos([]);
+    setContext(null);
+    setPlace(null);
+    setDetails(EMPTY_DETAILS);
+    setProblemText(null);
+    setSent(null);
+    setVia(null);
+    setPhotoTried(false);
+    setTried(false);
+    setSignTried(false);
+    setStep("photos");
+  };
+
   if (consent === null || !restored) {
     return (
       <div className="flex flex-col gap-4" aria-hidden="true">
@@ -252,11 +390,13 @@ export function ReportWizard() {
         step={step}
         done={
           {
-            photos: photos.length > 0 ? 1 : 0,
-            // Jumătate pentru categorie, restul când detaliile sunt complete.
-            details: (details.category ? 0.5 : 0) + (problem === null ? 0.5 : 0),
+            // Gata când e aleasă categoria; poza singură e jumătate.
+            photos: details.category ? 1 : photos.length > 0 ? 0.5 : 0,
             place: place ? 1 : 0,
-            review: text && !writing && !text.failed ? 1 : 0.5,
+            details: paragraph ? 1 : writingProblem ? 0.5 : 0,
+            // Restul pasului 4 se umple când emailul e deschis.
+            review: textReady ? 0.5 : 0.25,
+            send: 1,
           }[step]
         }
       />
@@ -279,54 +419,32 @@ export function ReportWizard() {
               onRemove={removePhoto}
               onReplace={replacePhoto}
               onContext={changeContext}
+              analyzing={guessing}
+              category={(inline) => (
+                <CategoryField
+                  inline={inline}
+                  details={details}
+                  invalid={photoTried && !details.category}
+                  onChange={(next) => {
+                    // La altă categorie, greșelile se arată din nou abia după „Continuă”.
+                    if (next.category !== details.category) setTried(false);
+                    setDetails(next);
+                  }}
+                />
+              )}
             />
             <Actions>
               <Button
                 size="xl"
                 className="flex-1 text-sm sm:flex-none"
-                disabled={photos.length === 0}
-                onClick={() => setStep("details")}
-              >
-                {t.report.next}
-                <ArrowRight aria-hidden="true" />
-              </Button>
-            </Actions>
-          </>
-        )}
-
-        {step === "details" && (
-          <>
-            <DetailsStep
-              details={details}
-              guessing={guessing}
-              problem={tried ? problem : null}
-              onChange={(next) => {
-                // La altă categorie, greșelile se arată din nou abia după „Continuă”.
-                if (next.category !== details.category) setTried(false);
-                setDetails(next);
-              }}
-            />
-            <Actions>
-              <Button
-                variant="outline"
-                size="xl"
-                className="text-sm"
-                onClick={() => setStep("photos")}
-              >
-                <ArrowLeft aria-hidden="true" />
-                {t.report.back}
-              </Button>
-              <Button
-                size="xl"
-                className="flex-1 text-sm sm:flex-none"
+                // Cât se uită AI-ul la poză se așteaptă: categoria vine din ea.
+                disabled={guessing}
                 onClick={() => {
-                  setTried(true);
-                  if (problem === null) return setStep("place");
-                  // Prima problemă primește focusul, după ce apare marcată.
+                  setPhotoTried(true);
+                  if (details.category) return setStep("place");
+                  toast.error(t.report.detailsCategoryNeeded);
                   requestAnimationFrame(() =>
-                    document
-                      .querySelector<HTMLElement>("[data-invalid], [aria-invalid='true']")
-                      ?.focus(),
+                    document.querySelector<HTMLElement>("[data-invalid]")?.focus(),
                   );
                 }}
               >
@@ -341,12 +459,82 @@ export function ReportWizard() {
           <PlaceStep
             place={place}
             photoPlace={photoPlace}
-            onBack={() => setStep("details")}
+            onBack={() => setStep("photos")}
             onConfirm={(chosen) => {
               setPlace(chosen);
-              setStep("review");
+              setStep("details");
             }}
           />
+        )}
+
+        {step === "details" && details.category && place && (
+          <>
+            <DuplicateDialog
+              match={duplicate?.answer === null ? duplicate.match : null}
+              onSupport={() => answerDuplicate("support")}
+              onSeparate={() => answerDuplicate("separate")}
+            />
+            <DetailsStep
+              view={detailsView}
+              details={{ ...details, category: details.category }}
+              problem={tried ? problem : null}
+              onChange={setDetails}
+              paragraph={paragraph}
+              onParagraph={(value) =>
+                problemSource && setProblemText({ ...paragraph, value, source: problemSource })
+              }
+              onRewrite={writeParagraph}
+            />
+            <Actions>
+              <Button
+                variant="outline"
+                size="xl"
+                className="text-sm"
+                disabled={detailsView === "writing"}
+                onClick={() => (detailsView === "form" ? setStep("place") : setEditDetails(true))}
+              >
+                <ArrowLeft aria-hidden="true" />
+                {t.report.back}
+              </Button>
+              <Button
+                size="xl"
+                className="flex-1 text-sm sm:flex-none"
+                disabled={
+                  detailsView === "writing" || (detailsView === "text" && !paragraph?.value.trim())
+                }
+                onClick={() => {
+                  if (detailsView === "text") return setStep("review");
+                  if (problem !== null) {
+                    setTried(true);
+                    // Prima problemă primește focusul, după ce apare marcată.
+                    return requestAnimationFrame(() =>
+                      document.querySelector<HTMLElement>("[aria-invalid='true']")?.focus(),
+                    );
+                  }
+                  // Textul de dinainte e încă bun: îl arătăm din nou, fără să-l rescriem.
+                  if (paragraph) return setEditDetails(false);
+                  writeParagraph();
+                }}
+              >
+                {detailsView === "writing" ? (
+                  <>
+                    <Loader2 className="animate-spin" aria-hidden="true" />
+                    {t.report.detailsWriting}
+                  </>
+                ) : detailsView === "text" || paragraph ? (
+                  <>
+                    {t.report.next}
+                    <ArrowRight aria-hidden="true" />
+                  </>
+                ) : (
+                  <>
+                    <Sparkles aria-hidden="true" />
+                    {t.report.detailsWrite}
+                  </>
+                )}
+              </Button>
+            </Actions>
+          </>
         )}
 
         {step === "review" && place && details.category && (
@@ -355,27 +543,61 @@ export function ReportWizard() {
               photos={photos}
               context={context}
               place={place}
-              onAdd={addPhoto}
-              onRemove={removePhoto}
-              onContext={changeContext}
+              onEditPhotos={() => setStep("photos")}
               onEditPlace={() => setStep("place")}
               category={details.category}
-              text={writing ? null : text}
-              onText={(value) => source && setText({ value, source })}
-              onRewrite={() => setText(null)}
+              signature={
+                <Signature
+                  petitioner={petitioner}
+                  onChange={setPetitioner}
+                  remember={remember}
+                  onRemember={setRemember}
+                  tried={signTried}
+                />
+              }
+              agreement={<Agreement agreed={agreed} onAgree={setAgreed} />}
             />
-            <Actions>
-              <Button
-                variant="outline"
-                size="xl"
-                className="text-sm"
-                onClick={() => setStep("place")}
-              >
-                <ArrowLeft aria-hidden="true" />
-                {t.report.back}
-              </Button>
-            </Actions>
+            <SendBar
+              category={details.category}
+              place={place}
+              photo={photos[0] ?? null}
+              context={context}
+              text={textReady ? letter : null}
+              notice={{
+                ...categorySource(details.category, details.guess),
+                checks: details.checks,
+                description: details.description.trim(),
+                textAuthor: paragraph?.ai ? "ai" : "template",
+                // O ciornă de dinainte nu știe textul inițial: cel de acum e cel mai bun răspuns.
+                originalText: paragraph?.original ?? letter,
+              }}
+              petitioner={petitioner}
+              supports={supports}
+              agreed={agreed}
+              onInvalid={() => setSignTried(true)}
+              onSent={(created, choice) => {
+                savePetitioner(petitioner, remember);
+                setSent(created);
+                setVia(choice);
+                setStep("send");
+              }}
+              onBack={() => setStep("details")}
+            />
           </>
+        )}
+
+        {step === "send" && sent && details.category && paragraph && place && (
+          <SendScreen
+            category={details.category}
+            email={emailFor(details.category, letter, sent, petitioner, place.point, supports)}
+            sent={sent}
+            via={via}
+            onConfirmed={() => {
+              forgetPetitionerInTab();
+              setSent({ ...sent, confirmed: true });
+            }}
+            onRestart={restart}
+          />
         )}
       </div>
     </div>

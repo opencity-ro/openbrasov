@@ -7,6 +7,9 @@ import { categoryLabel, type ReportCategory } from "@/lib/reports/categories";
  */
 
 export const DESCRIPTION_MAX = 500;
+/** Textul sesizării, cum îl poate modifica omul înainte de trimitere (cât ține baza). */
+export const TEXT_MIN = 10;
+export const TEXT_MAX = 4000;
 /** Sub atât, o descriere nu spune nimic despre problemă. */
 export const DESCRIPTION_MIN = 10;
 /** De la atât în sus, categoria propusă de AI se ia ca sigură. */
@@ -107,3 +110,31 @@ export function categoryMatch(category: ReportCategory, search: string): number 
 
 /** Cel mai mic scor peste zero: ține „Altceva” în listă, sub tot ce s-a găsit. */
 const LAST = 0.001;
+
+/**
+ * Cum s-a ales categoria, pentru echipa: de AI din poză, propusă de AI și
+ * schimbată de om, AI-ul n-a putut alege (deci a ales omul), sau fără AI deloc
+ * (nicio poză).
+ */
+export const CATEGORY_SOURCES = ["ai", "ai_changed", "ai_failed", "manual"] as const;
+export type CategorySource = (typeof CATEGORY_SOURCES)[number];
+
+export function categorySource(
+  category: ReportCategory,
+  guess: { category: ReportCategory | null } | null,
+): { categorySource: CategorySource; aiCategory: ReportCategory | null } {
+  if (!guess) return { categorySource: "manual", aiCategory: null };
+  if (!guess.category) return { categorySource: "ai_failed", aiCategory: null };
+  if (guess.category === category) return { categorySource: "ai", aiCategory: null };
+  return { categorySource: "ai_changed", aiCategory: guess.category };
+}
+
+/** Ce trimite pagina pentru echipă, odată cu sesizarea (fără domiciliu). */
+export type ReportNotice = {
+  categorySource: CategorySource;
+  aiCategory: ReportCategory | null;
+  checks: string[];
+  description: string;
+  textAuthor: "ai" | "template";
+  originalText: string;
+};

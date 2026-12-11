@@ -15,11 +15,11 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { nameError, normalizeName } from "@/lib/forms/name";
+import { fullNameError, NAME_PART_MAX, namePartError, normalizeName } from "@/lib/forms/name";
 import { useField } from "@/lib/forms/use-field";
 import { t } from "@/lib/messages";
 import { completeWelcome, type WelcomeState } from "@/lib/profile/actions";
-import { DISPLAY_NAME_MAX, maskDisplayName } from "@/lib/profile/mask";
+import { maskDisplayName } from "@/lib/profile/mask";
 
 /** Ce știm la deschidere: numele propus și de unde vine contul. */
 export type Pending = { name: string; fromGoogle: boolean };
@@ -43,21 +43,61 @@ function SubmitButton() {
 /** Formularul ferestrei de bun venit; se încarcă doar când fereastra chiar apare. */
 export function WelcomeForm({ pending, onDone }: { pending: Pending; onDone: () => void }) {
   const [state, formAction] = useActionState(completeWelcome, initialState);
-  const name = useField(nameError, pending.name);
-  const inputRef = useRef<HTMLInputElement>(null);
+  // Numele de la Google vine întreg: primul cuvânt e prenumele, restul numele.
+  const [suggestedFirst = "", ...suggestedLast] = normalizeName(pending.name).split(" ");
+  const first = useField((value) => namePartError(value, "first"), suggestedFirst);
+  const last = useField(
+    (value) => namePartError(value, "last") ?? fullNameError(first.value, value),
+    suggestedLast.join(" "),
+  );
+  const firstRef = useRef<HTMLInputElement>(null);
+  const lastRef = useRef<HTMLInputElement>(null);
 
-  const { setServerError } = name;
+  const { setServerError: setFirstError } = first;
+  const { setServerError: setLastError } = last;
   useEffect(() => {
-    if (state.status === "error" && state.message) setServerError(state.message);
+    if (state.status === "error" && state.message) {
+      (state.field === "last" ? setLastError : setFirstError)(state.message);
+    }
     if (state.status === "done" && state.name) {
       window.dispatchEvent(
         new CustomEvent(PROFILE_UPDATED_EVENT, { detail: { name: state.name } }),
       );
       onDone();
     }
-  }, [state, setServerError, onDone]);
+  }, [state, setFirstError, setLastError, onDone]);
 
-  const preview = maskDisplayName(normalizeName(name.value));
+  const preview = maskDisplayName(normalizeName(`${first.value} ${last.value}`));
+
+  const field = (
+    key: "first" | "last",
+    value: ReturnType<typeof useField>,
+    ref: typeof firstRef,
+    autoComplete: string,
+  ) => (
+    <div className="flex min-w-0 flex-1 flex-col gap-2">
+      <Label htmlFor={`welcome-${key}`}>{t.welcome[`${key}Label`]}</Label>
+      <Input
+        ref={ref}
+        id={`welcome-${key}`}
+        name={key}
+        value={value.value}
+        onChange={(event) => value.setValue(event.target.value)}
+        onBlur={value.onBlur}
+        maxLength={NAME_PART_MAX}
+        autoComplete={autoComplete}
+        placeholder={t.welcome[`${key}Placeholder`]}
+        aria-invalid={value.error ? true : undefined}
+        aria-describedby={value.error ? `welcome-${key}-error welcome-preview` : "welcome-preview"}
+        className="h-11"
+      />
+      {value.error && (
+        <p id={`welcome-${key}-error`} role="alert" className="text-destructive text-sm">
+          {value.error}
+        </p>
+      )}
+    </div>
+  );
 
   return (
     <Dialog open>
@@ -67,7 +107,7 @@ export function WelcomeForm({ pending, onDone }: { pending: Pending; onDone: () 
         onInteractOutside={(event) => event.preventDefault()}
         onOpenAutoFocus={(event) => {
           event.preventDefault();
-          inputRef.current?.focus();
+          firstRef.current?.focus();
         }}
       >
         <DialogHeader>
@@ -82,35 +122,17 @@ export function WelcomeForm({ pending, onDone }: { pending: Pending; onDone: () 
           noValidate
           className="flex flex-col gap-4"
           onSubmit={(event) => {
-            if (!name.reveal()) {
+            const firstOk = first.reveal();
+            const lastOk = last.reveal();
+            if (!firstOk || !lastOk) {
               event.preventDefault();
-              inputRef.current?.focus();
+              (firstOk ? lastRef : firstRef).current?.focus();
             }
           }}
         >
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="welcome-name">{t.welcome.nameLabel}</Label>
-            <Input
-              ref={inputRef}
-              id="welcome-name"
-              name="displayName"
-              value={name.value}
-              onChange={(event) => name.setValue(event.target.value)}
-              onBlur={name.onBlur}
-              maxLength={DISPLAY_NAME_MAX}
-              autoComplete="name"
-              placeholder={t.welcome.namePlaceholder}
-              aria-invalid={name.error ? true : undefined}
-              aria-describedby={
-                name.error ? "welcome-name-error welcome-preview" : "welcome-preview"
-              }
-              className="h-11"
-            />
-            {name.error && (
-              <p id="welcome-name-error" role="alert" className="text-destructive text-sm">
-                {name.error}
-              </p>
-            )}
+          <div className="flex flex-col gap-4 sm:flex-row">
+            {field("first", first, firstRef, "given-name")}
+            {field("last", last, lastRef, "family-name")}
           </div>
 
           <p id="welcome-preview" aria-live="polite" className="text-muted-foreground text-sm">

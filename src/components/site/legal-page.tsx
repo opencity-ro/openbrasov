@@ -3,8 +3,7 @@ import { SiteHeader } from "@/components/site/header";
 
 export type LegalSection = { title: string; body: React.ReactNode };
 
-/** Adresa la care oamenii ne scriu despre cont, date și orice problemă legală. */
-export const LEGAL_CONTACT = "openbrasov@gmail.com";
+export { LEGAL_CONTACT } from "@/lib/site";
 
 /**
  * Pagina comună pentru Termeni și Politica de confidențialitate: titlu, data

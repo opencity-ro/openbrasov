@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { safeNext } from "@/lib/auth/next";
+import { claimDeviceReports } from "@/lib/report/device";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -10,7 +12,6 @@ import { createClient } from "@/lib/supabase/server";
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
-  const next = searchParams.get("next") ?? "/harta";
 
   if (!code) {
     return NextResponse.redirect(`${origin}/autentificare?eroare=link`);
@@ -23,6 +24,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${origin}/autentificare?eroare=link`);
   }
 
+  if (data.user) await claimDeviceReports(data.user.id);
+
   // Google legat din nou după o deconectare: poza revine în profil, dacă lipsește.
   const user = data.user;
   const avatar = user?.user_metadata?.avatar_url;
@@ -34,9 +37,5 @@ export async function GET(request: NextRequest) {
       .is("avatar_url", null);
   }
 
-  // Only same-site paths are honoured, so a crafted link cannot bounce the
-  // visitor to another host while carrying a fresh session.
-  // "//host" and "/\host" would both be another site for the browser.
-  const destination = /^\/(?![/\\])/.test(next) ? next : "/harta";
-  return NextResponse.redirect(`${origin}${destination}`);
+  return NextResponse.redirect(`${origin}${safeNext(searchParams.get("next"))}`);
 }

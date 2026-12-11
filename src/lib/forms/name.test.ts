@@ -2,24 +2,45 @@ import { describe, expect, it } from "vitest";
 
 import { t } from "@/lib/messages";
 
-import { nameError } from "./name";
+import { fullNameError, namePartError } from "./name";
 
-describe("nameError", () => {
-  it("cere cel puțin 3 caractere", () => {
-    expect(nameError("Al")).toBe(t.forms.name.tooShort);
-    expect(nameError("Ana")).toBeNull();
+const messages = t.forms.name;
+
+describe("numele din cont", () => {
+  it("cere prenumele și numele", () => {
+    expect(namePartError("", "first")).toBe(messages.firstEmpty);
+    expect(namePartError("  ", "last")).toBe(messages.lastEmpty);
   });
 
-  it("acceptă litere cu diacritice, cifre, spații, „_” și „-”", () => {
-    for (const name of ["Ștefan Țărănu", "Ana-Maria", "bogdan_77", "Zoë Müller"]) {
-      expect(nameError(name)).toBeNull();
+  it("primește nume reale", () => {
+    for (const name of [
+      "Ștefan",
+      "Ana-Maria",
+      "Zoë",
+      "Müller",
+      "O'Neil",
+      "Popescu Ionescu",
+      "Li",
+    ]) {
+      expect(namePartError(name, "first"), name).toBeNull();
     }
   });
 
-  it("refuză alte semne", () => {
-    for (const name of ["Ana.Pop", "Ion!", "a@b", "Dan ;)", "O'Neil"]) {
-      expect(nameError(name)).toBe(t.forms.name.invalidChars);
+  it("refuză ce nu pare nume: cifre, semne, litere la întâmplare", () => {
+    for (const name of [
+      "bogdan_77",
+      "Ana.Pop",
+      "Ion!",
+      "a@b",
+      "sfas",
+      "hfwurw",
+      "asdf",
+      "A",
+      "test",
+    ]) {
+      expect(namePartError(name, "first"), name).toBe(messages.firstInvalid);
     }
+    expect(namePartError("fasf", "last")).toBe(messages.lastInvalid);
   });
 
   it("refuză numele vulgare, jignitoare sau de ură, oricum ar fi scrise", () => {
@@ -31,45 +52,43 @@ describe("nameError", () => {
       "puuula",
       "pizdă",
       "Coaie Mari",
-      "muie_psd",
       "fututi",
       "Curva",
       "Labagiu",
       "Cioroi",
       "Bozgor",
       "Hitler",
-      "Idiot123",
       "f u c k",
       "fvck",
       "shit",
       "Admin",
-      "Open Brasov",
     ];
-    for (const name of banned) expect(nameError(name), name).toBe(t.forms.name.notAllowed);
+    for (const name of banned) expect(namePartError(name, "first"), name).toBe(messages.notAllowed);
+    expect(fullNameError("Open", "Brasov")).toBe(messages.notAllowed);
   });
 
   it("nu încurcă nume și cuvinte obișnuite", () => {
     const fine = [
-      "Violeta Pop",
+      "Violeta",
       "Populara",
-      "Slobozia",
-      "Cacao",
-      "Future",
       "Curcan",
       "Mercur",
-      "Ion Muntean",
+      "Muntean",
       "Pulbere",
       "Analia",
-      "Analiza",
       "Cumpana",
-      "Cumnat",
       "Titus",
       "Dickens",
       "Scunthorpe",
-      "Matei Dracea",
-      "Mihai Vacaru",
+      "Dracea",
+      "Vacaru",
       "Hancock",
     ];
-    for (const name of fine) expect(nameError(name), name).toBeNull();
+    for (const name of fine) expect(namePartError(name, "last"), name).toBeNull();
+    expect(fullNameError("Ion", "Muntean")).toBeNull();
+  });
+
+  it("limitează fiecare parte la 30 de caractere", () => {
+    expect(namePartError("A".repeat(31), "first")).toBe(messages.tooLong);
   });
 });

@@ -45,6 +45,8 @@ function transport(): Transporter {
 export const SENDERS = {
   /** Conectare, coduri, schimbări de cont: tot ce ține de siguranța contului. */
   security: process.env.EMAIL_FROM_SECURITY ?? "Open Brașov Login <security@mail.openbrasov.ro>",
+  /** Detaliile sesizărilor trimise, pentru căsuța noastră. */
+  reports: process.env.EMAIL_FROM_REPORTS ?? "Open Brașov Sesizări <sesizari@mail.openbrasov.ro>",
 } as const;
 
 export async function sendEmail(message: {
@@ -53,7 +55,16 @@ export async function sendEmail(message: {
   subject: string;
   html: string;
   text: string;
+  /** Poze afișate în text, prin `cid:`. */
+  attachments?: { filename: string; content: Buffer; contentType: string; cid: string }[];
+  /** Același fir de discuție pentru emailurile despre același lucru. */
+  messageId?: string;
+  references?: string;
 }): Promise<void> {
-  const { from, ...rest } = message;
-  await transport().sendMail({ from: SENDERS[from], ...rest });
+  const { from, references, ...rest } = message;
+  await transport().sendMail({
+    from: SENDERS[from],
+    ...rest,
+    ...(references ? { inReplyTo: references, references } : {}),
+  });
 }

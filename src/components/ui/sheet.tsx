@@ -7,8 +7,8 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 /*
- * Panoul lateral din shadcn/ui (Radix Dialog), doar cu latura dreaptă: e singura
- * pe care o folosim. Scris de mână, ca dialogul, pentru că generatorul shadcn
+ * Panoul din shadcn/ui (Radix Dialog), din dreapta sau de jos: doar pe astea le
+ * folosim. Scris de mână, ca dialogul, pentru că generatorul shadcn
  * adaugă un pachet `cn` străin și importuri greșite.
  */
 
@@ -27,8 +27,9 @@ function SheetClose({ ...props }: React.ComponentProps<typeof SheetPrimitive.Clo
 function SheetContent({
   className,
   children,
+  side = "right",
   ...props
-}: React.ComponentProps<typeof SheetPrimitive.Content>) {
+}: React.ComponentProps<typeof SheetPrimitive.Content> & { side?: "right" | "bottom" }) {
   return (
     <SheetPrimitive.Portal>
       <SheetPrimitive.Overlay
@@ -38,9 +39,11 @@ function SheetContent({
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(
-          "bg-background text-foreground border-border fixed inset-y-0 right-0 z-50 flex h-full w-[min(20rem,calc(100%-3rem))] flex-col border-l shadow-2xl outline-none",
-          "data-open:animate-in data-open:slide-in-from-right data-closed:animate-out data-closed:slide-out-to-right duration-200 ease-out motion-reduce:animate-none",
-          "pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]",
+          "bg-background text-foreground border-border fixed z-50 flex flex-col shadow-2xl outline-none",
+          "data-open:animate-in data-closed:animate-out duration-200 ease-out motion-reduce:animate-none",
+          side === "right"
+            ? "data-open:slide-in-from-right data-closed:slide-out-to-right inset-y-0 right-0 h-full w-[min(20rem,calc(100%-3rem))] border-l pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
+            : "data-open:slide-in-from-bottom data-closed:slide-out-to-bottom inset-x-0 bottom-0 max-h-[85dvh] rounded-t-2xl border-t pb-[env(safe-area-inset-bottom)]",
           className,
         )}
         {...props}
@@ -48,7 +51,10 @@ function SheetContent({
         {children}
         <SheetPrimitive.Close
           data-slot="sheet-close"
-          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 absolute top-[calc(env(safe-area-inset-top)+0.75rem)] right-3 grid size-11 place-items-center rounded-xl transition-colors outline-none focus-visible:ring-3"
+          className={cn(
+            "text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 absolute right-3 grid size-11 place-items-center rounded-xl transition-colors outline-none focus-visible:ring-3",
+            side === "right" ? "top-[calc(env(safe-area-inset-top)+0.75rem)]" : "top-3",
+          )}
         >
           <XIcon className="size-5" />
           <span className="sr-only">Închide</span>
