@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.0](https://github.com/opencity-ro/openbrasov/compare/v0.23.0...v0.24.0) (2026-12-11)
+
+
+### Funcționalități
+
+* **admin:** add the admin access rules, audit log and login attempts ([#95](https://github.com/opencity-ro/openbrasov/issues/95)) ([f45943d](https://github.com/opencity-ro/openbrasov/commit/f45943d065b8ddc8ec7476067e6078ed0481f340))
+
 ## [0.23.0](https://github.com/opencity-ro/openbrasov/compare/v0.22.0...v0.23.0) (2026-12-11)
 
 
