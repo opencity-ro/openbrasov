@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.22.0](https://github.com/opencity-ro/openbrasov/compare/v0.21.0...v0.22.0) (2026-12-11)
+
+
+### Funcționalități
+
+* **report:** suggest category and write report text with Workers AI ([#89](https://github.com/opencity-ro/openbrasov/issues/89)) ([4592991](https://github.com/opencity-ro/openbrasov/commit/459299188833cfe448d1db7d89ff7ad2611c9c36))
+
 ## [0.21.0](https://github.com/opencity-ro/openbrasov/compare/v0.20.0...v0.21.0) (2026-12-07)
 
 
