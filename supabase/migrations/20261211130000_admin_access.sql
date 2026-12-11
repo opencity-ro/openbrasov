@@ -47,18 +47,21 @@ comment on table public.admin_audit is
   'Jurnalul panoului de administrare. Scris doar de pe server, citit doar de admin.';
 
 -- Încercările de intrare în panou, pentru blocarea după prea multe greșeli.
--- Ține doar amprenta adresei IP.
+-- Ține doar amprenta adresei IP. `account` e adevărat când utilizatorul scris
+-- era cel corect: greșelile acelea contează și pentru blocarea contului.
 create table public.admin_login_attempts (
   id bigint generated always as identity primary key,
   ip_hash text not null,
   ok boolean not null,
+  account boolean not null default false,
   created_at timestamptz not null default now()
 );
 
 create index admin_login_attempts_ip_created_idx
   on public.admin_login_attempts (ip_hash, created_at desc);
-create index admin_login_attempts_created_idx
-  on public.admin_login_attempts (created_at desc);
+create index admin_login_attempts_account_created_idx
+  on public.admin_login_attempts (created_at desc)
+  where account;
 
 alter table public.admin_login_attempts enable row level security;
 revoke all on table public.admin_login_attempts from anon, authenticated;
