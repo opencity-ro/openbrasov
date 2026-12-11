@@ -91,6 +91,8 @@ export function emailFor(
   sent: SentReport,
   petitioner: Petitioner,
   point: GeoPoint,
+  /** ID-ul sesizării inițiale, când aceasta o susține. */
+  supports: string | null = null,
 ): ReportEmail {
   return composeEmail({
     category,
@@ -100,6 +102,7 @@ export function emailFor(
     reference: sent.reference,
     detailsUrl: `${window.location.origin}${photosPath(sent.reference, sent.code)}`,
     petitioner,
+    supports: supports ? `${window.location.origin}/sesizare/${supports}` : null,
   });
 }
 
@@ -323,6 +326,7 @@ export function SendBar({
   text,
   notice,
   petitioner,
+  supports = null,
   agreed,
   onInvalid,
   onSent,
@@ -338,6 +342,8 @@ export function SendBar({
   /** Ce află echipa despre sesizare: cum s-a ales categoria, bifele, textul inițial. */
   notice: ReportNotice;
   petitioner: Petitioner;
+  /** ID-ul sesizării pe care o susține aceasta, dacă omul a ales asta. */
+  supports?: string | null;
   /** Omul a bifat că datele sunt corecte și își asumă sesizarea. */
   agreed: boolean;
   /** Semnătura lipsește: câmpurile își arată greșelile. */
@@ -388,6 +394,7 @@ export function SendBar({
     form.append("text_author", notice.textAuthor);
     form.append("original_text", notice.originalText);
     form.append("agreed", "1");
+    if (supports) form.append("supports", supports);
 
     setBusy(true);
     const body = (await fetch("/api/sesizare", { method: "POST", body: form })
@@ -416,7 +423,7 @@ export function SendBar({
       confirmed: false,
       photos: body.photos !== false,
     };
-    const email = emailFor(category, text, sent, petitioner, place.point);
+    const email = emailFor(category, text, sent, petitioner, place.point, supports);
     if (web && tab) tab.location.href = mailLink(choice, email);
     // Fila blocată: ecranul de trimitere arată toate căile, cu copiere.
     onSent(sent, web && !tab ? "manual" : choice);

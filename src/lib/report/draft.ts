@@ -1,5 +1,6 @@
 import type { ReportCategory } from "@/lib/reports/categories";
 
+import type { DuplicateMatch } from "./duplicate";
 import type { GeoPoint, PreparedPhoto } from "./photo";
 
 /**
@@ -36,6 +37,18 @@ export type ReportDetails = {
   guess: CategoryGuess | null;
   checks: string[];
   description: string;
+  /** Ce a găsit verificarea „există deja o sesizare aici” și ce a ales omul. */
+  duplicate?: DuplicateCheck;
+};
+
+/**
+ * Verificarea de duplicate, pentru categoria, bifele, descrierea și locul din
+ * `source`; la orice schimbare a lor se face din nou.
+ */
+export type DuplicateCheck = {
+  source: string;
+  match: DuplicateMatch | null;
+  answer: "support" | "separate" | null;
 };
 
 /**

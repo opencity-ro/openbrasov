@@ -857,6 +857,19 @@
       "heritage": "istoric, monument, fațadă, tencuială, centrul vechi, clădire veche",
       "other": "altceva, alta, diverse"
     },
+    "duplicate": {
+      "title": "Problema e deja sesizată",
+      "body": "Cineva a trimis deja o sesizare pentru ea. Trimite-o și tu la instituții, ca s-o susții: cu cât sunt mai multe sesizări, cu atât e mai greu de ignorat.",
+      "sentOn": "Trimisă pe {date}",
+      "supportedBy": "Susținută de încă {who}",
+      "supportersOne": "o persoană",
+      "supporters": "{n} persoane",
+      "supportersOf": "{n} de persoane",
+      "view": "Vezi sesizarea",
+      "support": "O susțin și eu",
+      "separate": "E altă problemă",
+      "supporting": "Susții sesizarea {reference}."
+    },
     "send": {
       "nameTitle": "Numele tău",
       "nameWhy": "Așa te vede instituția. Nu îți facem cont.",
@@ -937,6 +950,7 @@
         "place": "Locația: {address}",
         "gps": "Coordonatele GPS: {point}",
         "map": "Locația pe hartă: {url}",
+        "supports": "Aceeași problemă a mai fost sesizată de alți cetățeni: {url}",
         "answer": "Vă rog să îmi răspundeți în termenul de 30 de zile prevăzut de art. 8 din OG 27/2002 privind petițiile.",
         "details": "Detaliile complete ale sesizării: {url}",
         "closing": "Cu stimă,",

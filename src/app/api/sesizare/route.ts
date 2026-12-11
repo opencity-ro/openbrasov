@@ -17,6 +17,7 @@ import { looksLikeName, NAME_MAX } from "@/lib/report/petitioner";
 import { notifyTeam } from "@/lib/report/notify";
 import { formatReference } from "@/lib/report/reference";
 import {
+  findByReference,
   mayCreate,
   newCode,
   newPin,
@@ -76,6 +77,8 @@ export async function POST(request: NextRequest) {
   const shortDescription = String(form.get("short_description") ?? "").trim();
   const textAuthor = form.get("text_author");
   const originalText = String(form.get("original_text") ?? "").trim();
+  // Sesizarea pe care o susține aceasta, dacă omul a ales asta la „există deja”.
+  const supports = String(form.get("supports") ?? "").trim();
   if (
     form.get("agreed") !== "1" ||
     !category ||
@@ -97,6 +100,7 @@ export async function POST(request: NextRequest) {
     text.length < TEXT_MIN ||
     text.length > TEXT_MAX ||
     spot.length > SPOT_MAX ||
+    supports.length > 40 ||
     !Number.isFinite(point.latitude) ||
     !Number.isFinite(point.longitude) ||
     !inServiceArea(point)
@@ -116,6 +120,17 @@ export async function POST(request: NextRequest) {
   } = await (await createClient()).auth.getUser();
   const device = await currentDevice(true);
   const { label } = await resolveAddress(point.latitude, point.longitude);
+  // Se leagă doar de o sesizare inițială confirmată; altfel pleacă de sine stătătoare.
+  const original = supports ? await findByReference(admin, supports) : null;
+  const { data: supported } = original
+    ? await admin
+        .from("reports")
+        .select("id")
+        .eq("id", original.reportId)
+        .not("sent_at", "is", null)
+        .is("supports_report_id", null)
+        .maybeSingle<{ id: string }>()
+    : { data: null };
   const address = spot && spot !== label ? `${spot}, ${label}` : label;
 
   const { data: report, error } = await admin
@@ -130,6 +145,7 @@ export async function POST(request: NextRequest) {
         .map((institution) => institution.name)
         .join(", "),
       has_photo: Boolean(photo),
+      supports_report_id: supported?.id ?? null,
     })
     .select("id")
     .single<{ id: string }>();

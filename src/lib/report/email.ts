@@ -37,6 +37,7 @@ export function composeEmail({
   reference,
   detailsUrl,
   petitioner,
+  supports,
 }: {
   category: ReportCategory;
   text: string;
@@ -46,6 +47,8 @@ export function composeEmail({
   /** Pagina sesizării: locul, data și fotografiile. */
   detailsUrl: string;
   petitioner: Petitioner;
+  /** Pagina sesizării inițiale, când aceasta o susține. */
+  supports?: string | null;
 }): ReportEmail {
   const { email } = t.report.send;
   const name = fullName(petitioner);
@@ -62,7 +65,10 @@ export function composeEmail({
       email.place.replace("{address}", address),
       email.gps.replace("{point}", coordinates(point)),
       email.map.replace("{url}", mapsUrl(point)),
-    ].join("\n"),
+      supports ? email.supports.replace("{url}", supports) : null,
+    ]
+      .filter(Boolean)
+      .join("\n"),
     [email.closing, name].join("\n"),
     [
       "—",

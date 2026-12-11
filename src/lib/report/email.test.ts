@@ -87,3 +87,21 @@ describe("linkul spre aplicația de mail", () => {
     expect(decodeURIComponent(link.href)).toContain("Lipește aici textul.");
   });
 });
+
+describe("sesizarea care susține alta", () => {
+  it("trimite și linkul sesizării inițiale", () => {
+    const url = "https://openbrasov.ro/sesizare/1-K7M2QX9A";
+    const supporting = composeEmail({
+      category: "pothole",
+      text: "Groapă mare.",
+      address: "Strada Lungă 10",
+      point: { latitude: 45.6427, longitude: 25.5887 },
+      reference: "2-K7M2QX9B",
+      detailsUrl: "https://openbrasov.ro/sesizare/2-K7M2QX9B/k7m2qx",
+      petitioner: { first: "Ana", last: "Pop", home: "Brașov" },
+      supports: url,
+    });
+    expect(supporting.body).toContain(`sesizată de alți cetățeni: ${url}`);
+    expect(email.body).not.toContain("sesizată de alți cetățeni");
+  });
+});

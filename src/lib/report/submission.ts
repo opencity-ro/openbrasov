@@ -19,8 +19,10 @@ export const UNSENT_KEEP_DAYS = 7;
 /** Cât mai stă o sesizare anulată, în caz că emailul plecase totuși. */
 export const CANCELLED_KEEP_DAYS = 2;
 
-const PER_IP_PER_HOUR = 5;
-const PER_IP_PER_DAY = 20;
+// Local (`pnpm dev`) limitele sunt mai largi, ca sesizările să se poată testa pe rând.
+const DEV = process.env.NODE_ENV === "development";
+const PER_IP_PER_HOUR = DEV ? 30 : 5;
+const PER_IP_PER_DAY = DEV ? 100 : 20;
 
 export type PhotoKind = "principala" | "context";
 export const photoPath = (reportId: string, kind: PhotoKind) => `${reportId}/${kind}`;

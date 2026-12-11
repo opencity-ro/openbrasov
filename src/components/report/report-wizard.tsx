@@ -29,6 +29,7 @@ import {
   type SentReport,
   takeKeepConfirmed,
 } from "@/lib/report/draft";
+import type { DuplicateMatch } from "@/lib/report/duplicate";
 import type { Petitioner } from "@/lib/report/email";
 import { composeLetter, templateProblem } from "@/lib/report/letter";
 import {
@@ -42,6 +43,7 @@ import { REPORT_CATEGORIES } from "@/lib/reports/categories";
 
 import { Actions } from "./actions";
 import { ConsentStep } from "./consent-step";
+import { DuplicateDialog } from "./duplicate-dialog";
 import { CategoryField, DetailsStep, guessIsSure } from "./details-step";
 import { PhotosStep } from "./photos-step";
 import { PlaceStep } from "./place-step";
@@ -237,6 +239,29 @@ export function ReportWizard() {
     scroller.current?.scrollTo({ top: 0 });
   }, [detailsView]);
 
+  // Există deja o sesizare pentru aceeași problemă? Se întreabă o dată pentru
+  // categoria, bifele, descrierea și locul de acum, cât se scrie textul.
+  const duplicate = details.duplicate?.source === problemSource ? details.duplicate : null;
+  const supports =
+    duplicate?.answer === "support" && duplicate.match ? duplicate.match.reference : null;
+  const answerDuplicate = (answer: "support" | "separate") =>
+    setDetails((current) =>
+      current.duplicate ? { ...current, duplicate: { ...current.duplicate, answer } } : current,
+    );
+
+  const checkDuplicate = (form: FormData, source: string) => {
+    if (duplicate) return;
+    void fetch("/api/sesizare/duplicat", { method: "POST", body: form })
+      .then((response) => (response.ok ? response.json() : null))
+      .catch(() => null)
+      .then((answer: { match?: DuplicateMatch | null } | null) =>
+        setDetails((current) => ({
+          ...current,
+          duplicate: { source, match: answer?.match ?? null, answer: null },
+        })),
+      );
+  };
+
   const writeParagraph = () => {
     if (!details.category || !problemSource || !place) return;
     const { category } = details;
@@ -250,6 +275,7 @@ export function ReportWizard() {
     if (place.spot) form.append("spot", place.spot);
     // Prima poză: AI-ul vede din ea câte vehicule sunt, ce fel de problemă e.
     if (photos[0]) form.append("photo", photos[0].blob);
+    checkDuplicate(form, source);
     setWritingProblem(true);
     setEditDetails(false);
     void fetch("/api/sesizare/text", { method: "POST", body: form })
@@ -443,6 +469,11 @@ export function ReportWizard() {
 
         {step === "details" && details.category && place && (
           <>
+            <DuplicateDialog
+              match={duplicate?.answer === null ? duplicate.match : null}
+              onSupport={() => answerDuplicate("support")}
+              onSeparate={() => answerDuplicate("separate")}
+            />
             <DetailsStep
               view={detailsView}
               details={{ ...details, category: details.category }}
@@ -541,6 +572,7 @@ export function ReportWizard() {
                 originalText: paragraph?.original ?? letter,
               }}
               petitioner={petitioner}
+              supports={supports}
               agreed={agreed}
               onInvalid={() => setSignTried(true)}
               onSent={(created, choice) => {
@@ -557,7 +589,7 @@ export function ReportWizard() {
         {step === "send" && sent && details.category && paragraph && place && (
           <SendScreen
             category={details.category}
-            email={emailFor(details.category, letter, sent, petitioner, place.point)}
+            email={emailFor(details.category, letter, sent, petitioner, place.point, supports)}
             sent={sent}
             via={via}
             onConfirmed={() => {
