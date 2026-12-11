@@ -82,8 +82,12 @@ const SECTIONS: LegalSection[] = [
         asta prelucrează adresa IP și date tehnice despre browser, fără cookie-uri de urmărire. Când
         trimiți o poză de pe telefon prin codul QR, poza (deja micșorată și fără date sensibile) stă
         pe serverele noastre doar până o preia calculatorul tău, cel mult 15 minute, apoi se șterge;
-        pentru limita de trimiteri păstrăm o oră amprenta adresei IP, nu adresa însăși. Nu
-        transmitem datele altor terți, cu excepția cazurilor cerute de lege.
+        pentru limita de trimiteri păstrăm o oră amprenta adresei IP, nu adresa însăși. Când faci o
+        sesizare, poza ajunge la Cloudflare Workers AI, ca să propună categoria problemei, iar
+        detaliile bifate și descrierea scrisă de tine, ca să scrie textul sesizării; Cloudflare nu
+        le păstrează după ce răspunde și nu le folosește la antrenarea modelelor. Pentru limita de
+        cereri păstrăm 24 de ore amprenta adresei IP, nu adresa însăși. Nu transmitem datele altor
+        terți, cu excepția cazurilor cerute de lege.
       </p>
     ),
   },
@@ -126,5 +130,5 @@ const SECTIONS: LegalSection[] = [
 ];
 
 export default function PrivacyPage() {
-  return <LegalPage title={t.legal.privacyTitle} updated="2026-12-04" sections={SECTIONS} />;
+  return <LegalPage title={t.legal.privacyTitle} updated="2026-12-07" sections={SECTIONS} />;
 }

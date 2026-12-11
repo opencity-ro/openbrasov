@@ -85,6 +85,18 @@ const SECTIONS: LegalSection[] = [
     ),
   },
   {
+    title: "Textul propus automat",
+    body: (
+      <p>
+        Când faci o sesizare, categoria problemei și textul sesizării sunt propuse automat, cu
+        ajutorul unui model de inteligență artificială, din poza, detaliile și descrierea date de
+        tine. Instituțiile cărora le scrii și temeiul legal vin din tabelul nostru, nu de la model.
+        Propunerea poate greși: verifici și poți modifica textul înainte de a-l trimite, iar
+        răspunderea pentru ce trimiți îți aparține.
+      </p>
+    ),
+  },
+  {
     title: "Codul, numele și datele hărții",
     body: (
       <p>
@@ -120,5 +132,5 @@ const SECTIONS: LegalSection[] = [
 ];
 
 export default function TermsPage() {
-  return <LegalPage title={t.legal.termsTitle} updated="2026-12-01" sections={SECTIONS} />;
+  return <LegalPage title={t.legal.termsTitle} updated="2026-12-07" sections={SECTIONS} />;
 }

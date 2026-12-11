@@ -4,9 +4,10 @@ import { Camera, ImagePlus, Loader2, ShieldCheck, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { t } from "@/lib/messages";
-import type { PreparedPhoto } from "@/lib/report/photo";
+import { MAX_PHOTOS, type PreparedPhoto } from "@/lib/report/photo";
 
 import { PhoneQr } from "./phone-qr";
+import { PhotoRow } from "./photo-row";
 import { PhotoView } from "./photo-view";
 import { usePhotoAdder } from "./use-photo-adder";
 
@@ -18,12 +19,18 @@ import { usePhotoAdder } from "./use-photo-adder";
  */
 export function PhotosStep({
   photos,
+  context,
   onAdd,
   onRemove,
+  onReplace,
+  onContext,
 }: {
   photos: PreparedPhoto[];
+  context: PreparedPhoto | null;
+  onContext: (photo: PreparedPhoto | null) => void;
   onAdd: (photo: PreparedPhoto) => void;
   onRemove: (photo: PreparedPhoto) => void;
+  onReplace: (photo: PreparedPhoto) => void;
 }) {
   const { inputs, preparing, free, openGallery, openCamera } = usePhotoAdder({
     count: photos.length,
@@ -32,13 +39,14 @@ export function PhotosStep({
 
   const photo = photos[0];
   // Același loc, gol sau cu poza: pe telefon lat cât ecranul, pe calculator cât
-  // rămâne din card, ca pasul să aibă aceeași mărime ca ceilalți.
-  const slot = "relative aspect-[4/3] sm:aspect-auto sm:min-h-48 sm:flex-1";
+  // rămâne din card, dar niciodată mai mic decât o poză bine vizibilă; poza de
+  // context de dedesubt nu ia din el, pasul se derulează în card.
+  const slot = "relative aspect-[4/3] sm:aspect-auto sm:min-h-[22rem] sm:flex-1";
 
   return (
     // Pe calculator, codul QR stă în dreapta pozei, ca un al doilea drum până la ea.
-    <div className="flex min-h-0 flex-1 flex-col gap-6 pointer-fine:lg:grid pointer-fine:lg:grid-cols-[minmax(0,1fr)_15rem] pointer-fine:lg:gap-8">
-      <div className="flex min-h-0 flex-1 flex-col gap-5">
+    <div className="flex flex-1 flex-col gap-6 pointer-fine:lg:grid pointer-fine:lg:grid-cols-[minmax(0,1fr)_15rem] pointer-fine:lg:gap-8">
+      <div className="flex flex-1 flex-col gap-5">
         <div className="flex flex-col gap-1.5">
           <h1 className="font-heading text-3xl font-bold">{t.report.photosTitle}</h1>
           <p className="text-muted-foreground leading-relaxed">{t.report.photosHint}</p>
@@ -111,6 +119,17 @@ export function PhotosStep({
           </div>
         )}
 
+        {/* A doua poză arată locul de mai departe; categoria se alege doar din prima. */}
+        <div className="border-border rounded-2xl border p-3">
+          <PhotoRow
+            photo={context}
+            title={t.report.photosContextTitle}
+            hint={t.report.photosContextHint}
+            onAdd={onContext}
+            onRemove={() => onContext(null)}
+          />
+        </div>
+
         <p className="bg-muted/50 text-muted-foreground flex gap-2.5 rounded-xl px-3.5 py-3 text-sm leading-relaxed">
           <ShieldCheck className="text-primary mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <span>
@@ -123,7 +142,8 @@ export function PhotosStep({
       </div>
 
       <div className="hidden pointer-fine:block pointer-fine:lg:self-center">
-        <PhoneQr free={free} onAdd={onAdd} />
+        {/* Poza de pe telefon o înlocuiește pe cea de acum, deci codul primește mereu. */}
+        <PhoneQr free={MAX_PHOTOS} onAdd={onReplace} />
       </div>
     </div>
   );

@@ -1,7 +1,9 @@
+import type { ReportCategory } from "@/lib/reports/categories";
+
 import type { GeoPoint, PreparedPhoto } from "./photo";
 
 /**
- * Sesizarea în lucru, ținută minte în fila curentă: pasul, pozele și locul. Un
+ * Sesizarea în lucru, ținută minte în fila curentă: pasul, pozele, detaliile, locul și textul. Un
  * refresh te lasă exact unde erai, cu tot ce ai pus.
  *
  * Stă în `sessionStorage`: dispare când închizi fila sau după 24 de ore și nu ajunge nicăieri în
@@ -10,19 +12,61 @@ import type { GeoPoint, PreparedPhoto } from "./photo";
  * plin), sesizarea merge mai departe, doar că un refresh o ia de la capăt.
  */
 
-export const REPORT_STEPS = ["photos", "place", "review"] as const;
+export const REPORT_STEPS = ["photos", "details", "place", "review"] as const;
 export type ReportStep = (typeof REPORT_STEPS)[number];
 
 /** Locul ales: punctul de sub pin și, dacă e unul, numele locului de acolo. */
 export type ReportPlace = { point: GeoPoint; spot: string | null };
 
-export type ReportDraft = { step: ReportStep; photos: PreparedPhoto[]; place: ReportPlace | null };
+/** Ce a propus AI-ul din prima poză, ca să nu-l mai întrebăm la fiecare refresh. */
+export type CategoryGuess = {
+  photoId: string;
+  category: ReportCategory | null;
+  confidence: number;
+};
+
+/**
+ * Ce e problema: categoria (propusă din poză sau aleasă de om), bifele și
+ * descrierea. `picked` spune că omul a ales singur categoria, deci propunerea
+ * AI-ului nu i-o mai schimbă.
+ */
+export type ReportDetails = {
+  category: ReportCategory | null;
+  picked: boolean;
+  guess: CategoryGuess | null;
+  checks: string[];
+  description: string;
+};
+
+/** Textul sesizării și din ce a fost scris, ca să se scrie din nou doar când ceva s-a schimbat. */
+export type ReportText = { value: string; source: string; failed?: boolean };
+
+export const EMPTY_DETAILS: ReportDetails = {
+  category: null,
+  picked: false,
+  guess: null,
+  checks: [],
+  description: "",
+};
+
+export type ReportDraft = {
+  step: ReportStep;
+  photos: PreparedPhoto[];
+  /** Poza de context: locul de mai departe; nu intră la alegerea categoriei. */
+  context: PreparedPhoto | null;
+  place: ReportPlace | null;
+  details: ReportDetails;
+  text: ReportText | null;
+};
 
 type StoredPhoto = Omit<PreparedPhoto, "blob" | "url"> & { data: string };
 type StoredDraft = {
   step: ReportStep;
   photos: StoredPhoto[];
+  context?: StoredPhoto | null;
   place: ReportPlace | null;
+  details?: ReportDetails;
+  text?: ReportText | null;
   /** Când a fost începută, în milisecunde. */
   started: number;
 };
@@ -47,20 +91,28 @@ export function toDataUrl(blob: Blob): Promise<string> {
   });
 }
 
+async function store({ id, blob, width, height, location }: PreparedPhoto): Promise<StoredPhoto> {
+  let data = encoded.get(id);
+  if (!data) {
+    data = await toDataUrl(blob);
+    encoded.set(id, data);
+  }
+  return { id, width, height, location, data };
+}
+
+async function restore({ data, ...photo }: StoredPhoto): Promise<PreparedPhoto> {
+  const blob = await fetch(data).then((response) => response.blob());
+  encoded.set(photo.id, data);
+  return { ...photo, blob, url: URL.createObjectURL(blob) };
+}
+
 export async function saveDraft(draft: ReportDraft): Promise<void> {
   try {
-    const photos = await Promise.all(
-      draft.photos.map(async ({ id, blob, width, height, location }) => {
-        let data = encoded.get(id);
-        if (!data) {
-          data = await toDataUrl(blob);
-          encoded.set(id, data);
-        }
-        return { id, width, height, location, data };
-      }),
-    );
+    const photos = await Promise.all(draft.photos.map(store));
+    const context = draft.context && (await store(draft.context));
     started ??= Date.now();
-    const stored: StoredDraft = { step: draft.step, photos, place: draft.place, started };
+    const { step, place, details, text } = draft;
+    const stored: StoredDraft = { step, photos, context, place, details, text, started };
     window.sessionStorage.setItem(KEY, JSON.stringify(stored));
   } catch {
     // Fără stocare, sesizarea rămâne doar în pagină.
@@ -79,21 +131,21 @@ export async function loadDraft(): Promise<ReportDraft | null> {
     }
     started = stored.started;
 
-    const photos = await Promise.all(
-      stored.photos.map(async ({ data, ...photo }) => {
-        const blob = await fetch(data).then((response) => response.blob());
-        encoded.set(photo.id, data);
-        return { ...photo, blob, url: URL.createObjectURL(blob) };
-      }),
-    );
-    // Fără poze sau fără loc, pașii de după nu au ce arăta: te întorci unde lipsește ceva.
+    const photos = await Promise.all(stored.photos.map(restore));
+    const context = stored.context ? await restore(stored.context) : null;
+    const details = stored.details ?? EMPTY_DETAILS;
+    // Fără poze, categorie sau loc, pașii de după nu au ce arăta: te întorci unde lipsește ceva.
+    const after = (step: ReportStep) =>
+      REPORT_STEPS.indexOf(stored.step) > REPORT_STEPS.indexOf(step);
     const step: ReportStep =
       photos.length === 0
         ? "photos"
-        : stored.step === "review" && !stored.place
-          ? "place"
-          : stored.step;
-    return { step, photos, place: stored.place };
+        : after("details") && !details.category
+          ? "details"
+          : after("place") && !stored.place
+            ? "place"
+            : stored.step;
+    return { step, photos, context, place: stored.place, details, text: stored.text ?? null };
   } catch {
     return null;
   }

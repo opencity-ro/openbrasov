@@ -19,7 +19,7 @@ import { join } from "node:path";
 import sharp from "sharp";
 
 /** Ridică numărul odată cu orice schimbare de set: fișierele se servesc cu cache de un an. */
-const VERSION = 2;
+const VERSION = 3;
 
 const SIZE = 128;
 const OUT = join(process.cwd(), "public", "report-icons", String(VERSION));
@@ -42,6 +42,7 @@ const ICONS = {
   pothole: { base: fluent("Construction"), badge: fluent("Hole") },
   crosswalk_marking: { base: fluent("Construction"), badge: fluent("Children crossing") },
   road_marking: { base: fluent("Construction"), badge: fluent("Motorway") },
+  roadworks: { base: fluent("Construction"), badge: fluent("Pick") },
 
   // Interdicția ca insignă, nu peste tot semnul: pusă la mărime întreagă, fața ei
   // albă acoperea „P"-ul și parcarea ajungea să arate ca ocuparea domeniului public.
@@ -55,6 +56,7 @@ const ICONS = {
   commercial_space: { base: fluent("Convenience store") },
 
   sidewalk: { base: fluent("Person walking", true) },
+  snow_ice: { base: fluent("Snowflake") },
   street_lighting: { base: fluent("Light bulb") },
   water_or_heating: { base: fluent("Droplet") },
   green_space: { base: fluent("Deciduous tree") },
@@ -82,6 +84,7 @@ const ICONS = {
   signage: { base: fluent("No entry") },
   noise: { base: fluent("Speaker high volume") },
   accessibility: { base: fluent("Wheelchair symbol") },
+  unsafe_building: { base: fluent("Derelict house") },
   heritage: { base: fluent("Classical building") },
   other: { base: fluent("Round pushpin") },
 

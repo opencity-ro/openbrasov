@@ -36,6 +36,8 @@ const DOMAINS: { key: keyof typeof t.home.categoryGroups; items: ReportCategory[
     items: [
       "pothole",
       "sidewalk",
+      "snow_ice",
+      "roadworks",
       "crosswalk_marking",
       "road_marking",
       "traffic_light",
@@ -75,6 +77,7 @@ const DOMAINS: { key: keyof typeof t.home.categoryGroups; items: ReportCategory[
       "public_space_occupation",
       "illegal_street_vending",
       "commercial_space",
+      "unsafe_building",
       "heritage",
     ],
   },

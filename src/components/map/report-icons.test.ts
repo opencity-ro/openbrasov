@@ -13,7 +13,7 @@ import { RESOLVED_BADGE, reportIconUrl } from "./report-icons";
  * hartă ca un pin gol, iar un fișier rămas în urmă ar fi trimis degeaba în
  * pachet — de asta se numără aici, față de folderul adevărat.
  */
-const FOLDER = join(process.cwd(), "public", "report-icons", "2");
+const FOLDER = join(process.cwd(), "public", "report-icons", "3");
 
 const onDisk = new Set(
   readdirSync(FOLDER)

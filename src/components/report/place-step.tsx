@@ -25,6 +25,7 @@ import type { ReportPlace } from "@/lib/report/draft";
 import type { GeoPoint } from "@/lib/report/photo";
 import { nearestAddress, preloadAddresses, type PlaceResult } from "@/lib/search/places";
 
+import { Actions } from "./actions";
 import { PlaceSearch } from "./place-search";
 
 /** Sub zoomul ăsta, un punct pe hartă acoperă câteva străzi: prea vag pentru o sesizare. */
@@ -300,8 +301,7 @@ export function PlaceStep({
   }, []);
 
   return (
-    // Pe telefon, cardul de jos păstrează o margine față de capătul ecranului.
-    <div className="flex min-h-0 flex-1 flex-col gap-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-0">
+    <div className="flex flex-1 flex-col gap-4">
       <div className="flex flex-col gap-1">
         <h1 className="font-heading text-2xl font-bold sm:text-3xl">{t.report.placeTitle}</h1>
         <p className="text-muted-foreground text-sm leading-relaxed sm:text-base">
@@ -351,7 +351,6 @@ export function PlaceStep({
         <span className="bg-foreground/60 pointer-events-none absolute top-1/2 left-1/2 z-10 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full" />
       </div>
 
-      {/* Pe ecran lat locul ales și butoanele stau pe același rând, ca harta să aibă loc. */}
       <div className="border-border bg-card flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center sm:py-3">
         <div className="flex min-h-6 items-start gap-2 sm:min-w-0 sm:flex-1" aria-live="polite">
           <MapPin className="text-primary mt-0.5 size-5 shrink-0" aria-hidden="true" />
@@ -378,24 +377,24 @@ export function PlaceStep({
             {t.report.placeFromPhoto}
           </Button>
         )}
-
-        <div className="flex shrink-0 gap-2">
-          <Button type="button" variant="outline" size="xl" className="text-sm" onClick={onBack}>
-            <ArrowLeft aria-hidden="true" />
-            {t.report.back}
-          </Button>
-          <Button
-            type="button"
-            size="xl"
-            className="flex-1 text-sm sm:flex-none"
-            disabled={!ready}
-            onClick={() => view && onConfirm(view.place)}
-          >
-            {t.report.next}
-            <ArrowRight aria-hidden="true" />
-          </Button>
-        </div>
       </div>
+
+      <Actions>
+        <Button type="button" variant="outline" size="xl" className="text-sm" onClick={onBack}>
+          <ArrowLeft aria-hidden="true" />
+          {t.report.back}
+        </Button>
+        <Button
+          type="button"
+          size="xl"
+          className="flex-1 text-sm sm:flex-none"
+          disabled={!ready}
+          onClick={() => view && onConfirm(view.place)}
+        >
+          {t.report.next}
+          <ArrowRight aria-hidden="true" />
+        </Button>
+      </Actions>
     </div>
   );
 }

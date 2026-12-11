@@ -322,6 +322,14 @@
     border: 3px solid var(--background);
   }
 
+  /* Derularea dintr-un card: bară subțire, care rezervă locul ei, ca
+   * conținutul să nu se miște când apare. */
+  .scroll-area {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--muted-foreground) 45%, transparent) transparent;
+    scrollbar-gutter: stable;
+  }
+
   a {
     text-decoration-thickness: from-font;
     text-underline-offset: 0.18em;

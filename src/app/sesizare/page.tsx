@@ -30,7 +30,7 @@ export default function NewReportPage() {
             Ce e vizual în pas (poza, harta) umple ce rămâne. Pe telefon cardul ține
             tot ecranul, cu butoanele jos.
           */}
-          <div className="sm:bg-card sm:border-border flex flex-1 flex-col sm:min-h-[clamp(34rem,calc(100dvh-7rem-1px),44rem)] sm:flex-none sm:rounded-3xl sm:border sm:p-8 sm:shadow-xl">
+          <div className="sm:bg-card sm:border-border flex flex-1 flex-col sm:h-[clamp(34rem,calc(100dvh-7rem-1px),44rem)] sm:flex-none sm:rounded-3xl sm:border sm:p-8 sm:shadow-xl">
             <ReportWizard />
           </div>
         </main>
