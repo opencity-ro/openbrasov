@@ -1,10 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import {
-  findByReference,
-  ownerToken,
-  sameSecret,
-} from "@/lib/report/submission";
+import { findByReference, ownerToken, sameSecret } from "@/lib/report/submission";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
