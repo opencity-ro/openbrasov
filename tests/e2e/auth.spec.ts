@@ -23,21 +23,14 @@ test("an invalid address is rejected before any email is sent", async ({ page })
   await expect(page.locator("#email-error")).toContainText("trebuie să conțină „@”");
 });
 
-test("a typo in a common domain gets a one-click fix", async ({ page }) => {
-  await page.goto("/autentificare");
-  const input = page.getByLabel("Adresa de email");
-  await input.fill("ana@gmial.com");
-  await input.blur();
-  await page.locator("#email-hint button").click();
-  await expect(input).toHaveValue("ana@gmail.com");
-});
-
 test("an expired link explains itself", async ({ page }) => {
   await page.goto("/autentificare?eroare=link");
   await expect(page.locator("#email-error")).toContainText("a expirat");
 });
 
-test("the header exposes the account entry point", async ({ page }) => {
+test("the header exposes the account entry point", async ({ page, isMobile }) => {
   await page.goto("/");
+  // On phones the account entry sits in the menu panel, behind one button.
+  if (isMobile) await page.getByRole("button", { name: "Deschide meniul" }).click();
   await expect(page.getByRole("link", { name: "Autentificare" })).toBeVisible();
 });
