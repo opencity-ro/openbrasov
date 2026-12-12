@@ -32,5 +32,6 @@ test("the header exposes the account entry point", async ({ page, isMobile }) =>
   await page.goto("/");
   // On phones the account entry sits in the menu panel, behind one button.
   if (isMobile) await page.getByRole("button", { name: "Deschide meniul" }).click();
-  await expect(page.getByRole("link", { name: "Autentificare" })).toBeVisible();
+  // Antetul arată intrarea după ce verifică sesiunea; pe un server abia pornit durează.
+  await expect(page.getByRole("link", { name: "Autentificare" })).toBeVisible({ timeout: 15_000 });
 });
