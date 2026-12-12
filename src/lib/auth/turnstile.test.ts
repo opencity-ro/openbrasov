@@ -72,7 +72,23 @@ describe("isHuman", () => {
     expect(await isHuman("XXXX.DUMMY.TOKEN.XXXX", null)).toBe(true);
 
     vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("CI", "");
     cloudflareSays(testKeyAnswer);
     expect(await isHuman("XXXX.DUMMY.TOKEN.XXXX", null)).toBe(false);
+  });
+
+  it("cheile de test merg în build-ul de producție doar în CI, niciodată pe Vercel", async () => {
+    vi.stubEnv("TURNSTILE_SECRET_KEY", "1x0000000000000000000000000000000AA");
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("CI", "true");
+    const testKeyAnswer = { success: true, metadata: { result_with_testing_key: true } };
+
+    vi.stubEnv("VERCEL", "");
+    cloudflareSays(testKeyAnswer);
+    expect(await isHuman("XXXX.DUMMY.TOKEN.XXXX", null, "report")).toBe(true);
+
+    vi.stubEnv("VERCEL", "1");
+    cloudflareSays(testKeyAnswer);
+    expect(await isHuman("XXXX.DUMMY.TOKEN.XXXX", null, "report")).toBe(false);
   });
 });

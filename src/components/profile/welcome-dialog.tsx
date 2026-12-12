@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import type { Pending } from "@/components/profile/welcome-form";
@@ -19,10 +20,12 @@ const WelcomeForm = dynamic(() =>
  * ar purta partea dinainte de „@" din adresa de email.
  *
  * Stă în layout și se uită singură, în browser, dacă e cazul să apară; paginile
- * rămân statice.
+ * rămân statice. Nu apare cât omul face o sesizare: numele îl scrie oricum la
+ * semnătură, iar fereastra ar întrerupe drumul.
  */
 export function WelcomeDialog() {
   const [pending, setPending] = useState<Pending | null>(null);
+  const reporting = usePathname().startsWith("/sesizare/noua");
 
   useEffect(() => {
     const supabase = createClient();
@@ -56,6 +59,6 @@ export function WelcomeDialog() {
     return () => subscription.unsubscribe();
   }, []);
 
-  if (!pending) return null;
+  if (!pending || reporting) return null;
   return <WelcomeForm key={pending.name} pending={pending} onDone={() => setPending(null)} />;
 }

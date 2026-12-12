@@ -4,14 +4,14 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Runs the e2e job on any branch, by hand, before a merge.
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 env:
-  NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
-  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_dummy
   NEXT_TELEMETRY_DISABLED: 1
 
 jobs:
@@ -20,6 +20,9 @@ jobs:
     name: check
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_dummy
     steps:
       - uses: actions/checkout@v6
 
@@ -74,14 +77,22 @@ jobs:
       - if: steps.gate.outputs.run == 'true'
         run: pnpm build
 
-  # A real browser with WebGL is the only place the map can be proven to render,
-  # so this stays — just off the critical path. It runs after a merge, ahead of
-  # anything reaching production, and never blocks a pull request or a release.
+  # The site used like a person would, in a real browser, after every merge:
+  # the map, signing in and a whole report, desktop and phone. It runs against
+  # a throwaway Supabase started here from the migrations, so nothing reaches
+  # production. Off the critical path: it never blocks a pull request or a
+  # release. On failure, the report artifact holds a screenshot and a trace of
+  # the step that broke.
   e2e:
     name: e2e
-    if: github.event_name == 'push'
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
+    env:
+      # Cloudflare's public test keys: the widget always passes, and the server
+      # accepts them only in this CI run, never on Vercel.
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+      TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
     steps:
       - uses: actions/checkout@v6
       - run: corepack enable
@@ -90,6 +101,16 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Start a throwaway Supabase with the migrations
+        run: pnpm exec supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta
+      - name: Point the app at it
+        run: |
+          status="$(pnpm exec supabase status -o json)"
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$(jq -r .API_URL <<<"$status")"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$(jq -r .PUBLISHABLE_KEY <<<"$status")"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$(jq -r .SERVICE_ROLE_KEY <<<"$status")"
+          } >> "$GITHUB_ENV"
       - name: Cache Playwright browsers
         uses: actions/cache@v5
         with:

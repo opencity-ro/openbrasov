@@ -13,6 +13,8 @@ export default defineConfig({
   use: {
     baseURL,
     trace: "on-first-retry",
+    // La o picare, raportul arată ecranul exact unde s-a oprit.
+    screenshot: "only-on-failure",
   },
   projects: [
     {
