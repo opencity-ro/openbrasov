@@ -972,7 +972,14 @@
       "cancelAsk": "Ești sigur că vrei să anulezi sesizarea? Dacă ai trimis deja emailul, nu anula: instituția l-a primit. Anulată, se șterge în 2 zile.",
       "cancelYes": "Da, anulează",
       "cancelNo": "Nu",
-      "undoFailed": "Nu am putut șterge sesizarea pregătită. Mai încearcă o dată."
+      "undoFailed": "Nu am putut șterge sesizarea pregătită. Mai încearcă o dată.",
+      "rating": {
+        "title": "Cât de bine a scris AI-ul descrierea?",
+        "hint": "Alege de la 1 la 5 stele.",
+        "thanks": "Mulțumim! Nota s-a salvat.",
+        "star": "{n} din 5 stele",
+        "failed": "Nota nu s-a salvat. Mai încearcă o dată."
+      }
     },
     "publicPage": {
       "title": "Sesizarea {reference}",

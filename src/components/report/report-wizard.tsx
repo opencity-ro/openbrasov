@@ -592,10 +592,12 @@ export function ReportWizard() {
             email={emailFor(details.category, letter, sent, petitioner, place.point, supports)}
             sent={sent}
             via={via}
+            aiWritten={paragraph.ai === true}
             onConfirmed={() => {
               forgetPetitionerInTab();
               setSent({ ...sent, confirmed: true });
             }}
+            onRated={(rating) => setSent({ ...sent, rating })}
             onRestart={restart}
           />
         )}

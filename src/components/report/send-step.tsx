@@ -53,6 +53,7 @@ import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
 import { Actions } from "./actions";
+import { AiRating } from "./ai-rating";
 
 /**
  * Trimiterea. Pe pasul 4, sub verificare: semnătura (numele și domiciliul, care
@@ -684,14 +685,19 @@ export function SendScreen({
   email,
   sent,
   via,
+  aiWritten,
   onConfirmed,
+  onRated,
   onRestart,
 }: {
   category: ReportCategory;
   email: ReportEmail;
   sent: SentReport;
   via: SendChoice | null;
+  /** Textul e scris de AI: doar atunci cerem o notă pentru el. */
+  aiWritten: boolean;
   onConfirmed: () => void;
+  onRated: (rating: number) => void;
   /** Anulată sau gata: o sesizare nouă, de la capăt. */
   onRestart: () => void;
 }) {
@@ -832,6 +838,8 @@ export function SendScreen({
             </p>
           </div>
         </section>
+
+        {aiWritten && <AiRating sent={sent} onRated={onRated} />}
 
         <div className="flex min-w-0 flex-col gap-5">
           {!confirmed && <BccWarning />}
