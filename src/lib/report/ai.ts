@@ -98,7 +98,12 @@ type Message = {
 };
 
 /** Răspunsul AI-ului, deja citit ca JSON, sau `null` la orice problemă. */
-async function run(messages: Message[], schema: object, maxTokens: number): Promise<unknown> {
+async function run(
+  messages: Message[],
+  schema: object,
+  maxTokens: number,
+  temperature = 0,
+): Promise<unknown> {
   const account = process.env.CLOUDFLARE_ACCOUNT_ID;
   const token = process.env.CLOUDFLARE_AI_TOKEN;
   if (!account || !token) return null;
@@ -114,7 +119,7 @@ async function run(messages: Message[], schema: object, maxTokens: number): Prom
           messages,
           response_format: { type: "json_schema", json_schema: { name: "raspuns", schema } },
           max_tokens: maxTokens,
-          temperature: 0,
+          temperature,
           chat_template_kwargs: { enable_thinking: false },
         }),
         signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -300,7 +305,11 @@ const tidy = (text: unknown) =>
  * O încercare, cu ce nu e în regulă la ea. La a doua încercare, AI-ul își vede
  * răspunsul de data trecută și ce a fost greșit la el.
  */
-async function attempt(report: ReportInput, previous?: Attempt): Promise<Attempt> {
+async function attempt(
+  report: ReportInput,
+  temperature: number,
+  previous?: Attempt,
+): Promise<Attempt> {
   const messages: Message[] = [
     { role: "system", content: WRITE_PROMPT },
     { role: "user", content: input(report) },
@@ -311,7 +320,7 @@ async function attempt(report: ReportInput, previous?: Attempt): Promise<Attempt
       content: `Răspunsul tău: ${JSON.stringify({ fapte: previous.facts, efect: previous.effect })}\nNu e bun: ${previous.problems.join("; ")}. Scrie-l din nou, respectând toate regulile.`,
     });
   }
-  const answer = (await run(messages, WRITE_SCHEMA, 800)) as {
+  const answer = (await run(messages, WRITE_SCHEMA, 800, temperature)) as {
     poza_arata_problema?: unknown;
     detalii_contrazise?: unknown;
     fapte?: unknown;
@@ -343,17 +352,19 @@ async function attempt(report: ReportInput, previous?: Attempt): Promise<Attempt
 /**
  * Faptele și efectul, scrise de AI.
  * Un răspuns care nu trece de verificări se mai cere o dată, cu motivele;
- * `null` dacă nici atunci nu iese bun sau dacă AI-ul nu răspunde.
+ * `null` dacă nici atunci nu iese bun sau dacă AI-ul nu răspunde. Cu `again`
+ * (butonul „Scrie din nou”), AI-ul scrie mai liber, ca să iasă altă variantă.
  */
-export async function writeProblem(report: ReportInput): Promise<Problem | null> {
-  let result = await attempt(report);
+export async function writeProblem(report: ReportInput, again = false): Promise<Problem | null> {
+  const temperature = again ? 0.7 : 0;
+  let result = await attempt(report, temperature);
   if (result.problems[0] === "poza nu se potrivește") {
     // Fără poză, AI-ul are de lucru doar cu bife sau o descriere cu sens; altfel, șablonul.
     const rest = report.details.length > 0 || looksLikeText(report.description);
-    return rest ? writeProblem({ ...report, photo: null }) : null;
+    return rest ? writeProblem({ ...report, photo: null }, again) : null;
   }
   if (result.problems.length > 0 && result.problems[0] !== "fără răspuns") {
-    result = await attempt(report, result);
+    result = await attempt(report, temperature, result);
   }
   if (result.problems.length > 0) {
     console.warn("Textul AI a fost respins:", result.problems.join("; "));

@@ -57,12 +57,15 @@ export async function POST(request: NextRequest) {
   const [written, { label, kind }] = await Promise.all([
     (material ? takeAiTurn("text") : Promise.resolve(false)).then((allowed) =>
       allowed
-        ? writeProblem({
-            category,
-            details,
-            description,
-            photo: photo ? photoDataUrl(photo) : null,
-          })
+        ? writeProblem(
+            {
+              category,
+              details,
+              description,
+              photo: photo ? photoDataUrl(photo) : null,
+            },
+            form.get("again") === "1",
+          )
         : null,
     ),
     resolveAddress(point.latitude, point.longitude),
