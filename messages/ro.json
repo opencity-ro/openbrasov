@@ -926,7 +926,7 @@
       "copyFailed": "Nu am putut copia. Selectează textul de mână.",
       "platform": "Poți depune sesizarea și pe platforma Primăriei, cu contul tău de acolo.",
       "platformButton": "Platforma Primăriei",
-      "expireNote": "Dacă emailul nu ajunge la noi în 7 zile, sesizarea se șterge.",
+      "expireNote": "Dacă emailul nu ajunge la noi în 2 zile, sesizarea se șterge.",
       "doneTitle": "Sesizarea a plecat",
       "doneBody": "Am primit copia: emailul a plecat la instituție. Ea are 30 de zile să îți răspundă, pe emailul tău. Sesizarea e acum pe hartă.",
       "doneMap": "Vezi pe hartă",
