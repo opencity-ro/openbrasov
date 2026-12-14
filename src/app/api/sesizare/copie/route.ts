@@ -1,7 +1,6 @@
-import { after, NextResponse, type NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 
 import { isSignedWebhook } from "@/lib/email/webhook";
-import { notifyTeam } from "@/lib/report/notify";
 import { referenceFromProof } from "@/lib/report/reference";
 import { findByReference, markSent } from "@/lib/report/submission";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -58,8 +57,6 @@ export async function POST(request: NextRequest) {
     if (!link) continue;
     // Eroare la bază: Resend reîncearcă webhookul mai târziu.
     if (!(await markSent(admin, link.reportId))) return answer(500);
-    // Emailul de confirmare către echipă pleacă o singură dată, oricine confirmă primul.
-    after(() => notifyTeam(admin, link.reportId, "confirmed"));
   }
   return answer(200);
 }

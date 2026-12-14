@@ -1,6 +1,5 @@
-import { after, NextResponse, type NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 
-import { notifyTeam } from "@/lib/report/notify";
 import { proofAddress } from "@/lib/report/reference";
 import { findByReference, markSent, ownerToken, sameSecret } from "@/lib/report/submission";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -48,7 +47,6 @@ export async function POST(request: NextRequest) {
   let sent = Boolean(data?.sent_at);
   if (!sent && (await copyArrivedLocally(reference)) && (await markSent(admin, link.reportId))) {
     sent = true;
-    after(() => notifyTeam(admin, link.reportId, "confirmed"));
   }
   return NextResponse.json({ ok: true, sent }, { headers: NO_STORE });
 }

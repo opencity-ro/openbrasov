@@ -33,7 +33,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 import { TURNSTILE_FIELD } from "@/lib/auth/turnstile-field";
 import { t } from "@/lib/messages";
 import type { ReportNotice } from "@/lib/report/details";
-import { keepConfirmedOnce, type ReportPlace, type SentReport } from "@/lib/report/draft";
+import { draftAge, keepConfirmedOnce, type ReportPlace, type SentReport } from "@/lib/report/draft";
 import {
   appMailLink,
   composeEmail,
@@ -394,6 +394,10 @@ export function SendBar({
     form.append("short_description", notice.description);
     form.append("text_author", notice.textAuthor);
     form.append("original_text", notice.originalText);
+    if (notice.categoryMs !== null) form.append("category_ms", String(notice.categoryMs));
+    if (notice.textMs !== null) form.append("text_ms", String(notice.textMs));
+    const age = draftAge();
+    if (age !== null) form.append("create_ms", String(age));
     form.append("agreed", "1");
     if (supports) form.append("supports", supports);
 

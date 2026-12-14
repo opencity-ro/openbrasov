@@ -137,4 +137,7 @@ export type ReportNotice = {
   description: string;
   textAuthor: "ai" | "template";
   originalText: string;
+  /** Cât au durat categoria din poză și scrierea textului, în milisecunde. */
+  categoryMs: number | null;
+  textMs: number | null;
 };

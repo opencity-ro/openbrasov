@@ -978,7 +978,7 @@
       "cancelNo": "Nu",
       "undoFailed": "Nu am putut șterge sesizarea pregătită. Mai încearcă o dată.",
       "rating": {
-        "title": "Cât de bine a scris AI-ul descrierea?",
+        "title": "Cât de bine a generat AI-ul descrierea?",
         "thanks": "Mulțumim pentru feedbackul tău!",
         "star": "{n} din 5 stele",
         "failed": "Nota nu s-a salvat. Mai încearcă o dată."
