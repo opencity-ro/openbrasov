@@ -61,7 +61,7 @@ test("a guest sends a report and rates the AI text", async ({ page }) => {
   });
 
   // Nota pentru AI: 4 stele, salvată pe server, apoi schimbată în 2.
-  const rating = page.getByRole("radiogroup", { name: "Cât de bine a scris AI-ul descrierea?" });
+  const rating = page.getByRole("radiogroup", { name: "Cât de bine a generat AI-ul descrierea?" });
   await expect(rating).toBeVisible();
   const saved = page.waitForResponse("**/api/sesizare/nota");
   // Omul apasă steaua, nu butonul radio ascuns de sub ea.

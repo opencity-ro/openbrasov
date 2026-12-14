@@ -77,6 +77,11 @@ export async function POST(request: NextRequest) {
   const shortDescription = String(form.get("short_description") ?? "").trim();
   const textAuthor = form.get("text_author");
   const originalText = String(form.get("original_text") ?? "").trim();
+  // Timpii măsurați în pagină, doar pentru statistici: o valoare ciudată se pierde, nu oprește sesizarea.
+  const duration = (name: string, max: number) => {
+    const value = Number(form.get(name) ?? NaN);
+    return Number.isInteger(value) && value >= 0 && value <= max ? value : null;
+  };
   // Sesizarea pe care o susține aceasta, dacă omul a ales asta la „există deja”.
   const supports = String(form.get("supports") ?? "").trim();
   if (
@@ -170,6 +175,9 @@ export async function POST(request: NextRequest) {
     short_description: shortDescription,
     text_author: textAuthor,
     original_text: originalText,
+    category_ms: duration("category_ms", 600_000),
+    text_ms: duration("text_ms", 600_000),
+    create_ms: duration("create_ms", 86_400_000),
   });
   if (detailsError) {
     console.error("Detaliile sesizării nu au putut fi salvate:", detailsError.message);

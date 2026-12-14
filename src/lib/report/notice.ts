@@ -35,7 +35,42 @@ export type NoticeData = {
   email: ReportEmail;
   /** Pozele atașate, în ordine: `cid`-ul și ce e fiecare. */
   photos: { cid: string; label: string }[];
+  /** Timpii măsurați în pagină, în milisecunde, și nota dată textului AI. */
+  categoryMs: number | null;
+  textMs: number | null;
+  createMs: number | null;
+  rating: number | null;
 };
+
+/** O durată pe înțeles: „2,4 s” sau „3 min 05 s”. */
+export function formatDuration(ms: number): string {
+  if (ms < 60_000) return `${(ms / 1000).toFixed(1).replace(".", ",")} s`;
+  const seconds = Math.round(ms / 1000);
+  return `${Math.floor(seconds / 60)} min ${String(seconds % 60).padStart(2, "0")} s`;
+}
+
+/** Timpii și nota, în ordinea pașilor sesizării. */
+export function noticeMetrics(data: NoticeData): [string, string][] {
+  const ai = data.textAuthor === "ai";
+  return [
+    [
+      "Categoria găsită de AI în",
+      data.categoryMs === null ? "AI-ul nu a fost folosit" : formatDuration(data.categoryMs),
+    ],
+    [
+      ai ? "Textul scris de AI în" : "Textul scris după șablon în",
+      data.textMs === null ? "Nemăsurat" : formatDuration(data.textMs),
+    ],
+    [
+      "Nota dată textului AI",
+      !ai ? "Nu se aplică" : data.rating ? `${data.rating} din 5 stele` : "Necompletată",
+    ],
+    [
+      "Timpul total de creare",
+      data.createMs === null ? "Nemăsurat" : formatDuration(data.createMs),
+    ],
+  ];
+}
 
 export type DiffPart = { kind: "same" | "del" | "ins"; text: string };
 
@@ -115,6 +150,7 @@ export function composeNotice(data: NoticeData): { subject: string; html: string
   const author =
     data.textAuthor === "ai" ? "Scris de AI" : "Scris după șablon (AI-ul nu a fost disponibil)";
   const changed = !sameText(data.originalText, data.finalText);
+  const metrics = noticeMetrics(data);
   const status = data.status === "draft" ? "Ciornă" : "Confirmată";
   const statusNote =
     data.status === "draft"
@@ -147,6 +183,9 @@ export function composeNotice(data: NoticeData): { subject: string; html: string
     ...(changed
       ? ["Textul inițial:", data.originalText.trim(), "", "Textul trimis:", data.finalText.trim()]
       : [data.finalText.trim()]),
+    "",
+    "Timpi și notă:",
+    ...metrics.map(([name, value]) => `${name}: ${value}`),
     "",
     "Emailul către instituție (domiciliul ascuns):",
     `Către: ${data.email.to.join(", ")}`,
@@ -254,6 +293,10 @@ export function composeNotice(data: NoticeData): { subject: string; html: string
         (changed
           ? `<p style="margin:0 0 8px;font-size:13px;color:${MUTED};">Ce a schimbat omul (<span style="background:#fde2e1;color:#a4161a;">șters</span>, <span style="background:#dcf3e3;color:#0a5c2b;">adăugat</span>):</p>${box(diff)}<p style="margin:16px 0 8px;font-size:13px;color:${MUTED};">Textul trimis:</p>${box(paragraphs(data.finalText))}`
           : box(paragraphs(data.finalText))),
+    )}
+    ${section(
+      "Timpi și notă",
+      table(metrics.map(([name, value]) => row(escape(name), escape(value))).join("")),
     )}
     ${section(
       "Emailul către instituție",

@@ -29,7 +29,7 @@ export async function notifyTeam(
   const to = process.env.REPORT_COPIES_TO || LEGAL_CONTACT;
 
   const columns =
-    "petitioner_name, category_source, ai_category, checks, short_description, text_author, original_text";
+    "petitioner_name, category_source, ai_category, checks, short_description, text_author, original_text, ai_rating, category_ms, text_ms, create_ms";
   const query =
     status === "confirmed"
       ? admin
@@ -47,6 +47,10 @@ export async function notifyTeam(
     short_description: string;
     text_author: "ai" | "template";
     original_text: string;
+    ai_rating: number | null;
+    category_ms: number | null;
+    text_ms: number | null;
+    create_ms: number | null;
   }>();
   // Confirmarea a plecat deja, sau sesizarea e de dinainte de detalii.
   if (!details) return;
@@ -142,6 +146,10 @@ export async function notifyTeam(
         petitioner: { first: details.petitioner_name, last: "", home: "[ascuns]" },
       }),
       photos: attachments.map(({ cid, label }) => ({ cid, label })),
+      categoryMs: details.category_ms,
+      textMs: details.text_ms,
+      createMs: details.create_ms,
+      rating: details.ai_rating,
     });
     await sendEmail({
       from: "reports",

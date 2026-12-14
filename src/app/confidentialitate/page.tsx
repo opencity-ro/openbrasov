@@ -50,10 +50,11 @@ const SECTIONS: LegalSection[] = [
         <li>
           <strong>Detaliile interne ale sesizării.</strong> Odată cu sesizarea primim prenumele și
           numele cu care semnezi (fără domiciliu), bifele și descrierea scurtă, textul așa cum l-a
-          scris AI-ul și dacă categoria a ales-o AI-ul sau tu. Le folosim ca să verificăm sesizările
-          și să îmbunătățim textele scrise automat. Ni le trimitem pe email, cu pozele și textul,
-          când alegi aplicația de mail și încă o dată când se confirmă trimiterea. Se șterg de pe
-          serverele noastre odată cu sesizarea.
+          scris AI-ul, dacă categoria a ales-o AI-ul sau tu, nota dată textului și cât au durat
+          pașii (căutarea categoriei, scrierea textului, toată sesizarea). Le folosim ca să
+          verificăm sesizările și să îmbunătățim textele scrise automat. Ni le trimitem pe email, cu
+          pozele și textul, când alegi aplicația de mail și încă o dată când se confirmă trimiterea.
+          Se șterg de pe serverele noastre odată cu sesizarea.
         </li>
         <li>
           <strong>Domiciliul</strong> îl scrii în pagină și intră doar în emailul pe care îl trimiți

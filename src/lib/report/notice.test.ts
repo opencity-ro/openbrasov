@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { categorySource } from "./details";
-import { composeNotice, wordDiff } from "./notice";
+import { composeNotice, formatDuration, wordDiff } from "./notice";
 
 describe("cum s-a ales categoria", () => {
   it("deosebește AI, AI schimbat, AI eșuat și fără AI", () => {
@@ -49,7 +49,36 @@ const base = {
     subject: "Sesizare Groapă – Strada Lungă",
     body: "Corpul emailului",
   },
+  categoryMs: null,
+  textMs: 4_400,
+  createMs: 185_000,
+  rating: null,
 };
+
+describe("timpii și nota", () => {
+  it("scrie duratele pe înțeles", () => {
+    expect(formatDuration(2_400)).toBe("2,4 s");
+    expect(formatDuration(185_000)).toBe("3 min 05 s");
+  });
+
+  it("îi pune în ordinea pașilor și spune ce lipsește", () => {
+    const { text } = composeNotice(base);
+    const order = [
+      "Categoria găsită de AI în: AI-ul nu a fost folosit",
+      "Textul scris de AI în: 4,4 s",
+      "Nota dată textului AI: Necompletată",
+      "Timpul total de creare: 3 min 05 s",
+    ].map((line) => text.indexOf(line));
+    expect(order.every((index) => index > 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(composeNotice({ ...base, rating: 4 }).text).toContain(
+      "Nota dată textului AI: 4 din 5 stele",
+    );
+    expect(composeNotice({ ...base, textAuthor: "template" }).text).toContain(
+      "Nota dată textului AI: Nu se aplică",
+    );
+  });
+});
 
 describe("emailul pentru echipă", () => {
   it("spune ce lipsește și că textul a rămas neatins", () => {

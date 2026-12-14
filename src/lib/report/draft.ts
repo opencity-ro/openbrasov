@@ -24,6 +24,8 @@ export type CategoryGuess = {
   photoId: string;
   category: ReportCategory | null;
   confidence: number;
+  /** Cât a durat răspunsul, în milisecunde. */
+  ms?: number;
 };
 
 /**
@@ -63,6 +65,8 @@ export type ReportText = {
   ai?: boolean;
   /** Textul cum a venit, înainte de orice modificare a omului. */
   original?: string;
+  /** Cât a durat scrierea lui, în milisecunde. */
+  ms?: number;
 };
 
 export const EMPTY_DETAILS: ReportDetails = {
@@ -212,6 +216,11 @@ export async function loadDraft(): Promise<ReportDraft | null> {
   } catch {
     return null;
   }
+}
+
+/** Câte milisecunde au trecut de când a început sesizarea din filă. */
+export function draftAge(): number | null {
+  return started === null ? null : Date.now() - started;
 }
 
 export function clearDraft() {

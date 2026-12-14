@@ -192,6 +192,7 @@ export function ReportWizard() {
     let live = true;
     const form = new FormData();
     form.append("photo", first.blob);
+    const start = performance.now();
     void fetch("/api/sesizare/categorie", { method: "POST", body: form })
       .then((response) => (response.ok ? response.json() : null))
       .catch(() => null)
@@ -211,7 +212,12 @@ export function ReportWizard() {
               : (proposed ?? current.category);
           return {
             ...current,
-            guess: { photoId: first.id, category, confidence },
+            guess: {
+              photoId: first.id,
+              category,
+              confidence,
+              ms: Math.round(performance.now() - start),
+            },
             category: next,
             picked: fresh ? false : current.picked,
             checks: next === current.category ? current.checks : [],
@@ -280,6 +286,7 @@ export function ReportWizard() {
     checkDuplicate(form, source);
     setWritingProblem(true);
     setEditDetails(false);
+    const start = performance.now();
     void fetch("/api/sesizare/text", { method: "POST", body: form })
       .then((response) => (response.ok ? response.json() : null))
       .catch(() => null)
@@ -297,7 +304,13 @@ export function ReportWizard() {
             false,
             details.checks,
           );
-        setProblemText({ value: written, source, ai: answer?.ai === true, original: written });
+        setProblemText({
+          value: written,
+          source,
+          ai: answer?.ai === true,
+          original: written,
+          ms: Math.round(performance.now() - start),
+        });
       });
   };
 
@@ -574,6 +587,8 @@ export function ReportWizard() {
                 textAuthor: paragraph?.ai ? "ai" : "template",
                 // O ciornă de dinainte nu știe textul inițial: cel de acum e cel mai bun răspuns.
                 originalText: paragraph?.original ?? letter,
+                categoryMs: details.guess?.ms ?? null,
+                textMs: paragraph?.ms ?? null,
               }}
               petitioner={petitioner}
               supports={supports}
