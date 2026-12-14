@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.0](https://github.com/opencity-ro/openbrasov/compare/v0.24.0...v0.25.0) (2026-12-14)
+
+
+### Funcționalități
+
+* **report:** rate the AI text and test a whole report after every merge ([#97](https://github.com/opencity-ro/openbrasov/issues/97)) ([c93b5ef](https://github.com/opencity-ro/openbrasov/commit/c93b5efccbe228716402ade179a0a1099844601a))
+
 ## [0.24.0](https://github.com/opencity-ro/openbrasov/compare/v0.23.0...v0.24.0) (2026-12-11)
 
 
