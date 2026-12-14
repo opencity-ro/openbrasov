@@ -234,7 +234,16 @@ export function DetailsStep({
       >
         <LogoLoader size={84} />
         <div className="flex flex-col gap-1.5">
-          <p className="font-heading text-xl font-semibold">{t.report.detailsWriting}</p>
+          <p className="font-heading text-xl font-semibold">
+            {t.report.detailsWritingTitle}
+            {/* Punctele apar unul câte unul: . .. ... */}
+            <span
+              aria-hidden="true"
+              className="animate-dots inline-block motion-reduce:animate-none"
+            >
+              ...
+            </span>
+          </p>
           <p className="text-muted-foreground text-sm">{t.report.detailsWritingHint}</p>
         </div>
       </div>
