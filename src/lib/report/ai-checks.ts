@@ -72,7 +72,7 @@ export function textProblems(
   const problems: string[] = [];
   if (facts.length > 400 + description.length * 1.5) problems.push("fapte prea lungi");
   if (effect.length < 30) problems.push("efect lipsă sau prea scurt");
-  if (effect.length > 300) problems.push("efect prea lung");
+  if (effect.length > 380) problems.push("efect prea lung");
   for (const [name, text] of [
     ["fapte", facts],
     ["efect", effect],

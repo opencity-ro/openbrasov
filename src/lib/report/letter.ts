@@ -105,11 +105,13 @@ const continuing = (text: string) =>
   /^\p{Lu}(?!\p{Lu})/u.test(text) ? text.charAt(0).toLowerCase() + text.slice(1) : text;
 
 /**
- * Legea categoriei. La animale sălbatice, legea pe care o avem e doar despre
- * urs: o cităm numai când omul a bifat „Urs”, altfel paragraful rămâne fără lege.
+ * Legea categoriei. La animale sălbatice, OUG 81/2021 e doar despre urs: o
+ * cităm când omul a bifat „Urs”; la orice alt animal, legea vânătorii.
  */
 const lawFor = (category: ReportCategory, details: readonly string[]) =>
-  category === "wildlife" && !details.includes("Urs") ? "" : letter.law[category];
+  category === "wildlife" && details.includes("Urs")
+    ? letter.law.wildlife_bear
+    : letter.law[category];
 
 /**
  * Sesizarea întreagă, în trei paragrafe. Cu `lead`, faptele (scrise de AI ca

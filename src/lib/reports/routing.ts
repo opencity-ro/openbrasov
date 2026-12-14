@@ -388,6 +388,11 @@ export const CATEGORY_ROUTES: Record<ReportCategory, Route> = {
     emergency: "112",
     basis: [
       cite("OUG 81/2021", "art. 2 alin. (3) și (4)", "echipa de intervenție condusă de primar"),
+      cite(
+        "Legea 407/2006",
+        "art. 34 alin. (1)",
+        "în localitate, gestionarul fondului cinegetic intervine la cererea consiliului local",
+      ),
       cite("Legea 407/2006", "art. 23 alin. (1) lit. x)", "hrănirea urșilor este interzisă"),
     ],
   },
