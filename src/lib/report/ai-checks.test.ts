@@ -28,6 +28,22 @@ describe("verificarea textului scris de AI", () => {
     expect(textProblems({ facts, effect }, input)).toEqual([]);
   });
 
+  it("respinge formulările goale, care nu spun nimic instituției", () => {
+    const wild = { details: ["Animal rănit"], description: "" };
+    expect(
+      textProblems(
+        {
+          facts: "Un animal rănit a fost identificat în zona respectivă.",
+          effect: "Prezența lui necesită intervenție pentru a preveni accidentele în zonă.",
+        },
+        wild,
+      ),
+    ).toEqual([
+      "formulare goală în fapte: a fost identificat",
+      "formulare goală în efect: necesită intervenție",
+    ]);
+  });
+
   it("primește fapte goale când nu e nimic bifat și descrierea n-are sens", () => {
     expect(textProblems({ facts: "", effect }, { details: [], description: "asdfgh" })).toEqual([]);
   });

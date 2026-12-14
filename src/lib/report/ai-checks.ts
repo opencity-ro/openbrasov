@@ -41,6 +41,13 @@ const FORBIDDEN =
   /subsemnat|stimat|aduc la cuno|la adresa|vă rog|vă solicit|solicităm|\blegea?\b|\bart\.|\bO\.?U?\.?G\.?\b|ordonanț|petiți|cu stimă|\d{6,}|@/i;
 
 /**
+ * Formulări care nu spun nimic: locul e deja în deschidere, iar cererea în
+ * ultimul paragraf. „A fost identificat” ascunde ce anume e acolo.
+ */
+const FILLER =
+  /în zona respectivă|la locația menționată|a fost (identificat|observat|semnalat)\p{L}*|necesită (o )?intervenți\p{L}*|se impune intervenți\p{L}*|trebuie luate măsuri/iu;
+
+/**
  * Ce identifică un vehicul, dar nu ajută instituția: marca, modelul, culoarea,
  * numărul. Instituția vede vehiculul la fața locului și în poză.
  */
@@ -72,6 +79,8 @@ export function textProblems(
   ]) {
     const found = text.match(FORBIDDEN)?.[0];
     if (found) problems.push(`interzis în ${name}: ${found}`);
+    const empty = text.match(FILLER)?.[0];
+    if (empty) problems.push(`formulare goală în ${name}: ${empty}`);
   }
   for (const detail of details) {
     const text = `${facts} ${effect}`;

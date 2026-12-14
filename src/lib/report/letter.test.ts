@@ -80,6 +80,15 @@ describe("scrisoarea sesizării", () => {
     expect(letter).toContain("în zona Tractorul (coordonate GPS: 45.64213, 25.58891)");
   });
 
+  it("citează legea urșilor doar când omul a bifat „Urs”", () => {
+    const place = { label: "Strada Lungă 12", kind: "street" as const, spot: null, point };
+    const law = (details: string[]) =>
+      composeLetter("wildlife", place, { facts: "", effect: "" }, false, details);
+    expect(law(["Urs", "Animalul e încă acolo"])).toContain("OUG nr. 81/2021");
+    expect(law(["Animal rănit"])).not.toContain("urs");
+    expect(law([])).not.toContain("OUG nr. 81/2021");
+  });
+
   it("nu scrie „la adresa Lângă”: reperul vine cu literă mică", () => {
     for (const kind of ["landmark", "street"] as const) {
       const letter = composeLetter(

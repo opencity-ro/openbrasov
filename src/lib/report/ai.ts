@@ -194,8 +194,10 @@ Ai trei surse, toate despre aceeași problemă. Le folosești împreună, dar di
 - Nu explici cauze pe care nu le-ai primit și nu inventezi nimic: fără cifre, dimensiuni, date sau detalii care nu sunt în poză, în bife sau în descriere.
 - Dacă nu ai nimic util din nicio sursă, "fapte" este "".
 - Fără adresă, fără „Vă aduc la cunoștință", fără cereri, fără legi.
+- Locul e deja în deschidere: nu scrii „în zona respectivă", „la locația menționată" sau „la adresa de mai sus". Nu scrii „a fost identificat", „a fost observat", „a fost semnalat": spui direct ce este acolo („Un animal sălbatic rănit se află...").
+- Despre ce n-a fost bifat sau descris nu spui nimic: dacă nu e numit animalul (urs, mistreț), scrii „un animal sălbatic", fără să ghicești specia.
 
-"efect": o singură propoziție, concretă, de 15-35 de cuvinte, despre consecința problemei, ca într-o sesizare: pe cine afectează și cum (siguranța pietonilor sau a circulației, accesul persoanelor cu dizabilități sau cu cărucioare, accesul într-o clădire, igiena, sănătatea, liniștea, aspectul zonei). Pornește de la faptele concrete, nu de la categorie în general: dacă vehiculul blochează o intrare, efectul spune că accesul în clădire e îngreunat. Fără exagerări, fără cifre, fără legi, fără cereri.
+"efect": o singură propoziție, concretă, de 15-35 de cuvinte, despre consecința problemei, ca într-o sesizare: pe cine afectează și cum (siguranța pietonilor sau a circulației, accesul persoanelor cu dizabilități sau cu cărucioare, accesul într-o clădire, igiena, sănătatea, liniștea, aspectul zonei). Pornește de la faptele concrete, nu de la categorie în general: dacă vehiculul blochează o intrare, efectul spune că accesul în clădire e îngreunat. Fără exagerări, fără cifre, fără legi, fără cereri: nu scrii „necesită intervenție", „se impune intervenția" sau „trebuie luate măsuri" (cererea e în paragraful 3), ci ce se poate întâmpla din cauza problemei.
 
 Exemplul 1.
 Deschiderea: Vă aduc la cunoștință că la adresa [...], ...
@@ -229,7 +231,13 @@ Exemplul 5.
 Deschiderea: Vă aduc la cunoștință că la adresa [...], ...
 Categoria: Marcaj rutier șters
 Descrierea cetățeanului: """csdfsgf hds gdsjgb dshigb asdhuvbd"""
-Răspuns: {"ciorna_fapte": "...", "ciorna_efect": "...", "fapte": "", "efect": "Lipsa marcajelor îngreunează orientarea participanților la trafic și afectează siguranța circulației."}`;
+Răspuns: {"ciorna_fapte": "...", "ciorna_efect": "...", "fapte": "", "efect": "Lipsa marcajelor îngreunează orientarea participanților la trafic și afectează siguranța circulației."}
+
+Exemplul 6.
+Deschiderea: Vă aduc la cunoștință că la adresa [...], ...
+Categoria: Animal sălbatic în oraș
+Detalii bifate: „animal rănit", „animalul se află încă în zonă"
+Răspuns: {"ciorna_fapte": "...", "ciorna_efect": "...", "fapte": "Un animal sălbatic rănit se află încă pe domeniul public.", "efect": "Animalul rănit poate reacționa imprevizibil dacă este abordat de trecători, iar fără îngrijire de specialitate starea lui se poate agrava."}`;
 
 const WRITE_SCHEMA = {
   type: "object",

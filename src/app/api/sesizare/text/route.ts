@@ -76,6 +76,7 @@ export async function POST(request: NextRequest) {
         { label, kind, spot: spot || null, point },
         problem,
         written !== null,
+        details,
       ),
       ai: written !== null,
     },

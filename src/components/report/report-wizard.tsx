@@ -292,6 +292,8 @@ export function ReportWizard() {
             category,
             { label: "Brașov", kind: "code", spot: place.spot, point: place.point },
             templateProblem(category, details.checks, details.description),
+            false,
+            details.checks,
           );
         setProblemText({ value: written, source, ai: answer?.ai === true, original: written });
       });
