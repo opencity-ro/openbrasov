@@ -391,6 +391,8 @@
     "detailsTextTitle": "Verifică textul",
     "detailsText": "Textul sesizării",
     "detailsTextHint": "Verifică textul și modifică-l, dacă este cazul, înainte de trimitere.",
+    "detailsTextAiTitle": "Descriere generată cu AI.",
+    "detailsTextAiHint": "AI-ul poate face greșeli. Verifică textul și asigură-te că toate detaliile sunt corecte înainte de a continua.",
     "detailsRewrite": "Scrie din nou",
     "detailsNeeded": "Bifează una dintre opțiunile de mai sus sau scrie pe scurt ce e problema.",
     "detailsDescriptionNeeded": "Scrie pe scurt ce e problema.",
@@ -882,7 +884,7 @@
       "homePlaceholder": "ex.: Str. Lungă nr. 10, ap. 2, Brașov",
       "remember": "Ține minte pe acest dispozitiv",
       "rememberNote": "(doar în acest browser)",
-      "agree": "Confirm că datele sunt corecte și îmi asum sesizarea.",
+      "agree": "Confirm că toate datele sunt corecte și îmi asum sesizarea.",
       "agreeHint": "Bifează confirmarea ca să poți trimite.",
       "firstNeeded": "Scrie-ți prenumele.",
       "lastNeeded": "Scrie-ți numele.",
@@ -977,7 +979,6 @@
       "undoFailed": "Nu am putut șterge sesizarea pregătită. Mai încearcă o dată.",
       "rating": {
         "title": "Cât de bine a scris AI-ul descrierea?",
-        "hint": "Alege de la 1 la 5 stele.",
         "thanks": "Mulțumim! Nota s-a salvat.",
         "star": "{n} din 5 stele",
         "failed": "Nota nu s-a salvat. Mai încearcă o dată."

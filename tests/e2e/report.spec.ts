@@ -48,7 +48,7 @@ test("a guest sends a report and rates the AI text", async ({ page }) => {
   await page.getByLabel("Prenume").fill("Andrei");
   await page.getByLabel("Nume", { exact: true }).fill("Popescu");
   await page.getByPlaceholder("ex.: Str. Lungă nr. 10, ap. 2, Brașov").fill("Str. Lungă nr. 10");
-  await page.getByRole("checkbox", { name: /Confirm că datele sunt corecte/ }).check();
+  await page.getByRole("checkbox", { name: /Confirm că toate datele sunt corecte/ }).check();
 
   // Trimiterea, din „Altă aplicație” (fără fereastră nouă).
   const send = page.getByRole("button", { name: "Altă aplicație" });

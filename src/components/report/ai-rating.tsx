@@ -44,24 +44,21 @@ export function AiRating({
     else toast.error(text.failed);
   };
 
+  // O întrebare secundară: fără card, centrată la finalul ecranului, despărțită
+  // de textul de deasupra printr-o linie, ca să nu se amestece cu el.
   return (
     <section
       aria-labelledby={`${id}-title`}
-      className="border-border bg-card flex flex-col gap-3 rounded-3xl border p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
+      className="border-border mt-2 flex flex-col items-center gap-2 border-t pt-6 text-center"
     >
-      <div className="flex flex-col gap-1">
-        <h2 id={`${id}-title`} className="font-heading text-lg font-bold">
-          {text.title}
-        </h2>
-        <p className="text-muted-foreground text-sm" aria-live="polite">
-          {rating ? text.thanks : text.hint}
-        </p>
-      </div>
+      <p id={`${id}-title`} className="font-heading text-base font-semibold">
+        {text.title}
+      </p>
       <div
         role="radiogroup"
         aria-labelledby={`${id}-title`}
         aria-busy={busy || undefined}
-        className="-ml-1.5 flex shrink-0 sm:ml-0"
+        className="flex"
         onMouseLeave={() => setHover(0)}
       >
         {STARS.map((value) => (
@@ -93,6 +90,9 @@ export function AiRating({
           </label>
         ))}
       </div>
+      <p className="text-muted-foreground min-h-5 text-sm" aria-live="polite">
+        {rating ? text.thanks : null}
+      </p>
     </section>
   );
 }

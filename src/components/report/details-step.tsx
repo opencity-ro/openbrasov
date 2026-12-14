@@ -1,6 +1,14 @@
 "use client";
 
-import { AlertCircle, Check, ChevronsUpDown, Phone, RefreshCw, Sparkles } from "lucide-react";
+import {
+  AlertCircle,
+  Check,
+  ChevronsUpDown,
+  Phone,
+  RefreshCw,
+  Sparkles,
+  TriangleAlert,
+} from "lucide-react";
 import { useId, useState } from "react";
 
 import { LogoLoader } from "@/components/brand/logo-loader";
@@ -275,9 +283,20 @@ export function DetailsStep({
             className="min-h-80 sm:text-base"
             onChange={(event) => onParagraph(event.target.value)}
           />
-          <p id={ids.hint} className="text-muted-foreground text-sm">
-            {t.report.detailsTextHint}
-          </p>
+          {/* Textul scris de AI poate greși: avertizarea e roșie, cât să nu treacă neobservată. */}
+          {paragraph.ai ? (
+            <p id={ids.hint} className="text-destructive flex items-start gap-2 text-sm leading-5">
+              <TriangleAlert className="mt-px size-4 shrink-0" aria-hidden="true" />
+              <span>
+                <strong className="font-semibold">{t.report.detailsTextAiTitle}</strong>{" "}
+                {t.report.detailsTextAiHint}
+              </span>
+            </p>
+          ) : (
+            <p id={ids.hint} className="text-muted-foreground text-sm">
+              {t.report.detailsTextHint}
+            </p>
+          )}
         </div>
       </div>
     );

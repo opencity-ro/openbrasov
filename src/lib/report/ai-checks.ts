@@ -45,7 +45,7 @@ const FORBIDDEN =
  * ultimul paragraf. „A fost identificat” ascunde ce anume e acolo.
  */
 const FILLER =
-  /în zona respectivă|la locația menționată|a fost (identificat|observat|semnalat)\p{L}*|necesită (o )?intervenți\p{L}*|se impune intervenți\p{L}*|trebuie luate măsuri/iu;
+  /\b(zona|spațiul|segmentul|locul|perimetrul|terenul|porțiunea)( \p{L}+)? respectiv\p{L}*|\p{L}+(ul|ului|a|ei) respectiv\p{L}*|se constată prezența|se (află|găsește|găsesc) în zonă|la locația menționată|a fost (identificat|observat|semnalat)\p{L}*|necesită (o )?intervenți\p{L}*|se impune intervenți\p{L}*|trebuie luate măsuri/iu;
 
 /**
  * Ce identifică un vehicul, dar nu ajută instituția: marca, modelul, culoarea,
@@ -82,6 +82,13 @@ export function textProblems(
     const empty = text.match(FILLER)?.[0];
     if (empty) problems.push(`formulare goală în ${name}: ${empty}`);
   }
+  // Efectul spune urmarea, nu faptele încă o dată: cinci cuvinte la rând, aceleași
+  // în fapte și în efect, sunt aceeași frază spusă de două ori.
+  const words = (text: string) => plain(text).match(/[a-z]+/g) ?? [];
+  const runs = (list: string[]) => list.slice(0, -4).map((_, i) => list.slice(i, i + 5).join(" "));
+  const told = new Set(runs(words(facts)));
+  const repeated = runs(words(effect)).find((run) => told.has(run));
+  if (repeated) problems.push(`efectul repetă faptele: „${repeated}”`);
   for (const detail of details) {
     const text = `${facts} ${effect}`;
     if (!mentions(text, detail) && !mentions(text, formalDetail(detail))) {

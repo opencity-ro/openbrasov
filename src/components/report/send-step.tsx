@@ -839,8 +839,6 @@ export function SendScreen({
           </div>
         </section>
 
-        {aiWritten && <AiRating sent={sent} onRated={onRated} />}
-
         <div className="flex min-w-0 flex-col gap-5">
           {!confirmed && <BccWarning />}
 
@@ -895,6 +893,8 @@ export function SendScreen({
           {!confirmed && (
             <p className="text-muted-foreground text-sm">{t.report.send.expireNote}</p>
           )}
+
+          {aiWritten && <AiRating sent={sent} onRated={onRated} />}
 
           {asking && !confirmed && (
             <div
