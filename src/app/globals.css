@@ -16,6 +16,17 @@
     }
   }
 
+  /* Cele trei puncte de după „Se generează textul”: apar unul câte unul. */
+  --animate-dots: dots 1.6s steps(4, jump-none) infinite;
+  @keyframes dots {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+
   /* Cursorul din căsuțele codului de conectare. */
   --animate-caret-blink: caret-blink 1.2s ease-out infinite;
   @keyframes caret-blink {

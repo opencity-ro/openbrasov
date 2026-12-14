@@ -21,6 +21,12 @@ const OUR_HOSTS = (() => {
  * Cloudflare), în producție refuză, ca o configurare greșită să nu lase ușa
  * deschisă.
  */
+/**
+ * Testele E2E din CI: build de producție pe mașina GitHub, cu cheile de test
+ * Cloudflare. Pe Vercel `VERCEL` e mereu setat, deci acolo nu se aplică.
+ */
+const ciTestRun = () => process.env.CI === "true" && !process.env.VERCEL;
+
 export async function isHuman(
   token: string,
   ip: string | null,
@@ -51,10 +57,12 @@ export async function isHuman(
     };
     if (result.success !== true) return false;
 
-    // Cheile de test Cloudflare (folosite local) nu întorc acțiunea și răspund cu
-    // alt domeniu. Le acceptăm doar în afara producției: acolo ar însemna o
-    // configurare greșită, care ar lăsa ușa deschisă oricui.
-    if (result.metadata?.result_with_testing_key) return process.env.NODE_ENV !== "production";
+    // Cheile de test Cloudflare (folosite local și în testele E2E) nu întorc
+    // acțiunea și răspund cu alt domeniu. Le acceptăm doar în afara producției:
+    // acolo ar însemna o configurare greșită, care ar lăsa ușa deschisă oricui.
+    if (result.metadata?.result_with_testing_key) {
+      return process.env.NODE_ENV !== "production" || ciTestRun();
+    }
 
     // Cu cheile reale: dovada trebuie să vină de pe formularul cerut și, în
     // producție, de pe domeniul nostru.

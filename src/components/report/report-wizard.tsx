@@ -262,7 +262,7 @@ export function ReportWizard() {
       );
   };
 
-  const writeParagraph = () => {
+  const writeParagraph = (again = false) => {
     if (!details.category || !problemSource || !place) return;
     const { category } = details;
     const source = problemSource;
@@ -273,6 +273,8 @@ export function ReportWizard() {
     form.append("latitude", String(place.point.latitude));
     form.append("longitude", String(place.point.longitude));
     if (place.spot) form.append("spot", place.spot);
+    // „Scrie din nou” cere altă variantă, nu același text încă o dată.
+    if (again) form.append("again", "1");
     // Prima poză: AI-ul vede din ea câte vehicule sunt, ce fel de problemă e.
     if (photos[0]) form.append("photo", photos[0].blob);
     checkDuplicate(form, source);
@@ -292,6 +294,8 @@ export function ReportWizard() {
             category,
             { label: "Brașov", kind: "code", spot: place.spot, point: place.point },
             templateProblem(category, details.checks, details.description),
+            false,
+            details.checks,
           );
         setProblemText({ value: written, source, ai: answer?.ai === true, original: written });
       });
@@ -483,7 +487,7 @@ export function ReportWizard() {
               onParagraph={(value) =>
                 problemSource && setProblemText({ ...paragraph, value, source: problemSource })
               }
-              onRewrite={writeParagraph}
+              onRewrite={() => writeParagraph(true)}
             />
             <Actions>
               <Button
@@ -592,10 +596,12 @@ export function ReportWizard() {
             email={emailFor(details.category, letter, sent, petitioner, place.point, supports)}
             sent={sent}
             via={via}
+            aiWritten={paragraph.ai === true}
             onConfirmed={() => {
               forgetPetitionerInTab();
               setSent({ ...sent, confirmed: true });
             }}
+            onRated={(rating) => setSent({ ...sent, rating })}
             onRestart={restart}
           />
         )}

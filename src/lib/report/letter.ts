@@ -105,6 +105,15 @@ const continuing = (text: string) =>
   /^\p{Lu}(?!\p{Lu})/u.test(text) ? text.charAt(0).toLowerCase() + text.slice(1) : text;
 
 /**
+ * Legea categoriei. La animale sălbatice, OUG 81/2021 e doar despre urs: o
+ * cităm când omul a bifat „Urs”; la orice alt animal, legea vânătorii.
+ */
+const lawFor = (category: ReportCategory, details: readonly string[]) =>
+  category === "wildlife" && details.includes("Urs")
+    ? letter.law.wildlife_bear
+    : letter.law[category];
+
+/**
  * Sesizarea întreagă, în trei paragrafe. Cu `lead`, faptele (scrise de AI ca
  * să înceapă cu lucrul văzut: „Un autoturism este parcat...") intră chiar în
  * prima frază, după loc. Altfel, deschiderea numește problema după categorie,
@@ -115,6 +124,7 @@ export function composeLetter(
   place: LetterPlace,
   { facts, effect }: Problem,
   lead = false,
+  details: readonly string[] = [],
 ): string {
   const clean = (text: string) => text.replace(/\s+/g, " ").trim();
   const shown = clean(facts);
@@ -129,7 +139,7 @@ export function composeLetter(
           .join(" ");
   return [
     opening,
-    [clean(effect), letter.law[category]].filter(Boolean).join(" "),
+    [clean(effect), lawFor(category, details)].filter(Boolean).join(" "),
     letter.request.replace("{request}", t.report.requests[category]),
   ].join("\n\n");
 }

@@ -98,7 +98,12 @@ type Message = {
 };
 
 /** Răspunsul AI-ului, deja citit ca JSON, sau `null` la orice problemă. */
-async function run(messages: Message[], schema: object, maxTokens: number): Promise<unknown> {
+async function run(
+  messages: Message[],
+  schema: object,
+  maxTokens: number,
+  temperature = 0,
+): Promise<unknown> {
   const account = process.env.CLOUDFLARE_ACCOUNT_ID;
   const token = process.env.CLOUDFLARE_AI_TOKEN;
   if (!account || !token) return null;
@@ -114,7 +119,7 @@ async function run(messages: Message[], schema: object, maxTokens: number): Prom
           messages,
           response_format: { type: "json_schema", json_schema: { name: "raspuns", schema } },
           max_tokens: maxTokens,
-          temperature: 0,
+          temperature,
           chat_template_kwargs: { enable_thinking: false },
         }),
         signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -186,16 +191,20 @@ Ai trei surse, toate despre aceeași problemă. Le folosești împreună, dar di
 
 "fapte": ce se constată la fața locului, în 1-3 propoziții. Prima propoziție continuă deschiderea primită („Vă aduc la cunoștință că la adresa [...], ...") și începe cu lucrul văzut, prezentat pentru prima oară, ca subiect: „Un autoturism este parcat...", „Pe partea carosabilă s-a format o groapă...", „Marcajul trecerii de pietoni s-a șters...", „Un vehicul care pare abandonat...". Nu începi cu „Vehiculul", „Groapa" sau alt lucru despre care nu s-a spus încă nimic. Apoi scrii ce mai e important despre el.
 - Ce spun bifele, poza și descrierea despre același lucru apare o singură dată: nu repeta aceeași idee cu alte cuvinte și nu scrie pleonasme („tot trotuarul în întregime" devine „tot trotuarul"). Fără gerunziu legat de alt subiect: nu „Accesul este blocat, fiind nevoiți să ocolească", ci „Accesul este blocat, iar pietonii sunt nevoiți să ocolească".
-- Cuvintele preluate din descriere le scrii corect, cu diacritice („bancile" devine „băncile"). Despre oameni scrii neutru, fără să ghicești cine sunt: „mamele cu cărucior" devine „persoanele cu cărucioare".
+- Cuvintele preluate din descriere le scrii corect, cu diacritice („bancile" devine „băncile"). Despre oameni scrii neutru, fără să ghicești cine sunt: „mamele cu cărucior" devine „persoanele cu cărucioare". Grupurile spuse de cetățean rămân cum sunt, fără nume: „2 biciclisti" devine „doi bicicliști", nu „două persoane pe biciclete"; „un copil", „copiii", „pietonii", „vârstnicii" rămân așa („un copil s-a lovit", nu „o persoană de vârstă copilă s-a lovit").
 - Descrierea poate avea greșeli, lipsă de diacritice sau argou: scrii totul în română literară, cu diacritice (ă, â, î, ș, ț), la persoana a treia, ton formal și obiectiv. Doar cuvinte românești, niciun cuvânt în altă limbă.
-- Numele proprii (cartiere, străzi, parcuri, instituții) le scrii exact cum le-a scris cetățeanul, cu majusculă și cu diacriticele lor (de exemplu „racadau" devine „Răcădău", „livada postei" devine „Livada Poștei"); nu le schimbi și nu le ghicești.
+- Numele proprii (cartiere, străzi, parcuri, instituții) le scrii exact cum le-a scris cetățeanul, cu majusculă și cu diacriticele lor (de exemplu „racadau" devine „Răcădău", „livada postei" devine „Livada Poștei"); nu le schimbi și nu le ghicești. Le declini după rolul din frază: „în fața Școlii nr. 15", nu „în fața Școala 15"; „lângă Parcul Tractorul", „pe Strada Lungă".
 - Nu schimbi sensul sau precizia: „de cateva luni" rămâne „de câteva luni", „de 2 ani" rămâne „de 2 ani", „până la 3 noaptea" devine „până la ora 3 noaptea". „Aproximativ" scrii doar dacă cetățeanul a spus „vreo", „cam" sau „aproximativ".
 - O întâmplare o păstrezi fără nume („bunica mea a căzut" devine „o persoană în vârstă a căzut").
 - Nu explici cauze pe care nu le-ai primit și nu inventezi nimic: fără cifre, dimensiuni, date sau detalii care nu sunt în poză, în bife sau în descriere.
 - Dacă nu ai nimic util din nicio sursă, "fapte" este "".
 - Fără adresă, fără „Vă aduc la cunoștință", fără cereri, fără legi.
+- Locul e deja în deschidere: nu scrii „în zona respectivă", „la locația menționată" sau „la adresa de mai sus". Nu scrii „a fost identificat", „a fost observat", „a fost semnalat": spui direct ce este acolo („Un animal sălbatic rănit se află...").
+- Despre ce n-a fost bifat sau descris nu spui nimic: dacă nu e numit animalul (urs, mistreț), scrii „un animal sălbatic", fără să ghicești specia.
+- Scrii direct, cu un verb concret pentru lucrul văzut: „Un vehicul fără plăcuțe staționează pe domeniul public", „Dintr-o țeavă spartă curge apă", „Se ard deșeuri, iar fumul gros...". Nu scrii „se constată prezența", „se observă", „există", „se află în zonă" sau „în spațiul/segmentul/locul respectiv", care nu spun nimic.
+- Fiecare cuvânt are toate diacriticele și forma corectă: „leagănele", „umblă", „bălților", „rupți", „frecventează". Verbele se acordă cu subiectul la timpul potrivit („un mistreț umblă", „câinii latră").
 
-"efect": o singură propoziție, concretă, de 15-35 de cuvinte, despre consecința problemei, ca într-o sesizare: pe cine afectează și cum (siguranța pietonilor sau a circulației, accesul persoanelor cu dizabilități sau cu cărucioare, accesul într-o clădire, igiena, sănătatea, liniștea, aspectul zonei). Pornește de la faptele concrete, nu de la categorie în general: dacă vehiculul blochează o intrare, efectul spune că accesul în clădire e îngreunat. Fără exagerări, fără cifre, fără legi, fără cereri.
+"efect": una sau două propoziții, concrete, de 20-45 de cuvinte în total, despre consecința problemei, ca într-o sesizare: pe cine afectează și cum (siguranța pietonilor sau a circulației, accesul persoanelor cu dizabilități sau cu cărucioare, accesul într-o clădire, igiena, sănătatea, liniștea, aspectul zonei). Pornește de la faptele concrete, nu de la categorie în general: dacă vehiculul blochează o intrare, efectul spune că accesul în clădire e îngreunat. Efectul nu repetă ce s-a spus deja în fapte (dacă faptele spun că pietonii merg pe carosabil, efectul spune ce risc apare din asta, nu din nou că merg pe carosabil). Fără exagerări, fără cifre, fără legi, fără cereri: nu scrii „necesită intervenție", „se impune intervenția" sau „trebuie luate măsuri" (cererea e în paragraful 3), ci ce se poate întâmpla din cauza problemei.
 
 Exemplul 1.
 Deschiderea: Vă aduc la cunoștință că la adresa [...], ...
@@ -229,7 +238,13 @@ Exemplul 5.
 Deschiderea: Vă aduc la cunoștință că la adresa [...], ...
 Categoria: Marcaj rutier șters
 Descrierea cetățeanului: """csdfsgf hds gdsjgb dshigb asdhuvbd"""
-Răspuns: {"ciorna_fapte": "...", "ciorna_efect": "...", "fapte": "", "efect": "Lipsa marcajelor îngreunează orientarea participanților la trafic și afectează siguranța circulației."}`;
+Răspuns: {"ciorna_fapte": "...", "ciorna_efect": "...", "fapte": "", "efect": "Lipsa marcajelor îngreunează orientarea participanților la trafic și afectează siguranța circulației."}
+
+Exemplul 6.
+Deschiderea: Vă aduc la cunoștință că la adresa [...], ...
+Categoria: Animal sălbatic în oraș
+Detalii bifate: „animal rănit", „animalul se află încă în zonă"
+Răspuns: {"ciorna_fapte": "...", "ciorna_efect": "...", "fapte": "Un animal sălbatic rănit se află încă pe domeniul public.", "efect": "Animalul rănit poate reacționa imprevizibil dacă este abordat de trecători, de copii sau de animalele de companie. Fără îngrijire de specialitate, starea lui se poate agrava, iar riscul pentru persoanele din apropiere rămâne."}`;
 
 const WRITE_SCHEMA = {
   type: "object",
@@ -292,7 +307,11 @@ const tidy = (text: unknown) =>
  * O încercare, cu ce nu e în regulă la ea. La a doua încercare, AI-ul își vede
  * răspunsul de data trecută și ce a fost greșit la el.
  */
-async function attempt(report: ReportInput, previous?: Attempt): Promise<Attempt> {
+async function attempt(
+  report: ReportInput,
+  temperature: number,
+  previous?: Attempt,
+): Promise<Attempt> {
   const messages: Message[] = [
     { role: "system", content: WRITE_PROMPT },
     { role: "user", content: input(report) },
@@ -303,7 +322,7 @@ async function attempt(report: ReportInput, previous?: Attempt): Promise<Attempt
       content: `Răspunsul tău: ${JSON.stringify({ fapte: previous.facts, efect: previous.effect })}\nNu e bun: ${previous.problems.join("; ")}. Scrie-l din nou, respectând toate regulile.`,
     });
   }
-  const answer = (await run(messages, WRITE_SCHEMA, 800)) as {
+  const answer = (await run(messages, WRITE_SCHEMA, 800, temperature)) as {
     poza_arata_problema?: unknown;
     detalii_contrazise?: unknown;
     fapte?: unknown;
@@ -335,17 +354,19 @@ async function attempt(report: ReportInput, previous?: Attempt): Promise<Attempt
 /**
  * Faptele și efectul, scrise de AI.
  * Un răspuns care nu trece de verificări se mai cere o dată, cu motivele;
- * `null` dacă nici atunci nu iese bun sau dacă AI-ul nu răspunde.
+ * `null` dacă nici atunci nu iese bun sau dacă AI-ul nu răspunde. Cu `again`
+ * (butonul „Scrie din nou”), AI-ul scrie mai liber, ca să iasă altă variantă.
  */
-export async function writeProblem(report: ReportInput): Promise<Problem | null> {
-  let result = await attempt(report);
+export async function writeProblem(report: ReportInput, again = false): Promise<Problem | null> {
+  const temperature = again ? 0.7 : 0;
+  let result = await attempt(report, temperature);
   if (result.problems[0] === "poza nu se potrivește") {
     // Fără poză, AI-ul are de lucru doar cu bife sau o descriere cu sens; altfel, șablonul.
     const rest = report.details.length > 0 || looksLikeText(report.description);
-    return rest ? writeProblem({ ...report, photo: null }) : null;
+    return rest ? writeProblem({ ...report, photo: null }, again) : null;
   }
   if (result.problems.length > 0 && result.problems[0] !== "fără răspuns") {
-    result = await attempt(report, result);
+    result = await attempt(report, temperature, result);
   }
   if (result.problems.length > 0) {
     console.warn("Textul AI a fost respins:", result.problems.join("; "));

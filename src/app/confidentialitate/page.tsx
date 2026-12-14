@@ -43,9 +43,9 @@ const SECTIONS: LegalSection[] = [
           <strong>Sesizările</strong>: categoria, locul, textul și pozele (cea principală și, dacă o
           adaugi, cea de context) ajung pe serverele noastre când alegi aplicația de mail. Rămân
           ascunse până ajunge la noi copia emailului trimis; atunci apar public pe hartă, cu poza
-          și, dacă ai cont, cu numele afișat mascat. O sesizare neconfirmată se șterge după 7 zile,
-          iar una anulată după 2 zile, cu tot cu poze. Pentru limita de sesizări păstrăm o zi
-          amprenta adresei IP, nu adresa însăși.
+          și, dacă ai cont, cu numele afișat mascat. O sesizare neconfirmată sau anulată se șterge
+          după 2 zile, cu tot cu poze. Pentru limita de sesizări păstrăm o zi amprenta adresei IP,
+          nu adresa însăși.
         </li>
         <li>
           <strong>Detaliile interne ale sesizării.</strong> Odată cu sesizarea primim prenumele și
@@ -179,5 +179,5 @@ const SECTIONS: LegalSection[] = [
 ];
 
 export default function PrivacyPage() {
-  return <LegalPage title={t.legal.privacyTitle} updated="2026-12-11" sections={SECTIONS} />;
+  return <LegalPage title={t.legal.privacyTitle} updated="2026-12-14" sections={SECTIONS} />;
 }

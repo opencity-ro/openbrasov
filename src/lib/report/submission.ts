@@ -11,11 +11,11 @@ import { CODE_ALPHABET, CODE_LENGTH, parseReference, PIN_ALPHABET, PIN_LENGTH } 
 
 /**
  * Sesizarea trimisă: creată ascunsă când omul își pregătește emailul, arătată
- * pe hartă după ce confirmă că l-a trimis. Ce nu se confirmă în 7 zile se șterge.
+ * pe hartă după ce confirmă că l-a trimis. Ce nu se confirmă în 2 zile se șterge.
  */
 
 export const REPORT_PHOTOS_BUCKET = "poze-sesizari";
-export const UNSENT_KEEP_DAYS = 7;
+export const UNSENT_KEEP_DAYS = 2;
 /** Cât mai stă o sesizare anulată, în caz că emailul plecase totuși. */
 export const CANCELLED_KEEP_DAYS = 2;
 
@@ -68,7 +68,7 @@ export async function mayCreate(admin: SupabaseClient, ipHash: string): Promise<
 
 /**
  * Curățenia, la fiecare sesizare nouă: amprentele IP mai vechi de o zi (limitele
- * nu privesc mai departe) și sesizările neconfirmate mai vechi de 7 zile, cu tot cu poze.
+ * nu privesc mai departe) și sesizările neconfirmate mai vechi de 2 zile, cu tot cu poze.
  */
 export async function removeExpired(admin: SupabaseClient): Promise<void> {
   await admin

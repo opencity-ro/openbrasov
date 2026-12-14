@@ -85,6 +85,8 @@ export type SentReport = {
   confirmed: boolean;
   /** Sesizarea are poze (lipsește la cele mai vechi, care aveau mereu). */
   photos?: boolean;
+  /** Nota dată textului scris de AI, 1–5, după ce a ajuns la server. */
+  rating?: number;
 };
 
 export type ReportDraft = {

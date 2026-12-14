@@ -28,6 +28,62 @@ describe("verificarea textului scris de AI", () => {
     expect(textProblems({ facts, effect }, input)).toEqual([]);
   });
 
+  it("respinge formulările goale, care nu spun nimic instituției", () => {
+    const wild = { details: ["Animal rănit"], description: "" };
+    expect(
+      textProblems(
+        {
+          facts: "Un animal rănit a fost identificat în zona respectivă.",
+          effect: "Prezența lui necesită intervenție pentru a preveni accidentele în zonă.",
+        },
+        wild,
+      ),
+    ).toEqual([
+      "formulare goală în fapte: a fost identificat",
+      "formulare goală în efect: necesită intervenție",
+    ]);
+  });
+
+  it("respinge „spațiul comercial respectiv” și „se constată prezența”", () => {
+    const none = { details: [], description: "" };
+    const effect = "Clienții nu pot verifica prețul înainte de plată și nu au dovada cumpărăturii.";
+    expect(
+      textProblems(
+        { facts: "În spațiul comercial respectiv prețurile nu sunt afișate.", effect },
+        none,
+      ),
+    ).toEqual(["formulare goală în fapte: spațiul comercial respectiv"]);
+    expect(
+      textProblems({ facts: "Se constată prezența unui cuib de viespi.", effect }, none),
+    ).toEqual(["formulare goală în fapte: Se constată prezența"]);
+  });
+
+  it("respinge „drumul respectiv” și alte locuri „respective”", () => {
+    expect(
+      textProblems(
+        {
+          facts: "Pe carosabil s-a format o groapă adâncă.",
+          effect: "Groapa poate avaria vehiculele care circulă pe drumul respectiv.",
+        },
+        { details: [], description: "" },
+      ),
+    ).toEqual(["formulare goală în efect: drumul respectiv"]);
+  });
+
+  it("respinge efectul care repetă faptele", () => {
+    expect(
+      textProblems(
+        {
+          facts:
+            "Un autoturism ocupă tot trotuarul, iar pietonii sunt nevoiți să circule pe carosabil.",
+          effect:
+            "Pietonii sunt nevoiți să circule pe carosabil, ceea ce le pune în pericol siguranța.",
+        },
+        { details: [], description: "" },
+      ),
+    ).toEqual(["efectul repetă faptele: „pietonii sunt nevoiti sa circule”"]);
+  });
+
   it("primește fapte goale când nu e nimic bifat și descrierea n-are sens", () => {
     expect(textProblems({ facts: "", effect }, { details: [], description: "asdfgh" })).toEqual([]);
   });
