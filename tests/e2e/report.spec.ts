@@ -60,7 +60,7 @@ test("a guest sends a report and rates the AI text", async ({ page }) => {
     timeout: 20_000,
   });
 
-  // Nota pentru AI: 4 stele, salvată pe server.
+  // Nota pentru AI: 4 stele, salvată pe server, apoi schimbată în 2.
   const rating = page.getByRole("radiogroup", { name: "Cât de bine a scris AI-ul descrierea?" });
   await expect(rating).toBeVisible();
   const saved = page.waitForResponse("**/api/sesizare/nota");
@@ -68,6 +68,13 @@ test("a guest sends a report and rates the AI text", async ({ page }) => {
   const fourth = page.getByRole("radio", { name: "4 din 5 stele" });
   await rating.locator("label", { has: fourth }).click();
   expect((await saved).ok()).toBe(true);
-  await expect(page.getByText("Mulțumim! Nota s-a salvat.")).toBeVisible();
+  await expect(page.getByText("Mulțumim pentru feedbackul tău!")).toBeVisible();
   await expect(fourth).toBeChecked();
+
+  // Omul se răzgândește: nota se schimbă pe loc și se salvează din nou.
+  const changed = page.waitForResponse("**/api/sesizare/nota");
+  const second = page.getByRole("radio", { name: "2 din 5 stele" });
+  await rating.locator("label", { has: second }).click();
+  await expect(second).toBeChecked();
+  expect((await changed).ok()).toBe(true);
 });

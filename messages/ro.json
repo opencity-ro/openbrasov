@@ -914,7 +914,7 @@
       "manualBody": "Copiază pe rând destinatarii, BCC-ul, subiectul și textul într-un email nou, apoi trimite-l. Se confirmă singură când pleacă.",
       "openAgain": "Nu s-a deschis? Alege din nou:",
       "referenceLabel": "ID-ul sesizării",
-      "copyLead": "Copiază:",
+      "copyLead": "Trimite manual:",
       "copyTo": "Destinatarii",
       "copyBcc": "BCC",
       "copySubject": "Subiectul",
@@ -979,7 +979,7 @@
       "undoFailed": "Nu am putut șterge sesizarea pregătită. Mai încearcă o dată.",
       "rating": {
         "title": "Cât de bine a scris AI-ul descrierea?",
-        "thanks": "Mulțumim! Nota s-a salvat.",
+        "thanks": "Mulțumim pentru feedbackul tău!",
         "star": "{n} din 5 stele",
         "failed": "Nota nu s-a salvat. Mai încearcă o dată."
       }
