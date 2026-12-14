@@ -1,4 +1,4 @@
-import { after, NextResponse, type NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 
 import { fingerprint } from "@/lib/auth/login-code";
 import { isHuman } from "@/lib/auth/turnstile";
@@ -14,7 +14,6 @@ import {
 } from "@/lib/report/details";
 import { claimDeviceReports, currentDevice } from "@/lib/report/device";
 import { looksLikeName, NAME_MAX } from "@/lib/report/petitioner";
-import { notifyTeam } from "@/lib/report/notify";
 import { formatReference } from "@/lib/report/reference";
 import {
   findByReference,
@@ -223,8 +222,6 @@ export async function POST(request: NextRequest) {
   // Conectat: și sesizările făcute înainte pe acest dispozitiv, fără cont, intră în cont.
   if (user) await claimDeviceReports(user.id);
 
-  // Echipa află de sesizare ca ciornă; confirmarea vine cu copia din BCC.
-  after(() => notifyTeam(admin, report.id, "draft"));
   return NextResponse.json(
     {
       ok: true,

@@ -52,9 +52,9 @@ const SECTIONS: LegalSection[] = [
           numele cu care semnezi (fără domiciliu), bifele și descrierea scurtă, textul așa cum l-a
           scris AI-ul, dacă categoria a ales-o AI-ul sau tu, nota dată textului și cât au durat
           pașii (căutarea categoriei, scrierea textului, toată sesizarea). Le folosim ca să
-          verificăm sesizările și să îmbunătățim textele scrise automat. Ni le trimitem pe email, cu
-          pozele și textul, când alegi aplicația de mail și încă o dată când se confirmă trimiterea.
-          Se șterg de pe serverele noastre odată cu sesizarea.
+          verificăm sesizările și să îmbunătățim textele scrise automat. Le vede doar echipa, în
+          panoul nostru de administrare, protejat de autentificarea în doi pași. Se șterg de pe
+          serverele noastre odată cu sesizarea.
         </li>
         <li>
           <strong>Domiciliul</strong> îl scrii în pagină și intră doar în emailul pe care îl trimiți
@@ -132,11 +132,9 @@ const SECTIONS: LegalSection[] = [
         antrenarea modelelor. Pentru limita de cereri păstrăm 24 de ore amprenta adresei IP, nu
         adresa însăși. Emailul sesizării pleacă din contul tău de mail direct la instituții, care
         primesc numele, domiciliul și adresa ta de email, textul și linkul spre pozele sesizării;
-        oricine are acest link vede pozele, locul și data, fără numele tău. Detaliile interne ale
-        sesizării (numele, fără domiciliu, pozele și textul) ni le trimitem prin Resend, furnizorul
-        nostru de email, în căsuța noastră de email, găzduită de Google (Gmail). Tot Resend primește
-        copia din BCC a emailului de sesizare, ca dovadă că a plecat. Nu transmitem datele altor
-        terți, cu excepția cazurilor cerute de lege.
+        oricine are acest link vede pozele, locul și data, fără numele tău. Resend, furnizorul
+        nostru de email, primește copia din BCC a emailului de sesizare, ca dovadă că a plecat. Nu
+        transmitem datele altor terți, cu excepția cazurilor cerute de lege.
       </p>
     ),
   },
